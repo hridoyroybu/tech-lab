@@ -1,0 +1,363 @@
+<div class="patterns-page">
+
+  <app-page-header
+    [breadcrumbs]="['Architecture', 'Design Patterns']"
+    title="🏛 Design Patterns">
+    <p>MVC, MVP, and MVVM — explained using the actual files in this codebase,
+       not a textbook example.</p>
+  </app-page-header>
+
+  <!-- ── Tabs ──────────────────────────────────────────────────── -->
+  <div class="tabs-bar" role="tablist" aria-label="Design patterns">
+    <button role="tab" class="tab-btn tab-mvvm"
+            [class.active]="activeTab === 'mvvm'"
+            [attr.aria-selected]="activeTab === 'mvvm'"
+            (click)="setTab('mvvm')">
+      <span class="tab-acronym">MVVM</span>
+      <span class="tab-sub">Angular frontend</span>
+    </button>
+    <button role="tab" class="tab-btn tab-mvc"
+            [class.active]="activeTab === 'mvc'"
+            [attr.aria-selected]="activeTab === 'mvc'"
+            (click)="setTab('mvc')">
+      <span class="tab-acronym">MVC</span>
+      <span class="tab-sub">Express backend</span>
+    </button>
+    <button role="tab" class="tab-btn tab-mvp"
+            [class.active]="activeTab === 'mvp'"
+            [attr.aria-selected]="activeTab === 'mvp'"
+            (click)="setTab('mvp')">
+      <span class="tab-acronym">MVP</span>
+      <span class="tab-sub">Conceptual</span>
+    </button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- MVVM Tab                                                   -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  @if (activeTab === 'mvvm') {
+    <div class="pattern-content" role="tabpanel">
+
+      <div class="overview-card">
+        <div class="overview-header">
+          <span class="pattern-badge badge-mvvm">MVVM</span>
+          <span class="used-in">Used in &#8594; Angular frontend</span>
+        </div>
+        <p class="overview-desc">
+          The <strong>ViewModel</strong> holds all state and logic. The <strong>View</strong>
+          declares bindings to that state — no manual DOM calls. When ViewModel state changes,
+          Angular's change detection updates the View automatically. The <strong>Model</strong>
+          (services, HTTP) knows nothing about the UI.
+        </p>
+        <div class="key-principle">
+          <span class="kp-label">Key principle</span>
+          The ViewModel never references the View. The View reacts to ViewModel state via
+          data binding — interpolation, property binding, and event binding.
+        </div>
+      </div>
+
+      <!-- Flow diagram -->
+      <div class="flow-wrap">
+        <div class="flow-row">
+          <div class="flow-node">User action<br><small>(click, input)</small></div>
+          <div class="flow-arrow">&#8594;</div>
+          <div class="flow-node flow-node--vm">ViewModel<br><small>component .ts</small></div>
+          <div class="flow-arrow">&#8594;</div>
+          <div class="flow-node flow-node--model">Model<br><small>services / HTTP</small></div>
+        </div>
+        <div class="flow-return">
+          <div class="flow-return-label">state update triggers data binding</div>
+          <div class="flow-return-arrow">&#8593; &#8592; &#8592; &#8592; &#8592; &#8592; &#8592; &#8592; &#8592; &#8592;</div>
+        </div>
+        <div class="flow-view-row">
+          <div class="flow-node flow-node--view">View<br><small>component .html</small></div>
+          <div class="flow-binding">&#8651; data binding</div>
+          <div class="flow-node flow-node--vm">ViewModel</div>
+        </div>
+      </div>
+
+      <!-- Layer cards -->
+      <div class="layers">
+
+        <div class="layer-card layer-vm">
+          <div class="layer-header">
+            <div class="layer-title-row">
+              <span class="layer-badge badge-vm">ViewModel</span>
+              <span class="layer-file">frontend/src/features/storage/storage.component.ts</span>
+            </div>
+            <p class="layer-role">Owns all state and business logic. The View binds to its properties.</p>
+          </div>
+          <pre class="code-block"><code [textContent]="mvvmViewModelCode"></code></pre>
+        </div>
+
+        <div class="layer-connector">&#8597; data binding (Angular change detection)</div>
+
+        <div class="layer-card layer-view">
+          <div class="layer-header">
+            <div class="layer-title-row">
+              <span class="layer-badge badge-view">View</span>
+              <span class="layer-file">frontend/src/features/storage/storage.component.html</span>
+            </div>
+            <p class="layer-role">Declares bindings. Contains zero logic — all conditionals and loops are structural, not imperative.</p>
+          </div>
+          <pre class="code-block"><code [textContent]="mvvmViewCode"></code></pre>
+        </div>
+
+        <div class="layer-connector">&#8597; method calls / Observables</div>
+
+        <div class="layer-card layer-model">
+          <div class="layer-header">
+            <div class="layer-title-row">
+              <span class="layer-badge badge-model">Model</span>
+              <span class="layer-file">frontend/src/core/auth/auth.service.ts</span>
+            </div>
+            <p class="layer-role">Pure data and business logic. No HTML, no DOM, no component knowledge.</p>
+          </div>
+          <pre class="code-block"><code [textContent]="mvvmModelCode"></code></pre>
+        </div>
+
+      </div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- MVC Tab                                                    -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  @if (activeTab === 'mvc') {
+    <div class="pattern-content" role="tabpanel">
+
+      <div class="overview-card">
+        <div class="overview-header">
+          <span class="pattern-badge badge-mvc">MVC</span>
+          <span class="used-in">Used in &#8594; Express backend</span>
+        </div>
+        <p class="overview-desc">
+          The <strong>Controller</strong> receives an HTTP request, extracts input, and calls the
+          <strong>Model</strong> to perform business logic or data access. The Model returns data
+          to the Controller, which formats the <strong>View</strong> — in a REST API, the View is
+          the JSON response body.
+        </p>
+        <div class="key-principle">
+          <span class="kp-label">Key principle</span>
+          The Controller coordinates — it does not contain business logic or data access.
+          Those live in the Model. The View (JSON) is just the output format.
+        </div>
+      </div>
+
+      <!-- Flow diagram -->
+      <div class="flow-wrap">
+        <div class="flow-row">
+          <div class="flow-node">HTTP Request<br><small>POST /api/redis/set</small></div>
+          <div class="flow-arrow">&#8594;</div>
+          <div class="flow-node flow-node--ctrl">Controller<br><small>redis.routes.ts</small></div>
+          <div class="flow-arrow">&#8594;</div>
+          <div class="flow-node flow-node--model">Model<br><small>lib/redis.ts</small></div>
+        </div>
+        <div class="flow-return">
+          <div class="flow-return-label">data returned to Controller</div>
+          <div class="flow-return-arrow">&#8592; &#8592; &#8592; &#8592; &#8592; &#8592; &#8592; &#8592; &#8592;</div>
+        </div>
+        <div class="flow-view-row">
+          <div class="flow-node flow-node--view">View<br><small>JSON response</small></div>
+          <div class="flow-arrow">&#8592;</div>
+          <div class="flow-node flow-node--ctrl">Controller<br><small>res.json(...)</small></div>
+        </div>
+      </div>
+
+      <!-- Layer cards -->
+      <div class="layers">
+
+        <div class="layer-card layer-ctrl">
+          <div class="layer-header">
+            <div class="layer-title-row">
+              <span class="layer-badge badge-ctrl">Controller</span>
+              <span class="layer-file">backend/src/routes/redis.routes.ts</span>
+            </div>
+            <p class="layer-role">Receives the request, validates input, delegates to the Model, and sends the View (JSON).</p>
+          </div>
+          <pre class="code-block"><code [textContent]="mvcControllerCode"></code></pre>
+        </div>
+
+        <div class="layer-connector">&#8597; function call</div>
+
+        <div class="layer-card layer-model">
+          <div class="layer-header">
+            <div class="layer-title-row">
+              <span class="layer-badge badge-model">Model</span>
+              <span class="layer-file">backend/src/lib/redis.ts</span>
+            </div>
+            <p class="layer-role">Pure data access. No HTTP knowledge — can be called from any route, test, or background job.</p>
+          </div>
+          <pre class="code-block"><code [textContent]="mvcModelCode"></code></pre>
+        </div>
+
+        <div class="layer-connector">&#8597; return data &#8594; Controller &#8594; format as JSON</div>
+
+        <div class="layer-card layer-view">
+          <div class="layer-header">
+            <div class="layer-title-row">
+              <span class="layer-badge badge-view">View</span>
+              <span class="layer-file">HTTP Response body</span>
+            </div>
+            <p class="layer-role">In a REST API the "View" is the JSON payload. It is built by the Controller from Model data.</p>
+          </div>
+          <pre class="code-block"><code [textContent]="mvcViewCode"></code></pre>
+        </div>
+
+      </div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- MVP Tab                                                    -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  @if (activeTab === 'mvp') {
+    <div class="pattern-content" role="tabpanel">
+
+      <div class="overview-card">
+        <div class="overview-header">
+          <span class="pattern-badge badge-mvp">MVP</span>
+          <span class="used-in">Conceptual — not used in this codebase</span>
+        </div>
+        <p class="overview-desc">
+          The <strong>Presenter</strong> holds a direct reference to a <strong>View interface</strong> and
+          calls it imperatively: <code>view.renderEntries(data)</code>. The View is passive — it does
+          nothing on its own. This makes the Presenter fully testable (inject a mock View), but
+          requires defining an explicit interface for every UI action.
+        </p>
+        <div class="key-principle">
+          <span class="kp-label">Key principle</span>
+          The Presenter drives the View by calling its methods. Unlike MVVM, there is no
+          data binding — the Presenter must explicitly tell the View what to display after
+          every state change.
+        </div>
+        <div class="conceptual-note">
+          <span>&#128161;</span>
+          This codebase uses MVVM (Angular) for the frontend and MVC (Express) for the backend.
+          MVP is shown here as a contrast — it was common in Android pre-Jetpack and WinForms.
+        </div>
+      </div>
+
+      <!-- Flow diagram -->
+      <div class="flow-wrap">
+        <div class="flow-row">
+          <div class="flow-node">User action<br><small>(click Add)</small></div>
+          <div class="flow-arrow">&#8594;</div>
+          <div class="flow-node flow-node--view">View<br><small>calls presenter</small></div>
+          <div class="flow-arrow">&#8594;</div>
+          <div class="flow-node flow-node--pres">Presenter<br><small>StoragePresenter</small></div>
+          <div class="flow-arrow">&#8594;</div>
+          <div class="flow-node flow-node--model">Model<br><small>localStorage</small></div>
+        </div>
+        <div class="flow-return">
+          <div class="flow-return-label">Presenter calls view.renderEntries() directly</div>
+          <div class="flow-return-arrow">&#8592; &#8592; &#8592; &#8592; &#8592; &#8592; &#8592; &#8592; &#8592; &#8592; &#8592; &#8592; &#8592;</div>
+        </div>
+      </div>
+
+      <!-- Layer cards -->
+      <div class="layers">
+
+        <div class="layer-card layer-view">
+          <div class="layer-header">
+            <div class="layer-title-row">
+              <span class="layer-badge badge-view">View</span>
+              <span class="layer-file hypothetical">Hypothetical — IStorageView.ts</span>
+            </div>
+            <p class="layer-role">A passive interface. The View only renders what the Presenter tells it to — it has no logic.</p>
+          </div>
+          <pre class="code-block"><code [textContent]="mvpViewCode"></code></pre>
+        </div>
+
+        <div class="layer-connector">&#8597; Presenter calls view.xxx() methods</div>
+
+        <div class="layer-card layer-pres">
+          <div class="layer-header">
+            <div class="layer-title-row">
+              <span class="layer-badge badge-pres">Presenter</span>
+              <span class="layer-file hypothetical">Hypothetical — StoragePresenter.ts</span>
+            </div>
+            <p class="layer-role">Contains all logic. Holds the View reference and calls its methods after every state change.</p>
+          </div>
+          <pre class="code-block"><code [textContent]="mvpPresenterCode"></code></pre>
+        </div>
+
+        <div class="layer-connector">&#8597; reads/writes data</div>
+
+        <div class="layer-card layer-model">
+          <div class="layer-header">
+            <div class="layer-title-row">
+              <span class="layer-badge badge-model">Model</span>
+              <span class="layer-file">localStorage / fetch / any data source</span>
+            </div>
+            <p class="layer-role">Same as in MVC and MVVM — pure data and business logic with no UI awareness.</p>
+          </div>
+          <pre class="code-block"><code [textContent]="mvpModelCode"></code></pre>
+        </div>
+
+      </div>
+    </div>
+  }
+
+  <!-- ── Comparison table ───────────────────────────────────────── -->
+  <div class="compare-section">
+    <h2 class="compare-title">Side-by-side comparison</h2>
+    <div class="compare-wrap">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th><span class="badge-mvc col-head">MVC</span></th>
+            <th><span class="badge-mvp col-head">MVP</span></th>
+            <th><span class="badge-mvvm col-head">MVVM</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="row-label">Middle layer</td>
+            <td>Controller</td>
+            <td>Presenter</td>
+            <td>ViewModel</td>
+          </tr>
+          <tr>
+            <td class="row-label">View update mechanism</td>
+            <td>Controller renders View</td>
+            <td>Presenter calls <code>view.render()</code></td>
+            <td>Data binding — automatic</td>
+          </tr>
+          <tr>
+            <td class="row-label">Does middle layer reference View?</td>
+            <td class="cell-partial">Partially</td>
+            <td class="cell-yes">Yes — via interface</td>
+            <td class="cell-no">Never</td>
+          </tr>
+          <tr>
+            <td class="row-label">Testability</td>
+            <td>Medium</td>
+            <td>High — mock the View interface</td>
+            <td>High — ViewModel is a plain class</td>
+          </tr>
+          <tr>
+            <td class="row-label">Data flow</td>
+            <td>Mostly unidirectional</td>
+            <td>Bidirectional</td>
+            <td>Bidirectional via binding</td>
+          </tr>
+          <tr>
+            <td class="row-label">Best for</td>
+            <td>REST APIs, server-rendered HTML</td>
+            <td>Android pre-Jetpack, WinForms</td>
+            <td>SPA frameworks (Angular, Vue, WPF)</td>
+          </tr>
+          <tr>
+            <td class="row-label">Used in this project</td>
+            <td class="cell-yes">&#10003; Express backend</td>
+            <td class="cell-no">—</td>
+            <td class="cell-yes">&#10003; Angular frontend</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,1436 @@
+<div class="guide-layout">
+
+  <!-- ══════════════════════════════════════════════════════════
+       TOC toggle button (fixed to right edge)
+  ═══════════════════════════════════════════════════════════ -->
+  <button class="toc-toggle" (click)="toggleToc()" [class.toc-open]="tocOpen()" title="Toggle table of contents"
+    aria-label="Toggle table of contents">
+    <span class="toc-toggle-icon">{{ tocOpen() ? '✕' : '☰' }}</span>
+  </button>
+
+  <!-- ══════════════════════════════════════════════════════════
+       Right-side TOC panel
+  ═══════════════════════════════════════════════════════════ -->
+  <aside class="toc-panel" [class.toc-visible]="tocOpen()">
+    <div class="toc-header">
+      <span class="toc-title">Contents</span>
+      <button class="toc-close" (click)="toggleToc()">✕</button>
+    </div>
+    <nav class="toc-nav">
+      @for (section of toc; track section.id) {
+      <a class="toc-link" [class.toc-active]="isActive(section.id)"
+        (click)="scrollTo(section.id); $event.preventDefault()" href="#">
+        {{ section.label }}
+      </a>
+      @if (section.subsections) {
+      @for (sub of section.subsections; track sub.id) {
+      <a class="toc-sub" [class.toc-active]="isActive(sub.id)" (click)="scrollTo(sub.id); $event.preventDefault()"
+        href="#">
+        {{ sub.label }}
+      </a>
+      }
+      }
+      }
+    </nav>
+  </aside>
+
+  <!-- ══════════════════════════════════════════════════════════
+       Main content
+  ═══════════════════════════════════════════════════════════ -->
+  <main class="guide-content">
+
+    <header class="guide-hero">
+      <div class="hero-badge">Developer Guide</div>
+      <h1 class="guide-title">Tech Lab — End-to-End Codebase Guide</h1>
+      <p class="guide-subtitle">
+        Every feature traced from browser → Angular → Express → AWS.
+        Designed for developers who want to understand the full request path — not just the UI.
+      </p>
+    </header>
+
+    <!-- ────────────────────────────────────────────────────────
+         1. Project Overview
+    ──────────────────────────────────────────────────────────── -->
+    <section id="overview" class="guide-section">
+      <h2 class="section-title"><span class="section-num">01</span> Project Overview</h2>
+      <p>
+        Tech Lab is a full-stack showcase application built to demonstrate engineering
+        concepts interactively. The stack is:
+      </p>
+      <div class="stack-grid">
+        <div class="stack-card">
+          <div class="stack-layer frontend">Frontend</div>
+          <ul>
+            <li><strong>Angular 17</strong> — standalone components, signals, <code>&#64;for</code>/<code>&#64;if</code>
+            </li>
+            <li><strong>RxJS</strong> — Observables, <code>takeUntilDestroyed</code></li>
+            <li><strong>SCSS</strong> — component-scoped, no global UI framework</li>
+          </ul>
+        </div>
+        <div class="stack-card">
+          <div class="stack-layer backend">Backend</div>
+          <ul>
+            <li><strong>Express 5</strong> — REST API + GraphQL endpoint</li>
+            <li><strong>Socket.io</strong> — real-time WebSocket layer</li>
+            <li><strong>ioredis</strong> — Redis client</li>
+            <li><strong>jose</strong> — JWT / JWKS verification</li>
+          </ul>
+        </div>
+        <div class="stack-card">
+          <div class="stack-layer cloud">Cloud</div>
+          <ul>
+            <li><strong>AWS Cognito</strong> — PKCE OAuth + social login</li>
+            <li><strong>AWS Lambda</strong> — serverless function demos</li>
+            <li><strong>AWS DynamoDB</strong> — NoSQL writes</li>
+            <li><strong>AWS S3</strong> — file upload</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────
+         2. Repository Structure
+    ──────────────────────────────────────────────────────────── -->
+    <section id="repo" class="guide-section">
+      <h2 class="section-title"><span class="section-num">02</span> Repository Structure</h2>
+      <div class="tree-block">
+        <pre class="tree"><code>tech-lab/
+├── backend/
+│   └── src/
+│       ├── index.ts              ← Express + Socket.io bootstrap; mounts all routers
+│       ├── config.ts             ← Validates env vars; throws on missing; exports frozen object
+│       ├── auth/
+│       │   ├── cognito.ts        ← createRemoteJWKSet + jwtVerify (jose)
+│       │   └── middleware.ts     ← verifyToken Express middleware; attaches req.user
+│       ├── lib/
+│       │   └── redis.ts          ← lazy ioredis singleton + withRedis() timeout wrapper
+│       ├── routes/
+│       │   ├── auth.routes.ts    ← GET /auth/callback — PKCE code exchange with Cognito
+│       │   ├── api.routes.ts     ← Protected REST; mounts verifyToken + all feature routers
+│       │   ├── redis.routes.ts   ← KV / TTL / JSON / Pub/Sub / cache endpoints
+│       │   ├── rate-limit.routes.ts
+│       │   ├── indexing.routes.ts
+│       │   ├── push.routes.ts    ← VAPID Web Push send + subscribe
+│       │   ├── lambda.routes.ts
+│       │   ├── health.routes.ts  ← GET /health → uptime + timestamp
+│       │   └── graphql/
+│       │       └── schema.ts     ← typeDefs + resolvers
+│       └── sockets/
+│           └── posts.socket.ts   ← Socket.io events: post:submit / post:new / users:count
+│
+└── frontend/src/
+    ├── app.routes.ts             ← Top-level lazy routes; authGuard wired per route
+    ├── app.config.ts             ← provideRouter + provideHttpClient + authInterceptor
+    ├── core/
+    │   ├── auth/
+    │   │   ├── auth.service.ts   ← PKCE helpers, in-memory token storage
+    │   │   ├── auth.guard.ts     ← CanActivateFn; redirects to login if unauthenticated
+    │   │   └── auth-callback.component.ts  ← /callback; exchanges code for tokens
+    │   ├── http/
+    │   │   └── auth.interceptor.ts  ← Attaches Bearer token to every outgoing request
+    │   └── socket/
+    │       └── socket.service.ts    ← socket.io-client wrapper; on&lt;T&gt;() → Observable
+    ├── shared/
+    │   ├── components/
+    │   │   ├── sidebar/          ← Nav groups + items
+    │   │   ├── page-header/      ← Reusable page title + subtitle
+    │   │   └── nav/              ← Top bar; user avatar + logout
+    │   └── data/
+    │       └── features.data.ts  ← FEATURE_GROUPS → home page cards + ALL_FEATURES search
+    └── features/
+        ├── home/                 ← Landing page; feature card grid + search
+        ├── auth/callback         ← /callback route (no guard)
+        ├── websockets/           ← Socket.io live post board
+        ├── graphql/              ← GraphQL query/mutation playground
+        ├── push/                 ← Web Push subscribe + send
+        ├── redis/                ← KV / Cache / Pub/Sub / JSON tabs
+        ├── rate-limit/           ← Token Bucket / Fixed / Sliding Window
+        ├── indexing/             ← Full scan vs hash index, B-tree visualizer
+        ├── event-loop/           ← Step-through call stack / queue animations
+        ├── web-workers/          ← Main thread freeze vs Worker demo
+        └── dev-guide/            ← This page</code></pre>
+      </div>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────
+         3. Environment Setup
+    ──────────────────────────────────────────────────────────── -->
+    <section id="env-setup" class="guide-section">
+      <h2 class="section-title"><span class="section-num">03</span> Environment Setup</h2>
+
+      <div class="steps-list">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <strong>Backend — <code>backend/.env</code></strong>
+            <p>Copy <code>.env.example</code> and fill in Cognito values.</p>
+            <pre class="code-block"><code>PORT=3000
+NODE_ENV=development
+REDIS_URL=redis://localhost:6379
+COGNITO_REGION=eu-north-1
+COGNITO_USER_POOL_ID=eu-north-1_XXXXXXXXX
+COGNITO_CLIENT_ID=xxxxxxxxxxxxxxxxxxxxxxxxxx
+COGNITO_CLIENT_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxx
+COGNITO_DOMAIN=my-techlab          # subdomain only
+FRONTEND_URL=http://localhost:4200
+JWT_ISSUER=https://cognito-idp.eu-north-1.amazonaws.com/eu-north-1_XXXXXXXXX</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <strong>Frontend — <code>frontend/src/environments/environment.ts</code></strong>
+            <p>Copy from <code>environment.example.ts</code>.</p>
+            <pre class="code-block"><code>export const environment = &#123;
+  production:         false,
+  apiBaseUrl:         'http://localhost:3000',
+  cognitoRegion:      'eu-north-1',
+  cognitoUserPoolId:  'eu-north-1_XXXXXXXXX',
+  cognitoClientId:    'xxxxxxxxxxxxxxxxxxxxxxxxxx',
+  cognitoAuthDomain:  'my-techlab.auth.eu-north-1.amazoncognito.com',
+  cognitoRedirectUri: 'http://localhost:4200/callback',
+&#125;;</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <strong>Redis (required for Redis page)</strong>
+            <pre class="code-block"><code>docker run -d -p 6379:6379 redis:7-alpine</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <strong>Run both services</strong>
+            <pre class="code-block"><code># Terminal 1
+cd backend && npm install && npm run dev
+
+# Terminal 2
+cd frontend && npm install && npx ng serve</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-body">
+            <strong>Docker</strong>
+            <pre class="code-block"><code>docker-compose up -d --build</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────
+         4. Authentication (PKCE)
+    ──────────────────────────────────────────────────────────── -->
+    <section id="auth-pkce" class="guide-section">
+      <h2 class="section-title"><span class="section-num">04</span> Authentication — PKCE Flow</h2>
+      <p>
+        The app uses <strong>Authorization Code + PKCE</strong> with AWS Cognito.
+        There is no plain-text client secret in the browser — the PKCE challenge proves the browser
+        initiated the request. The backend exchanges the code with Cognito's token endpoint
+        (using the real client secret) so credentials never touch the browser.
+      </p>
+
+      <div class="flow-diagram">
+        <div class="flow-row">
+          <div class="flow-box actor">Browser</div>
+          <div class="flow-arrow">──login()──▶</div>
+          <div class="flow-box">Cognito Hosted UI</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-box actor">Browser</div>
+          <div class="flow-arrow">◀── ?code=AUTH_CODE ──</div>
+          <div class="flow-box">Cognito</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-box actor">Browser</div>
+          <div class="flow-arrow">──GET /auth/callback──▶</div>
+          <div class="flow-box server">Express</div>
+          <div class="flow-arrow">──POST /oauth2/token──▶</div>
+          <div class="flow-box">Cognito</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-box actor">Browser</div>
+          <div class="flow-arrow">◀── access_token ──</div>
+          <div class="flow-box server">Express</div>
+          <div class="flow-arrow">◀── tokens ──</div>
+          <div class="flow-box">Cognito</div>
+        </div>
+      </div>
+
+      <div class="method-trace">
+        <div class="trace-header" (click)="toggleTrace('pkceLogin')">
+          <span class="trace-label">Login — call trace</span>
+          <span class="trace-chevron">{{ isExpanded('pkceLogin') ? '▼' : '▶' }}</span>
+        </div>
+        @if (isExpanded('pkceLogin')) {
+        @for (step of traces['pkceLogin']; track $index) {
+        <div class="trace-step">
+          <span class="trace-idx">{{ $index + 1 }}</span>
+          <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+          <span class="trace-method">{{ step.method }}</span>
+          <span class="trace-note">{{ step.note }}</span>
+        </div>
+        }
+        }
+      </div>
+      <div class="method-trace">
+        <div class="trace-header" (click)="toggleTrace('pkceCallback')">
+          <span class="trace-label">Callback — call trace</span>
+          <span class="trace-chevron">{{ isExpanded('pkceCallback') ? '▼' : '▶' }}</span>
+        </div>
+        @if (isExpanded('pkceCallback')) {
+        @for (step of traces['pkceCallback']; track $index) {
+        <div class="trace-step">
+          <span class="trace-idx">{{ $index + 1 }}</span>
+          <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+          <span class="trace-method">{{ step.method }}</span>
+          <span class="trace-note">{{ step.note }}</span>
+        </div>
+        }
+        }
+      </div>
+
+      <section id="auth-login" class="guide-subsection">
+        <h3 class="sub-title">Login flow</h3>
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">frontend/src/core/auth/auth.service.ts</span>
+            <span class="flow-method">generateCodeVerifier()</span>
+          </div>
+          <p class="method-summary">
+            Generates 32 cryptographically random bytes via <code>crypto.getRandomValues()</code>,
+            then encodes them as a URL-safe base64 string. This is the PKCE verifier — stored in
+            <code>sessionStorage</code> so it survives the redirect to Cognito.
+          </p>
+          <pre class="code-block"><code [textContent]="s.pkceVerifier"></code></pre>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">frontend/src/core/auth/auth.service.ts</span>
+            <span class="flow-method">generateCodeChallenge(verifier)</span>
+          </div>
+          <p class="method-summary">
+            SHA-256 hashes the verifier using the browser's <strong>Web Crypto API</strong>
+            (<code>crypto.subtle.digest</code>), then base64url-encodes the result.
+            Cognito receives this challenge and later verifies the verifier against it.
+          </p>
+          <pre class="code-block"><code [textContent]="s.pkceChallenge"></code></pre>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">frontend/src/core/auth/auth.service.ts</span>
+            <span class="flow-method">login()</span>
+          </div>
+          <p class="method-summary">
+            Assembles the Cognito Authorize URL with the challenge, then does a
+            hard browser redirect (<code>window.location.href</code>). The Angular SPA
+            is fully unloaded at this point — execution continues at the Cognito Hosted UI.
+          </p>
+          <pre class="code-block"><code [textContent]="s.pkceLogin"></code></pre>
+        </div>
+      </section>
+
+      <section id="auth-callback" class="guide-subsection">
+        <h3 class="sub-title">Callback &amp; token exchange</h3>
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">frontend/src/core/auth/auth-callback.component.ts</span>
+            <span class="flow-method">ngOnInit()</span>
+          </div>
+          <p class="method-summary">
+            Cognito redirects back to <code>/callback?code=XYZ</code>.
+            This component reads the code from the query params and the verifier from
+            <code>sessionStorage</code>, then calls <code>exchangeCode()</code>.
+            On success it navigates to <code>/</code>.
+          </p>
+          <pre class="code-block"><code [textContent]="s.callbackExchange"></code></pre>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">frontend/src/core/auth/auth.service.ts</span>
+            <span class="flow-method">exchangeCode(code, verifier)</span>
+          </div>
+          <p class="method-summary">
+            Calls the Express <code>GET /auth/callback</code> route, passing the Cognito code
+            and PKCE verifier. On success it stores the tokens <strong>in memory only</strong>
+            (no localStorage) and parses the ID token claims with <code>decodeJwt()</code>.
+          </p>
+          <pre class="code-block"><code [textContent]="s.exchangeCode"></code></pre>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">backend/src/routes/auth.routes.ts</span>
+            <span class="flow-method">GET /auth/callback</span>
+          </div>
+          <p class="method-summary">
+            The backend is the only party that sends the <code>client_secret</code> to Cognito.
+            It POSTs to Cognito's <code>/oauth2/token</code> endpoint via axios and returns
+            the token bundle to the browser. Cognito verifies the PKCE challenge here.
+          </p>
+          <pre class="code-block"><code [textContent]="s.backendCallback"></code></pre>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">backend/src/auth/cognito.ts</span>
+            <span class="flow-method">verifyAccessToken(token)</span>
+          </div>
+          <p class="method-summary">
+            Uses <strong>jose</strong>'s <code>createRemoteJWKSet</code> to fetch Cognito's
+            public keys once and cache them. <code>jwtVerify</code> validates the signature,
+            issuer, and expiry. Also checks <code>token_use === 'access'</code> to prevent
+            ID tokens being misused as access tokens.
+          </p>
+          <pre class="code-block"><code [textContent]="s.jwksVerify"></code></pre>
+        </div>
+      </section>
+
+      <section id="auth-guard" class="guide-subsection">
+        <h3 class="sub-title">Route guard</h3>
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">frontend/src/core/auth/auth.guard.ts</span>
+            <span class="flow-method">authGuard (CanActivateFn)</span>
+          </div>
+          <p class="method-summary">
+            Angular functional guard. Checks <code>auth.isAuthenticated()</code> — returns
+            <code>true</code> if a valid in-memory access token exists. Otherwise calls
+            <code>auth.login()</code> (starts the PKCE flow) and returns <code>false</code>
+            to block the navigation.
+          </p>
+          <pre class="code-block"><code [textContent]="s.authGuard"></code></pre>
+        </div>
+      </section>
+
+      <section id="auth-intercept" class="guide-subsection">
+        <h3 class="sub-title">HTTP interceptor</h3>
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">frontend/src/core/http/auth.interceptor.ts</span>
+            <span class="flow-method">authInterceptor (HttpInterceptorFn)</span>
+          </div>
+          <p class="method-summary">
+            Registered globally in <code>app.config.ts</code> via <code>withInterceptors([authInterceptor])</code>.
+            Runs before every outgoing <code>HttpClient</code> request. Clones the request and injects
+            <code>Authorization: Bearer &lt;token&gt;</code>. If there's no token (e.g. the callback
+            route itself), the original request passes through unchanged.
+          </p>
+          <pre class="code-block"><code [textContent]="s.interceptor"></code></pre>
+        </div>
+      </section>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────
+         5. Google Social Login
+    ──────────────────────────────────────────────────────────── -->
+    <section id="google-login" class="guide-section">
+      <h2 class="section-title"><span class="section-num">05</span> Google Social Login</h2>
+      <p>
+        Cognito acts as the OAuth broker. The frontend redirects to Cognito with
+        <code>identity_provider=Google</code>, Cognito federated-redirects to Google,
+        and returns the same <code>?code=</code> callback as a normal login.
+        The token exchange flow is <strong>identical</strong> — no backend changes required.
+      </p>
+
+      <div class="method-trace">
+        <div class="trace-header" (click)="toggleTrace('googleLogin')">
+          <span class="trace-label">Call trace</span>
+          <span class="trace-chevron">{{ isExpanded('googleLogin') ? '▼' : '▶' }}</span>
+        </div>
+        @if (isExpanded('googleLogin')) {
+        @for (step of traces['googleLogin']; track $index) {
+        <div class="trace-step">
+          <span class="trace-idx">{{ $index + 1 }}</span>
+          <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+          <span class="trace-method">{{ step.method }}</span>
+          <span class="trace-note">{{ step.note }}</span>
+        </div>
+        }
+        }
+      </div>
+
+      <div class="info-callout">
+        <strong>AWS Console one-time setup:</strong>
+        Cognito → User Pool → Sign-in experience → Federated identity providers → Add Google.
+        Paste the Google OAuth Client ID + Secret. Then in the App Client → Hosted UI, enable
+        Google as an identity provider.
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">frontend/src/core/auth/auth.service.ts</span>
+          <span class="flow-method">loginWithProvider(provider)</span>
+        </div>
+        <p class="method-summary">
+          Identical to <code>login()</code> except it appends <code>identity_provider=Google</code>
+          to the Cognito authorize URL. This tells Cognito to skip its own Hosted UI and send the
+          user directly to Google's consent screen. The PKCE verifier/challenge generation is unchanged.
+        </p>
+        <pre class="code-block"><code [textContent]="s.googleLogin"></code></pre>
+      </div>
+
+      <div class="concept-note">
+        <strong>Why does the callback still work?</strong> After Google auth, Cognito issues its own
+        <code>code</code> and redirects to your <code>/callback</code> URI — the same as username/password login.
+        The backend exchanges this code with Cognito (not Google directly). Tokens are Cognito-issued,
+        JWKS verification is unchanged, and the ID token will contain an <code>identities</code> claim
+        showing the Google subject ID.
+      </div>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────
+         6. Protected API Call
+    ──────────────────────────────────────────────────────────── -->
+    <section id="api-call" class="guide-section">
+      <h2 class="section-title"><span class="section-num">06</span> Protected API Call</h2>
+      <p>
+        Every feature page hits a protected endpoint under <code>/api/*</code>. Here's the complete
+        path for a simple GET:
+      </p>
+
+      <div class="method-trace">
+        <div class="trace-header" (click)="toggleTrace('protectedApi')">
+          <span class="trace-label">Call trace</span>
+          <span class="trace-chevron">{{ isExpanded('protectedApi') ? '▼' : '▶' }}</span>
+        </div>
+        @if (isExpanded('protectedApi')) {
+        @for (step of traces['protectedApi']; track $index) {
+        <div class="trace-step">
+          <span class="trace-idx">{{ $index + 1 }}</span>
+          <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+          <span class="trace-method">{{ step.method }}</span>
+          <span class="trace-note">{{ step.note }}</span>
+        </div>
+        }
+        }
+      </div>
+
+      <div class="steps-list">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <strong>Component calls HttpClient</strong> — no manual headers needed.
+            <pre class="code-block"><code [textContent]="s.apiCall"></code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <strong><code>authInterceptor</code></strong> clones the request and sets
+            <code>Authorization: Bearer &lt;access_token&gt;</code>.
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <strong><code>verifyToken</code> middleware</strong> (Express) extracts the token,
+            calls <code>verifyAccessToken()</code> via jose/JWKS, and sets <code>req.user</code>.
+            Returns 401 if invalid or expired.
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <strong>Route handler</strong> runs and returns data.
+            <pre class="code-block"><code [textContent]="s.apiMe"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────
+         7. WebSockets
+    ──────────────────────────────────────────────────────────── -->
+    <section id="websockets" class="guide-section">
+      <h2 class="section-title"><span class="section-num">07</span> WebSockets</h2>
+      <p>
+        The live post board uses <strong>Socket.io</strong> on top of WebSocket.
+        The connection is authenticated at the handshake level — no event fires before
+        the JWT is verified.
+      </p>
+
+      <div class="method-trace">
+        <div class="trace-header" (click)="toggleTrace('wsConnect')">
+          <span class="trace-label">Connection trace</span>
+          <span class="trace-chevron">{{ isExpanded('wsConnect') ? '▼' : '▶' }}</span>
+        </div>
+        @if (isExpanded('wsConnect')) {
+        @for (step of traces['wsConnect']; track $index) {
+        <div class="trace-step">
+          <span class="trace-idx">{{ $index + 1 }}</span>
+          <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+          <span class="trace-method">{{ step.method }}</span>
+          <span class="trace-note">{{ step.note }}</span>
+        </div>
+        }
+        }
+      </div>
+      <div class="method-trace">
+        <div class="trace-header" (click)="toggleTrace('wsMessage')">
+          <span class="trace-label">Send message trace</span>
+          <span class="trace-chevron">{{ isExpanded('wsMessage') ? '▼' : '▶' }}</span>
+        </div>
+        @if (isExpanded('wsMessage')) {
+        @for (step of traces['wsMessage']; track $index) {
+        <div class="trace-step">
+          <span class="trace-idx">{{ $index + 1 }}</span>
+          <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+          <span class="trace-method">{{ step.method }}</span>
+          <span class="trace-note">{{ step.note }}</span>
+        </div>
+        }
+        }
+      </div>
+
+      <section id="ws-backend" class="guide-subsection">
+        <h3 class="sub-title">Backend — posts.socket.ts</h3>
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">backend/src/sockets/posts.socket.ts</span>
+            <span class="flow-method">registerPostsSocket(io)</span>
+          </div>
+          <p class="method-summary">
+            Registers the Socket.io auth middleware (<code>io.use</code>) that verifies the JWT
+            from <code>socket.handshake.auth.token</code> before allowing any connection.
+            Sets up three events: <code>post:request-history</code> (replay last 50 posts),
+            <code>post:submit</code> (create + broadcast to all), and <code>disconnect</code>
+            (update user count). <code>io.emit</code> broadcasts to every connected client;
+            <code>socket.emit</code> sends to one.
+          </p>
+          <pre class="code-block"><code [textContent]="s.wsBackend"></code></pre>
+        </div>
+      </section>
+
+      <section id="ws-frontend" class="guide-subsection">
+        <h3 class="sub-title">Frontend — SocketService &amp; Dashboard</h3>
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">frontend/src/core/socket/socket.service.ts</span>
+            <span class="flow-method">connect(token) · on&lt;T&gt;(event) · emit(event, data)</span>
+          </div>
+          <p class="method-summary">
+            <code>connect(token)</code> opens the Socket.io connection passing the JWT in the
+            handshake <code>auth</code> object. <code>on&lt;T&gt;</code> wraps the socket event in
+            an Observable so components can use RxJS operators and <code>takeUntilDestroyed</code>
+            for automatic cleanup. <code>emit</code> sends data to the server.
+          </p>
+          <pre class="code-block"><code [textContent]="s.wsService"></code></pre>
+        </div>
+
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">frontend/src/features/websockets/dashboard/dashboard.component.ts</span>
+            <span class="flow-method">ngOnInit() · submit()</span>
+          </div>
+          <p class="method-summary">
+            <code>ngOnInit()</code> connects the socket and subscribes to both
+            <code>post:history</code> (populates existing messages) and <code>post:new</code>
+            (appends live messages). <code>submit()</code> emits <code>post:submit</code> — the
+            server broadcasts <code>post:new</code> to all tabs, including the sender.
+          </p>
+          <pre class="code-block"><code [textContent]="s.wsComponent"></code></pre>
+        </div>
+      </section>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────
+         8. GraphQL
+    ──────────────────────────────────────────────────────────── -->
+    <section id="graphql" class="guide-section">
+      <h2 class="section-title"><span class="section-num">08</span> GraphQL</h2>
+      <p>
+        A single <code>/graphql</code> endpoint, auth-protected, served by
+        <strong>graphql-http</strong>. The frontend sends plain HTTP POST requests
+        (no Apollo Client) — the interceptor adds the Bearer token automatically.
+      </p>
+
+      <div class="method-trace">
+        <div class="trace-header" (click)="toggleTrace('graphql')">
+          <span class="trace-label">Call trace</span>
+          <span class="trace-chevron">{{ isExpanded('graphql') ? '▼' : '▶' }}</span>
+        </div>
+        @if (isExpanded('graphql')) {
+        @for (step of traces['graphql']; track $index) {
+        <div class="trace-step">
+          <span class="trace-idx">{{ $index + 1 }}</span>
+          <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+          <span class="trace-method">{{ step.method }}</span>
+          <span class="trace-note">{{ step.note }}</span>
+        </div>
+        }
+        }
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">backend/src/graphql/schema.ts</span>
+          <span class="flow-method">typeDefs + resolvers</span>
+        </div>
+        <p class="method-summary">
+          <code>typeDefs</code> is a GraphQL SDL string defining <code>Post</code>,
+          <code>Query</code>, and <code>Mutation</code> types.
+          <code>resolvers</code> is a plain object mapping type fields to handler functions.
+          Both are passed to <code>buildSchema</code> / <code>makeExecutableSchema</code>
+          to produce the executable schema.
+        </p>
+        <pre class="code-block"><code [textContent]="s.graphqlSchema"></code></pre>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">backend/src/index.ts</span>
+          <span class="flow-method">createHandler(&#123; schema &#125;)</span>
+        </div>
+        <p class="method-summary">
+          <code>graphql-http</code>'s <code>createHandler</code> returns an Express-compatible
+          request handler. It parses <code>&#123; query, variables &#125;</code> from the POST body,
+          executes against the schema, and returns <code>&#123; data &#125;</code> or <code>&#123; errors &#125;</code>.
+          The <code>verifyToken</code> middleware is placed before it so unauthenticated requests
+          never reach the handler.
+        </p>
+        <pre class="code-block"><code [textContent]="s.graphqlHandler"></code></pre>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">frontend/src/features/graphql/graphql.component.ts</span>
+          <span class="flow-method">runQuery()</span>
+        </div>
+        <p class="method-summary">
+          Posts the raw GraphQL query string and any variables as JSON. The response is
+          <code>&#123; data: ... &#125;</code> on success or <code>&#123; errors: [...] &#125;</code> on failure.
+          Because this uses Angular's <code>HttpClient</code>, the <code>authInterceptor</code>
+          adds the Bearer token automatically — no manual headers needed.
+        </p>
+        <pre class="code-block"><code [textContent]="s.graphqlFrontend"></code></pre>
+      </div>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────
+         9. Web Push Notifications
+    ──────────────────────────────────────────────────────────── -->
+    <section id="web-push" class="guide-section">
+      <h2 class="section-title"><span class="section-num">09</span> Web Push Notifications</h2>
+      <p>
+        The app uses <strong>VAPID</strong> (Voluntary Application Server Identification) keys.
+        The browser generates a subscription endpoint tied to our VAPID public key.
+        Only a server holding the matching private key can deliver to that endpoint.
+      </p>
+
+      <div class="flow-diagram">
+        <div class="flow-row">
+          <div class="flow-box actor">Browser</div>
+          <div class="flow-arrow">──subscribe(VAPID_PUBLIC)──▶</div>
+          <div class="flow-box">Push Service (FCM/Mozilla)</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-box actor">Browser</div>
+          <div class="flow-arrow">◀── subscription endpoint ──</div>
+          <div class="flow-box">Push Service</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-box actor">Browser</div>
+          <div class="flow-arrow">──POST /api/push/subscribe──▶</div>
+          <div class="flow-box server">Express</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-box server">Express</div>
+          <div class="flow-arrow">──sendNotification (VAPID signed)──▶</div>
+          <div class="flow-box">Push Service</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-box">Push Service</div>
+          <div class="flow-arrow">──push event──▶</div>
+          <div class="flow-box actor">Service Worker</div>
+        </div>
+      </div>
+
+      <div class="method-trace">
+        <div class="trace-header" (click)="toggleTrace('pushSubscribe')">
+          <span class="trace-label">Subscribe trace</span>
+          <span class="trace-chevron">{{ isExpanded('pushSubscribe') ? '▼' : '▶' }}</span>
+        </div>
+        @if (isExpanded('pushSubscribe')) {
+        @for (step of traces['pushSubscribe']; track $index) {
+        <div class="trace-step">
+          <span class="trace-idx">{{ $index + 1 }}</span>
+          <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+          <span class="trace-method">{{ step.method }}</span>
+          <span class="trace-note">{{ step.note }}</span>
+        </div>
+        }
+        }
+      </div>
+      <div class="method-trace">
+        <div class="trace-header" (click)="toggleTrace('pushSend')">
+          <span class="trace-label">Send notification trace</span>
+          <span class="trace-chevron">{{ isExpanded('pushSend') ? '▼' : '▶' }}</span>
+        </div>
+        @if (isExpanded('pushSend')) {
+        @for (step of traces['pushSend']; track $index) {
+        <div class="trace-step">
+          <span class="trace-idx">{{ $index + 1 }}</span>
+          <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+          <span class="trace-method">{{ step.method }}</span>
+          <span class="trace-note">{{ step.note }}</span>
+        </div>
+        }
+        }
+      </div>
+
+      <section id="push-sw" class="guide-subsection">
+        <h3 class="sub-title">Service Worker — push handler</h3>
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">frontend/src/sw.js</span>
+            <span class="flow-method">push event listener</span>
+          </div>
+          <p class="method-summary">
+            The service worker is registered with the browser and runs in a separate thread.
+            The <code>push</code> event fires when the push service delivers a message —
+            even if the page is closed. <code>event.waitUntil</code> keeps the SW alive until
+            <code>showNotification</code> completes.
+          </p>
+          <pre class="code-block"><code [textContent]="s.swPush"></code></pre>
+        </div>
+      </section>
+
+      <section id="push-subscribe" class="guide-subsection">
+        <h3 class="sub-title">Subscription flow</h3>
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">frontend/src/features/push/push.component.ts</span>
+            <span class="flow-method">subscribe()</span>
+          </div>
+          <p class="method-summary">
+            <code>navigator.serviceWorker.ready</code> waits for the SW to be active.
+            <code>pushManager.subscribe</code> asks the browser to register a push endpoint
+            with the push service, tied to our VAPID public key.
+            <code>userVisibleOnly: true</code> is required — silent pushes are disallowed.
+            The returned subscription object (containing the endpoint URL and encryption keys)
+            is sent to our backend for storage.
+          </p>
+          <pre class="code-block"><code [textContent]="s.pushSubscribe"></code></pre>
+        </div>
+      </section>
+
+      <section id="push-send" class="guide-subsection">
+        <h3 class="sub-title">Send notification from backend</h3>
+        <div class="flow-step">
+          <div class="flow-step-header">
+            <span class="flow-file">backend/src/routes/push.routes.ts</span>
+            <span class="flow-method">POST /api/push/send</span>
+          </div>
+          <p class="method-summary">
+            <code>webpush.sendNotification</code> (from the <code>web-push</code> npm package)
+            encrypts the payload and sends a signed HTTP request to the push service endpoint.
+            The push service decrypts and delivers to the service worker.
+            VAPID details (subject, public key, private key) identify and authenticate our server.
+          </p>
+          <pre class="code-block"><code [textContent]="s.pushSend"></code></pre>
+        </div>
+      </section>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────
+         10. Redis Integration
+    ──────────────────────────────────────────────────────────── -->
+    <section id="redis" class="guide-section">
+      <h2 class="section-title"><span class="section-num">10</span> Redis Integration</h2>
+      <p>
+        Redis is used for four purposes: KV storage, TTL-based expiry, cache-aside pattern,
+        and Pub/Sub. The backend uses a <strong>lazy singleton</strong> so the app starts
+        cleanly even if Redis is offline.
+      </p>
+
+      <div class="method-trace">
+        <div class="trace-header" (click)="toggleTrace('redisKV')">
+          <span class="trace-label">KV Set trace</span>
+          <span class="trace-chevron">{{ isExpanded('redisKV') ? '▼' : '▶' }}</span>
+        </div>
+        @if (isExpanded('redisKV')) {
+        @for (step of traces['redisKV']; track $index) {
+        <div class="trace-step">
+          <span class="trace-idx">{{ $index + 1 }}</span>
+          <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+          <span class="trace-method">{{ step.method }}</span>
+          <span class="trace-note">{{ step.note }}</span>
+        </div>
+        }
+        }
+      </div>
+      <div class="method-trace">
+        <div class="trace-header" (click)="toggleTrace('redisPubSub')">
+          <span class="trace-label">Pub/Sub trace</span>
+          <span class="trace-chevron">{{ isExpanded('redisPubSub') ? '▼' : '▶' }}</span>
+        </div>
+        @if (isExpanded('redisPubSub')) {
+        @for (step of traces['redisPubSub']; track $index) {
+        <div class="trace-step">
+          <span class="trace-idx">{{ $index + 1 }}</span>
+          <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+          <span class="trace-method">{{ step.method }}</span>
+          <span class="trace-note">{{ step.note }}</span>
+        </div>
+        }
+        }
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">backend/src/lib/redis.ts</span>
+          <span class="flow-method">getRedisClient()</span>
+        </div>
+        <p class="method-summary">
+          Creates the <code>ioredis</code> client on first call and caches it. Subsequent calls
+          return the same instance. Errors are logged but not thrown — the app won't crash
+          at startup if Redis is unavailable.
+        </p>
+        <pre class="code-block"><code [textContent]="s.redisClient"></code></pre>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">backend/src/lib/redis.ts</span>
+          <span class="flow-method">withRedis(fn)</span>
+        </div>
+        <p class="method-summary">
+          Wraps any Redis operation with a 3-second timeout using <code>Promise.race</code>.
+          If Redis doesn't respond in time, the promise rejects with <code>'Redis timeout'</code>,
+          which the global error handler converts to a <code>503</code> response.
+          The frontend shows an offline banner when it receives a 503.
+        </p>
+        <pre class="code-block"><code [textContent]="s.redisWithTimeout"></code></pre>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">backend/src/routes/redis.routes.ts</span>
+          <span class="flow-method">POST /api/redis/set</span>
+        </div>
+        <p class="method-summary">
+          All Redis routes use <code>withRedis()</code> so they degrade gracefully.
+          The <code>EX</code> option sets an expiry in seconds — Redis automatically deletes
+          the key when the TTL expires.
+        </p>
+        <pre class="code-block"><code [textContent]="s.redisRoute"></code></pre>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">backend/src/lib/redis.ts</span>
+          <span class="flow-method">subscribeToChannel(io)</span>
+        </div>
+        <p class="method-summary">
+          A <strong>separate</strong> Redis connection is required for Pub/Sub — a connection in
+          subscribe mode can't issue commands. This subscriber listens to the
+          <code>techlab:pubsub</code> channel and relays messages to all Socket.io clients,
+          bridging Redis Pub/Sub with WebSocket delivery.
+        </p>
+        <pre class="code-block"><code [textContent]="s.redisPubSub"></code></pre>
+      </div>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────
+         11. Adding a New Feature
+    ──────────────────────────────────────────────────────────── -->
+    <section id="new-feature" class="guide-section">
+      <h2 class="section-title"><span class="section-num">11</span> Adding a New Feature</h2>
+      <p>Six files to touch — always the same pattern:</p>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">backend/src/routes/</span>
+          <span class="flow-method">1. New router + register in api.routes.ts</span>
+        </div>
+        <p class="method-summary">
+          Create a new Express Router file. Add it to <code>api.routes.ts</code> with
+          <code>apiRouter.use('/path', myRouter)</code>. The <code>verifyToken</code> middleware
+          is already mounted at the top of <code>apiRouter</code> — every route under it is
+          automatically protected.
+        </p>
+        <pre class="code-block"><code [textContent]="s.newFeatureRoute"></code></pre>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">frontend/src/features/ + app.routes.ts</span>
+          <span class="flow-method">2. Angular routes file + lazy route</span>
+        </div>
+        <p class="method-summary">
+          Create the feature directory with a <code>.routes.ts</code> file exporting a
+          <code>Routes</code> array. Add a lazy <code>loadChildren</code> entry in the top-level
+          <code>app.routes.ts</code> with <code>canActivate: [authGuard]</code>.
+          Angular will only bundle the feature module when the user navigates to it.
+        </p>
+        <pre class="code-block"><code [textContent]="s.newFeatureAngular"></code></pre>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">sidebar.component.ts + features.data.ts</span>
+          <span class="flow-method">3. Sidebar entry + home page card</span>
+        </div>
+        <p class="method-summary">
+          <code>sidebar.component.ts</code> drives the left nav — add your route to the
+          correct group's <code>items</code> array.
+          <code>features.data.ts</code> drives the home page card grid and the search index
+          (<code>ALL_FEATURES</code>) — add an entry to <code>FEATURE_GROUPS</code>.
+        </p>
+        <pre class="code-block"><code [textContent]="s.newFeatureSidebar"></code></pre>
+      </div>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────
+         12. AWS Cloud Features
+    ──────────────────────────────────────────────────────────── -->
+    <section id="aws" class="guide-section">
+      <h2 class="section-title"><span class="section-num">12</span> AWS Cloud Features</h2>
+      <p>
+        The three cloud pages each demonstrate a different AWS service via the AWS SDK v3.
+        All use the same credential chain: environment variables in <code>.env</code>
+        (<code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>, <code>AWS_REGION</code>).
+      </p>
+
+      <div class="aws-grid">
+        <div class="aws-card">
+          <div class="aws-icon">λ</div>
+          <div class="aws-body">
+            <strong>Lambda</strong>
+            <p>Two invocation modes: browser → Lambda Function URL (direct), or browser → Express →
+              <code>InvokeCommand</code> (proxied). Demonstrates when you'd expose a Function URL
+              vs. keep the Lambda internal.
+            </p>
+          </div>
+        </div>
+        <div class="aws-card">
+          <div class="aws-icon">🗄</div>
+          <div class="aws-body">
+            <strong>DynamoDB</strong>
+            <p>Writes items using <code>PutItemCommand</code>. Shows both browser-direct
+              (using temporary credentials) and Express-proxied (using backend IAM role) patterns.</p>
+          </div>
+        </div>
+        <div class="aws-card">
+          <div class="aws-icon">📦</div>
+          <div class="aws-body">
+            <strong>S3 Upload</strong>
+            <p>Uploads files via <code>PutObjectCommand</code>. The Express path uses
+              <code>multer</code> for multipart parsing; the direct path uses presigned URLs
+              generated by the backend.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="method-trace">
+        <div class="trace-header" (click)="toggleTrace('lambda')">
+          <span class="trace-label">Lambda trace</span>
+          <span class="trace-chevron">{{ isExpanded('lambda') ? '▼' : '▶' }}</span>
+        </div>
+        @if (isExpanded('lambda')) {
+        @for (step of traces['lambda']; track $index) {
+        <div class="trace-step">
+          <span class="trace-idx">{{ $index + 1 }}</span>
+          <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+          <span class="trace-method">{{ step.method }}</span>
+          <span class="trace-note">{{ step.note }}</span>
+        </div>
+        }
+        }
+      </div>
+      <div class="method-trace">
+        <div class="trace-header" (click)="toggleTrace('dynamodb')">
+          <span class="trace-label">DynamoDB trace</span>
+          <span class="trace-chevron">{{ isExpanded('dynamodb') ? '▼' : '▶' }}</span>
+        </div>
+        @if (isExpanded('dynamodb')) {
+        @for (step of traces['dynamodb']; track $index) {
+        <div class="trace-step">
+          <span class="trace-idx">{{ $index + 1 }}</span>
+          <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+          <span class="trace-method">{{ step.method }}</span>
+          <span class="trace-note">{{ step.note }}</span>
+        </div>
+        }
+        }
+      </div>
+      <div class="method-trace">
+        <div class="trace-header" (click)="toggleTrace('s3')">
+          <span class="trace-label">S3 Upload trace</span>
+          <span class="trace-chevron">{{ isExpanded('s3') ? '▼' : '▶' }}</span>
+        </div>
+        @if (isExpanded('s3')) {
+        @for (step of traces['s3']; track $index) {
+        <div class="trace-step">
+          <span class="trace-idx">{{ $index + 1 }}</span>
+          <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+          <span class="trace-method">{{ step.method }}</span>
+          <span class="trace-note">{{ step.note }}</span>
+        </div>
+        }
+        }
+      </div>
+
+      <div class="flow-step mt">
+        <div class="flow-step-header">
+          <span class="flow-file">backend/src/routes/lambda.routes.ts</span>
+          <span class="flow-method">POST /api/lambda/invoke — InvokeCommand</span>
+        </div>
+        <p class="method-summary">
+          Creates a <code>LambdaClient</code> with the configured region. <code>InvokeCommand</code>
+          takes a function name and a JSON payload (as a <code>Buffer</code>). The response
+          <code>Payload</code> is also a <code>Buffer</code> — convert it to a string then parse JSON.
+        </p>
+        <pre class="code-block"><code [textContent]="s.lambdaInvoke"></code></pre>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">backend/src/routes/dynamodb.routes.ts</span>
+          <span class="flow-method">POST /api/dynamo/put — PutItemCommand</span>
+        </div>
+        <p class="method-summary">
+          DynamoDB requires all attribute values to be wrapped in type descriptors
+          (<code>&#123; S: 'string' &#125;</code>, <code>&#123; N: '42' &#125;</code>, etc.).
+          <code>PutItemCommand</code> creates or replaces an item. The partition key
+          (<code>pk</code>) must match the table's key schema.
+        </p>
+        <pre class="code-block"><code [textContent]="s.dynamoWrite"></code></pre>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">backend/src/routes/s3.routes.ts</span>
+          <span class="flow-method">POST /api/s3/upload — PutObjectCommand + multer</span>
+        </div>
+        <p class="method-summary">
+          <code>multer(&#123; storage: memoryStorage() &#125;)</code> buffers the uploaded file in memory
+          as <code>req.file.buffer</code>. <code>PutObjectCommand</code> uploads the buffer
+          directly. The <code>Key</code> includes a timestamp prefix to avoid collisions.
+        </p>
+        <pre class="code-block"><code [textContent]="s.s3Upload"></code></pre>
+      </div>
+
+      <div class="info-callout">
+        <strong>Note:</strong> Cognito is the only AWS service used on the auth path — the
+        browser never calls Cognito directly. All Cognito interactions are
+        proxied through the Express <code>/auth/callback</code> route.
+        The AWS SDK is used only in the Cloud feature pages.
+      </div>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────
+         13. Error Handling
+    ──────────────────────────────────────────────────────────── -->
+    <section id="errors" class="guide-section">
+      <h2 class="section-title"><span class="section-num">13</span> Error Handling Patterns</h2>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">backend/src/index.ts</span>
+          <span class="flow-method">Global Express error handler</span>
+        </div>
+        <p class="method-summary">
+          <code>express-async-errors</code> is imported at the top of <code>index.ts</code> — it patches
+          Express's Router so that any thrown error from an async route handler propagates to the
+          global error middleware automatically. Without it, unhandled Promise rejections would hang
+          the request. The error handler maps known error messages to appropriate HTTP status codes.
+        </p>
+        <pre class="code-block"><code [textContent]="s.errorHandler"></code></pre>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-step-header">
+          <span class="flow-file">Any Angular component</span>
+          <span class="flow-method">HttpClient error pattern</span>
+        </div>
+        <p class="method-summary">
+          The <code>error</code> callback in <code>subscribe()</code> receives an
+          <code>HttpErrorResponse</code>. Check <code>err.status</code> to decide how to handle it.
+          401 means the session expired — call <code>auth.login()</code> to restart the PKCE flow.
+          503 means a backend dependency (Redis, etc.) is down — show a user-friendly message
+          rather than a generic error.
+        </p>
+        <pre class="code-block"><code [textContent]="s.angularError"></code></pre>
+      </div>
+    </section>
+
+    <!-- ────────────────────────────────────────────────────────
+         14. Coding Conventions
+    ──────────────────────────────────────────────────────────── -->
+    <section id="conventions" class="guide-section">
+      <h2 class="section-title"><span class="section-num">14</span> Coding Conventions</h2>
+
+      <div class="conventions-grid">
+        <div class="convention-card">
+          <h4>Angular components</h4>
+          <ul>
+            <li>All components are <strong>standalone</strong> — no NgModules.</li>
+            <li>Use <code>signal()</code> for local UI state; avoid <code>BehaviorSubject</code> in components.</li>
+            <li>Use <code>&#64;for</code> / <code>&#64;if</code> control flow (Angular 17+), not <code>*ngFor</code>.
+            </li>
+            <li>Use <code>takeUntilDestroyed(this.destroyRef)</code> to auto-unsubscribe Observables.</li>
+            <li>Component SCSS is scoped — no global class name pollution.</li>
+          </ul>
+        </div>
+        <div class="convention-card">
+          <h4>Code snippets in templates</h4>
+          <ul>
+            <li>Store code strings as <code>readonly</code> properties on the component class.</li>
+            <li>Bind via the <code>textContent</code> property binding, not interpolation — Angular won't parse the
+              bound string as a template.</li>
+            <li>This prevents Angular from trying to evaluate template expressions inside the snippet.</li>
+          </ul>
+        </div>
+        <div class="convention-card">
+          <h4>Backend routes</h4>
+          <ul>
+            <li>Feature routes go in <code>backend/src/routes/&lt;name&gt;.routes.ts</code>.</li>
+            <li>Register under <code>apiRouter</code> in <code>api.routes.ts</code> — <code>verifyToken</code> protects
+              the whole group.</li>
+            <li>Use <code>express-async-errors</code> — just throw; don't wrap in try/catch.</li>
+            <li>Import <code>withRedis()</code> for any Redis call to get automatic 503 on timeout.</li>
+          </ul>
+        </div>
+        <div class="convention-card">
+          <h4>Naming</h4>
+          <ul>
+            <li>Routes arrays: <code>SCREAMING_SNAKE_ROUTES</code> (e.g. <code>RATE_LIMIT_ROUTES</code>).</li>
+            <li>Feature folders: <code>kebab-case</code> matching the URL path.</li>
+            <li>Socket events: <code>noun:verb</code> (e.g. <code>post:submit</code>, <code>redis:message</code>).</li>
+            <li>Environment variables: <code>SCREAMING_SNAKE_CASE</code> in <code>.env</code>; accessed via
+              <code>config.ts</code>.</li>
+          </ul>
+        </div>
+        <div class="convention-card">
+          <h4>Auth contract</h4>
+          <ul>
+            <li>Tokens are stored <strong>in memory only</strong> — no localStorage, no cookies.</li>
+            <li>Session ends on page refresh (intentional for this demo).</li>
+            <li>Never add <code>canActivate: [authGuard]</code> to the <code>/callback</code> route or
+              <code>/dev-guide</code>.</li>
+            <li>The interceptor skips requests with no token — public routes work fine.</li>
+          </ul>
+        </div>
+        <div class="convention-card">
+          <h4>Environment values</h4>
+          <ul>
+            <li>Frontend values live in <code>environment.ts</code> (gitignored).</li>
+            <li>Backend values live in <code>.env</code> (gitignored).</li>
+            <li>Never hardcode Cognito IDs, AWS keys, or VAPID keys in source.</li>
+            <li>All required backend env vars are validated in <code>config.ts</code> at startup.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- 15. Web Security Features                                          -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <section id="web-security">
+      <h2>15. Web Security Features</h2>
+      <p>
+        The Web Security group contains four interactive learning pages. Three are pure frontend
+        visualizations with no backend calls; one (<em>Server Security</em>) hits real Express
+        endpoints to demonstrate safe vs. unsafe error handling live.
+      </p>
+
+      <!-- ── How the Internet Works ──────────────────────────────────── -->
+      <h3 id="ws-internet">How the Internet Works</h3>
+      <div class="two-col">
+        <div>
+          <p>
+            An 8-step animated network diagram walking through the full lifecycle of a web request:
+            URL typed → DNS lookup → TCP handshake → TLS handshake → HTTP request → server
+            processing → HTTP response → browser rendering. Active nodes highlight at each step.
+          </p>
+          <h4>Key files</h4>
+          <ul>
+            <li><code>internet.component.ts</code> — step state machine, animation timing</li>
+            <li><code>internet.component.html</code> — SVG network diagram + step cards</li>
+            <li><code>internet.routes.ts</code> — lazy route at <code>/internet</code></li>
+          </ul>
+          <h4>Implementation pattern</h4>
+          <p>
+            A <code>currentStep</code> signal drives which nodes are highlighted. Each step card
+            shows a title, description, and which OSI layers are involved. No backend calls — entirely
+            driven by frontend state transitions.
+          </p>
+        </div>
+        <div class="concept-cards">
+          <div class="concept-card">
+            <div class="cc-title">Concepts covered</div>
+            <ul>
+              <li>DNS resolution (recursive, iterative)</li>
+              <li>TCP 3-way handshake (SYN → SYN-ACK → ACK)</li>
+              <li>TLS 1.3 handshake (ClientHello, ServerHello, key exchange)</li>
+              <li>HTTP request/response cycle</li>
+              <li>Browser Critical Rendering Path (overview)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── How Browsers Work ───────────────────────────────────────── -->
+      <h3 id="ws-browser">How Browsers Work</h3>
+      <div class="two-col">
+        <div>
+          <p>
+            A 7-stage deep-dive into the Critical Rendering Path: Navigation, HTML Parsing,
+            CSS Parsing, JavaScript Execution, Render Tree construction, Layout (Reflow), and
+            Paint &amp; Composite. Each stage shows its input, output, and performance implications.
+          </p>
+          <h4>Key files</h4>
+          <ul>
+            <li><code>browser-engine.component.ts</code> — stage state signal, stage metadata array</li>
+            <li><code>browser-engine.component.html</code> — pipeline diagram + detail panel</li>
+            <li><code>browser-engine.routes.ts</code> — lazy route at <code>/browser</code></li>
+          </ul>
+          <h4>Implementation pattern</h4>
+          <p>
+            Each stage is a typed object with <code>input</code>, <code>output</code>,
+            <code>engine</code> (V8, Blink, etc.), and <code>perfTip</code> fields. Clicking a
+            stage updates the detail panel. No backend calls.
+          </p>
+        </div>
+        <div class="concept-cards">
+          <div class="concept-card">
+            <div class="cc-title">Stages</div>
+            <ol>
+              <li>Navigation — resource fetch, cache headers</li>
+              <li>HTML Parsing → DOM tree</li>
+              <li>CSS Parsing → CSSOM tree</li>
+              <li>JavaScript — V8 execution, parser blocking</li>
+              <li>Render Tree — DOM ∩ CSSOM (visible nodes only)</li>
+              <li>Layout (Reflow) — geometry, box model</li>
+              <li>Paint &amp; Composite — GPU layers, compositor thread</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Server Security ─────────────────────────────────────────── -->
+      <h3 id="ws-server-security">Server Security</h3>
+      <div class="two-col">
+        <div>
+          <p>
+            Four tabs covering HTTP security headers (CSP, HSTS, X-Frame-Options), XSS attack and
+            defence, CSRF flow and prevention, and a <strong>live error-handling comparison</strong>
+            — the only tab in this group that makes real backend requests.
+          </p>
+          <h4>Key files</h4>
+          <ul>
+            <li><code>server-security.component.ts</code> — tab state, <code>triggerBadError()</code>,
+              <code>triggerGoodError()</code></li>
+            <li><code>server-security.component.html</code> — four-tab layout, live response panels</li>
+            <li><code>server-security.routes.ts</code> (backend) — <code>GET /bad-error</code>,
+              <code>GET /good-error</code></li>
+          </ul>
+          <h4>Backend endpoints</h4>
+          <p>Both endpoints intentionally throw an error. The difference is in what they return:</p>
+          <table class="trace-table">
+            <thead>
+              <tr>
+                <th>Endpoint</th>
+                <th>Response</th>
+                <th>Why it matters</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>GET /api/server-security/bad-error</code></td>
+                <td><code>&#123; error, stack, path &#125;</code></td>
+                <td>Leaks stack trace + internal paths to attacker</td>
+              </tr>
+              <tr>
+                <td><code>GET /api/server-security/good-error</code></td>
+                <td><code>&#123; message: "Internal server error" &#125;</code></td>
+                <td>Generic; full error logged server-side only</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <div class="method-trace">
+            <div class="trace-header" (click)="toggleTrace('serverSecurityBadError')">
+              <span class="trace-label">Bad error — call trace</span>
+              <span class="trace-chevron">{{ isExpanded('serverSecurityBadError') ? '▼' : '▶' }}</span>
+            </div>
+            @if (isExpanded('serverSecurityBadError')) {
+            @for (step of traces['serverSecurityBadError']; track $index) {
+            <div class="trace-step">
+              <span class="trace-idx">{{ $index + 1 }}</span>
+              <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+              <span class="trace-method">{{ step.method }}</span>
+              <span class="trace-note">{{ step.note }}</span>
+            </div>
+            }
+            }
+          </div>
+          <div class="method-trace" style="margin-top: 0.75rem;">
+            <div class="trace-header" (click)="toggleTrace('serverSecurityGoodError')">
+              <span class="trace-label">Good error — call trace</span>
+              <span class="trace-chevron">{{ isExpanded('serverSecurityGoodError') ? '▼' : '▶' }}</span>
+            </div>
+            @if (isExpanded('serverSecurityGoodError')) {
+            @for (step of traces['serverSecurityGoodError']; track $index) {
+            <div class="trace-step">
+              <span class="trace-idx">{{ $index + 1 }}</span>
+              <span class="trace-file" [class.trace-external]="step.file.startsWith('—')">{{ step.file }}</span>
+              <span class="trace-method">{{ step.method }}</span>
+              <span class="trace-note">{{ step.note }}</span>
+            </div>
+            }
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- ── API Security Best Practices ────────────────────────────── -->
+      <h3 id="ws-api-security">API Security Best Practices</h3>
+      <div class="two-col">
+        <div>
+          <p>
+            Six security practice cards, each with a BAD/GOOD toggle. Default shows the insecure
+            pattern; flipping reveals the correct implementation with real TypeScript code snippets.
+            Entirely frontend — no backend calls.
+          </p>
+          <h4>Key files</h4>
+          <ul>
+            <li><code>api-security.component.ts</code> — per-card toggle state
+              (<code>Record&lt;string, boolean&gt;</code>), card metadata array</li>
+            <li><code>api-security.component.html</code> — card grid, BAD/GOOD toggle button, code display</li>
+            <li><code>api-security.routes.ts</code> — lazy route at <code>/api-security</code></li>
+          </ul>
+          <h4>Practices covered</h4>
+        </div>
+        <div class="concept-cards">
+          <div class="concept-card">
+            <div class="cc-title">Six security cards</div>
+            <ol>
+              <li><strong>Authentication</strong> — no auth vs. JWT Bearer verification</li>
+              <li><strong>Input Validation</strong> — unvalidated body vs. Zod schema parse</li>
+              <li><strong>Error Messages</strong> — verbose stack vs. generic message</li>
+              <li><strong>Rate Limiting</strong> — no limit vs. express-rate-limit middleware</li>
+              <li><strong>CORS</strong> — wildcard <code>*</code> vs. explicit allowed origins</li>
+              <li><strong>HTTPS / HSTS</strong> — plain HTTP vs. HSTS header enforcement</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="guide-footer">
+      <p>This guide covers the complete request path for every feature in Tech Lab.
+        Add new sections here whenever you add a new feature — keep it as the single source of truth.</p>
+    </footer>
+
+  </main>
+</div>

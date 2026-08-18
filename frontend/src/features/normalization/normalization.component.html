@@ -1,0 +1,225 @@
+<div class="norm-page">
+
+  <app-page-header
+    [breadcrumbs]="['Database', 'Normalization']"
+    title="📐 Normalization">
+    <p>Normalization eliminates redundancy and prevents update anomalies by splitting one flat
+       table into well-structured, related tables. Step through each normal form to see
+       the same data transform — and understand <em>why</em> each split is needed.</p>
+  </app-page-header>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Step navigator                                            -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div class="stepper">
+    @for (s of steps; track s.id; let i = $index) {
+      <button
+        class="step-btn"
+        [class.active]="activeStep === s.id"
+        [class.passed]="activeIndex > i"
+        (click)="setStep(s.id)">
+        <span class="step-badge">{{ s.badge }}</span>
+        <span class="step-label">{{ s.label }}</span>
+      </button>
+      @if (i < steps.length - 1) {
+        <div class="step-connector" [class.passed]="activeIndex > i"></div>
+      }
+    }
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Active step content                                       -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card step-card">
+
+    <div class="step-header">
+      <div>
+        <h2 class="card-title">{{ activeStepDef.badge }} — {{ activeStepDef.label }}</h2>
+        <p class="card-desc">{{ activeStepDef.fix }}</p>
+      </div>
+      <div class="step-nav-btns">
+        <button class="nav-btn" [disabled]="!canPrev()" (click)="prev()">&#8592; Prev</button>
+        <button class="nav-btn" [disabled]="!canNext()" (click)="next()">Next &#8594;</button>
+      </div>
+    </div>
+
+    @if (activeStepDef.problem) {
+      <div class="problem-box">
+        <span class="problem-icon">⚠️</span>
+        <div>
+          <strong>Violation</strong>
+          <p>{{ activeStepDef.problem }}</p>
+        </div>
+      </div>
+    }
+
+    <!-- Tables -->
+    <div class="tables-area" [class.multi]="activeStepDef.tables.length > 1">
+      @for (tbl of activeStepDef.tables; track tbl.name) {
+        <div class="table-wrap">
+          <div class="table-name">
+            <span class="tbl-icon">&#128200;</span>
+            <code class="tbl-label">{{ tbl.name }}</code>
+            @if (tbl.subtitle) {
+              <span class="tbl-subtitle">{{ tbl.subtitle }}</span>
+            }
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  @for (col of tbl.cols; track col.key) {
+                    <th [class]="'col-' + col.highlight">{{ col.label }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of tbl.rows; track $index) {
+                  <tr>
+                    @for (col of tbl.cols; track col.key) {
+                      <td [class]="'col-' + col.highlight">{{ row[col.key] }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+      <span class="legend-item"><span class="legend-dot dot-pk"></span> Primary key</span>
+      <span class="legend-item"><span class="legend-dot dot-fk"></span> Foreign key</span>
+      <span class="legend-item"><span class="legend-dot dot-violation"></span> Normalization violation</span>
+      <span class="legend-item"><span class="legend-dot dot-transitive"></span> Transitive dependency</span>
+    </div>
+
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Why it matters — anomaly types                            -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">Update anomalies — why normalization matters</h2>
+    <p class="card-desc">
+      The unnormalized table creates three categories of bugs that are invisible until data is corrupted.
+    </p>
+    <div class="anomaly-grid">
+      <div class="anomaly-card">
+        <span class="anomaly-icon">✏️</span>
+        <h3>Update anomaly</h3>
+        <p>Alice moves from London to Berlin. You update one row but miss two others — now the database has three different cities for the same customer.</p>
+      </div>
+      <div class="anomaly-card">
+        <span class="anomaly-icon">🗑️</span>
+        <h3>Delete anomaly</h3>
+        <p>Order O2 is the only order for Bob. Deleting it destroys Bob's contact information entirely — you lose customer data by deleting an order.</p>
+      </div>
+      <div class="anomaly-card">
+        <span class="anomaly-icon">➕</span>
+        <h3>Insert anomaly</h3>
+        <p>You want to add a new product to the catalogue, but there's no order yet. The table has no place for a product without an order — it can't exist.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Final schema SQL                                          -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">Final 3NF schema</h2>
+    <p class="card-desc">Four clean tables with proper primary keys, foreign keys, and no redundancy.</p>
+    <pre class="code-block"><code [textContent]="finalSchemaSql"></code></pre>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Denormalization                                           -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">When to denormalize</h2>
+    <p class="card-desc">
+      Normalization is not always the final answer. Once you understand the rules, breaking them
+      intentionally — and knowingly — is a legitimate performance technique.
+    </p>
+    <div class="denorm-grid">
+      <div class="denorm-item">
+        <strong>Cached aggregates</strong>
+        <p>Store <code>total_amount</code> on the orders table to avoid a JOIN + SUM on every page load. Update it via trigger or application code.</p>
+      </div>
+      <div class="denorm-item">
+        <strong>Read replicas / analytics</strong>
+        <p>OLAP queries over millions of rows benefit from wide, flat tables. Data warehouses (Redshift, BigQuery) are deliberately denormalized for this reason.</p>
+      </div>
+      <div class="denorm-item">
+        <strong>NoSQL document stores</strong>
+        <p>MongoDB embeds related data in one document. Denormalized by design — optimised for reads of a complete entity without JOINs.</p>
+      </div>
+      <div class="denorm-item">
+        <strong>The rule</strong>
+        <p>Normalise first, denormalise with evidence. Profile a slow query, identify the JOIN bottleneck, then add a redundant column consciously.</p>
+      </div>
+    </div>
+    <pre class="code-block"><code [textContent]="denormExampleSql"></code></pre>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Key concepts                                              -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="concepts-card">
+    <h2 class="card-title">Key concepts</h2>
+    <div class="concepts-grid">
+
+      <div class="concept-item">
+        <span class="concept-icon">🔑</span>
+        <div>
+          <strong>Functional dependency</strong>
+          <p>Column B is functionally dependent on column A if knowing A always tells you B. Written A &#8594; B. Normalization is about controlling which dependencies exist.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🔗</span>
+        <div>
+          <strong>Partial dependency (2NF violation)</strong>
+          <p>A non-key column depends on part of a composite primary key, not the whole thing. Fix: move it to a table where that partial key is the full PK.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">➡️</span>
+        <div>
+          <strong>Transitive dependency (3NF violation)</strong>
+          <p>A non-key column A depends on non-key column B, which depends on the PK. Written PK &#8594; B &#8594; A. Fix: move A and B into their own table keyed on B.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🧩</span>
+        <div>
+          <strong>BCNF</strong>
+          <p>Boyce-Codd NF is a stricter 3NF: every determinant must be a candidate key. Rare in practice — 3NF is sufficient for most production schemas.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">📊</span>
+        <div>
+          <strong>OLTP vs OLAP</strong>
+          <p>Online transaction processing (your app) needs normalised tables for write safety. Online analytical processing (reporting) often uses star schemas — intentionally denormalised.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">⚙️</span>
+        <div>
+          <strong>Surrogate vs natural keys</strong>
+          <p>A surrogate key (SERIAL, UUID) has no business meaning — it only identifies a row. A natural key (email, ISBN) carries meaning. Surrogates are safer: natural keys change.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</div>

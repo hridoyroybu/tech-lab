@@ -1,0 +1,384 @@
+<div class="acid-page">
+
+  <app-page-header
+    [breadcrumbs]="['Database', 'ACID']"
+    title="🏦 ACID Transactions">
+    <p>ACID guarantees that database operations are <strong>safe under failure and concurrency</strong>.
+       Toggle "Simulate crash" and run both transfer patterns to see what happens when a server dies
+       halfway through a transaction.</p>
+  </app-page-header>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 1 — Live demo                                     -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">Bank transfer simulator</h2>
+    <p class="card-desc">
+      Transfer money from Alice to Bob. Enable "Simulate crash" to kill the server
+      <em>after the debit but before the credit</em> — the worst possible moment.
+    </p>
+
+    <!-- Accounts -->
+    <div class="accounts-row">
+      <div class="account-card" [class.account-low]="accounts.alice < 200">
+        <span class="account-avatar">A</span>
+        <div class="account-info">
+          <span class="account-name">Alice</span>
+          <span class="account-balance">${{ accounts.alice }}</span>
+        </div>
+      </div>
+
+      <div class="transfer-arrow">
+        <span class="arrow-amount">${{ transferAmount }}</span>
+        <span class="arrow-glyph">&#8594;</span>
+      </div>
+
+      <div class="account-card">
+        <span class="account-avatar">B</span>
+        <div class="account-info">
+          <span class="account-name">Bob</span>
+          <span class="account-balance">${{ accounts.bob }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-row">
+      <div class="amount-group">
+        <label class="ctrl-label" for="amount">Transfer amount</label>
+        <div class="amount-input-wrap">
+          <span class="amount-prefix">$</span>
+          <input
+            id="amount"
+            type="number"
+            class="amount-input"
+            [(ngModel)]="transferAmount"
+            min="1" max="1000" step="50"
+            [disabled]="naiveState === 'running' || atomicState === 'running'"
+          />
+        </div>
+      </div>
+
+      <label class="toggle-label" [class.toggle-on]="simulateFailure">
+        <input type="checkbox" [(ngModel)]="simulateFailure"
+          [disabled]="naiveState === 'running' || atomicState === 'running'" />
+        <span class="toggle-track"></span>
+        <span class="toggle-text">
+          @if (simulateFailure) { 💥 Crash enabled } @else { ✅ Normal run }
+        </span>
+      </label>
+
+      <button class="reset-btn" (click)="reset()"
+        [disabled]="naiveState === 'running' || atomicState === 'running'">
+        ↺ Reset accounts
+      </button>
+    </div>
+
+    @if (simulateFailure) {
+      <div class="crash-banner">
+        <span>💥</span>
+        <p>The server will crash <strong>after debiting Alice but before crediting Bob</strong>.
+           Watch what each pattern does with the data.</p>
+      </div>
+    }
+
+    <!-- Side-by-side panels -->
+    <div class="compare-grid">
+
+      <!-- Naive panel -->
+      <div class="panel panel-naive">
+        <div class="panel-header">
+          <div>
+            <span class="panel-title">Without transaction</span>
+            <p class="panel-subtitle">Each SQL statement executes independently</p>
+          </div>
+        </div>
+
+        <div class="step-log">
+          @if (naiveState === 'idle') {
+            <div class="log-idle">Click the button below to run</div>
+          }
+          @if (naiveState === 'running') {
+            <div class="log-idle pulsing">Executing…</div>
+          }
+          @if (naiveResult) {
+            @for (s of naiveResult.steps; track $index) {
+              <div class="step-entry" [class]="'step-' + s.step">
+                <span class="step-icon">{{ stepIcon(s.step) }}</span>
+                <span class="step-text">{{ stepLabel(s) }}</span>
+              </div>
+            }
+            @if (naiveResult.crashed) {
+              <div class="step-entry step-crash">
+                <span class="step-icon">💥</span>
+                <span class="step-text">{{ naiveResult.error }}</span>
+              </div>
+              <div class="result-banner result-danger">
+                Money vanished — Alice lost ${{ transferAmount }}, Bob gained nothing.
+              </div>
+            } @else {
+              <div class="result-banner result-success">
+                Transfer complete — no crash this time.
+              </div>
+            }
+          }
+        </div>
+
+        <button class="run-btn run-btn-naive"
+          [class.running]="naiveState === 'running'"
+          [disabled]="naiveState === 'running' || atomicState === 'running'"
+          (click)="runNaive()">
+          @if (naiveState === 'running') {
+            <span class="spinner"></span> Running…
+          } @else {
+            &#9654; Transfer (no transaction)
+          }
+        </button>
+      </div>
+
+      <!-- Atomic panel -->
+      <div class="panel panel-atomic">
+        <div class="panel-header">
+          <div>
+            <span class="panel-title">With transaction</span>
+            <p class="panel-subtitle">BEGIN / COMMIT / ROLLBACK wraps all steps</p>
+          </div>
+        </div>
+
+        <div class="step-log">
+          @if (atomicState === 'idle') {
+            <div class="log-idle">Click the button below to run</div>
+          }
+          @if (atomicState === 'running') {
+            <div class="log-idle pulsing">Executing…</div>
+          }
+          @if (atomicResult) {
+            <div class="step-entry step-begin">
+              <span class="step-icon">🔓</span>
+              <span class="step-text">BEGIN TRANSACTION</span>
+            </div>
+            @for (s of atomicResult.steps; track $index) {
+              <div class="step-entry" [class]="'step-' + s.step">
+                <span class="step-icon">{{ stepIcon(s.step) }}</span>
+                <span class="step-text">{{ stepLabel(s) }}</span>
+              </div>
+            }
+            @if (atomicResult.crashed) {
+              <div class="step-entry step-crash">
+                <span class="step-icon">💥</span>
+                <span class="step-text">{{ atomicResult.error }}</span>
+              </div>
+              <div class="result-banner result-safe">
+                Rolled back — both accounts unchanged. No money lost.
+              </div>
+            } @else {
+              <div class="result-banner result-success">
+                COMMIT — transfer complete and durable.
+              </div>
+            }
+          }
+        </div>
+
+        <button class="run-btn run-btn-atomic"
+          [class.running]="atomicState === 'running'"
+          [disabled]="naiveState === 'running' || atomicState === 'running'"
+          (click)="runAtomic()">
+          @if (atomicState === 'running') {
+            <span class="spinner"></span> Running…
+          } @else {
+            &#9654; Transfer (with transaction)
+          }
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 2 — The SQL                                       -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">What the SQL looks like</h2>
+    <div class="code-compare">
+      <div class="code-block-wrap">
+        <div class="code-label code-label-bad">&#10005; No transaction — inconsistent on crash</div>
+        <pre class="code-block code-block-bad"><code [textContent]="naiveSql"></code></pre>
+      </div>
+      <div class="code-block-wrap">
+        <div class="code-label code-label-good">&#10003; With transaction — atomic on crash</div>
+        <pre class="code-block code-block-good"><code [textContent]="atomicSql"></code></pre>
+      </div>
+    </div>
+
+    <h3 class="sub-title">ORM equivalents</h3>
+    <pre class="code-block"><code [textContent]="ormTxCode"></code></pre>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 3 — All four properties                           -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">The four ACID properties</h2>
+
+    <div class="acid-grid">
+
+      <div class="acid-card acid-a">
+        <div class="acid-letter">A</div>
+        <div class="acid-content">
+          <h3 class="acid-name">Atomicity</h3>
+          <p class="acid-def">All operations in a transaction succeed together, or all are rolled back. There is no partial state.</p>
+          <div class="acid-example">
+            <strong>Example:</strong> The bank transfer above — debit and credit are one atomic unit.
+            A crash between them triggers a full rollback.
+          </div>
+        </div>
+      </div>
+
+      <div class="acid-card acid-c">
+        <div class="acid-letter">C</div>
+        <div class="acid-content">
+          <h3 class="acid-name">Consistency</h3>
+          <p class="acid-def">A transaction can only bring the database from one valid state to another. All rules, constraints, and foreign keys must hold before and after.</p>
+          <div class="acid-example">
+            <strong>Example:</strong> A CHECK constraint enforces <code>balance &gt;= 0</code>.
+            If a debit would make it negative, the whole transaction is rejected.
+          </div>
+        </div>
+      </div>
+
+      <div class="acid-card acid-i">
+        <div class="acid-letter">I</div>
+        <div class="acid-content">
+          <h3 class="acid-name">Isolation</h3>
+          <p class="acid-def">Concurrent transactions behave as if they run serially. One transaction's in-progress changes are not visible to others until committed.</p>
+          <div class="acid-example">
+            <strong>Example:</strong> Two simultaneous transfers from Alice can't both read
+            the same $1000 balance and each subtract $800 — leaving her at -$600.
+          </div>
+        </div>
+      </div>
+
+      <div class="acid-card acid-d">
+        <div class="acid-letter">D</div>
+        <div class="acid-content">
+          <h3 class="acid-name">Durability</h3>
+          <p class="acid-def">Once a transaction is committed, it remains committed — even if the server crashes immediately after. The database writes to a durable write-ahead log before confirming.</p>
+          <div class="acid-example">
+            <strong>Example:</strong> The power cuts out 1ms after COMMIT returns.
+            On restart, the DB replays the WAL and your data is intact.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 4 — Isolation levels                              -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">Isolation levels</h2>
+    <p class="card-desc">
+      Isolation is a spectrum. Stricter levels prevent more anomalies but increase
+      contention. Most apps use <strong>Read Committed</strong> or
+      <strong>Repeatable Read</strong>.
+    </p>
+
+    <div class="iso-table">
+      <div class="iso-header">
+        <span>Level</span>
+        <span>Dirty read</span>
+        <span>Non-repeatable read</span>
+        <span>Phantom read</span>
+        <span>Performance</span>
+      </div>
+      <div class="iso-row">
+        <span class="iso-level">Read Uncommitted</span>
+        <span class="iso-bad">possible</span>
+        <span class="iso-bad">possible</span>
+        <span class="iso-bad">possible</span>
+        <span class="iso-perf perf-fast">fastest</span>
+      </div>
+      <div class="iso-row">
+        <span class="iso-level">Read Committed</span>
+        <span class="iso-good">prevented</span>
+        <span class="iso-bad">possible</span>
+        <span class="iso-bad">possible</span>
+        <span class="iso-perf perf-fast">fast</span>
+      </div>
+      <div class="iso-row">
+        <span class="iso-level iso-default">Repeatable Read ★</span>
+        <span class="iso-good">prevented</span>
+        <span class="iso-good">prevented</span>
+        <span class="iso-bad">possible</span>
+        <span class="iso-perf perf-mid">moderate</span>
+      </div>
+      <div class="iso-row">
+        <span class="iso-level">Serializable</span>
+        <span class="iso-good">prevented</span>
+        <span class="iso-good">prevented</span>
+        <span class="iso-good">prevented</span>
+        <span class="iso-perf perf-slow">slowest</span>
+      </div>
+    </div>
+    <p class="iso-note">★ MySQL InnoDB default · PostgreSQL default is Read Committed</p>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 5 — Key concepts                                  -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="concepts-card">
+    <h2 class="card-title">Key concepts</h2>
+    <div class="concepts-grid">
+
+      <div class="concept-item">
+        <span class="concept-icon">📋</span>
+        <div>
+          <strong>Write-Ahead Log (WAL)</strong>
+          <p>Before writing data files, the DB writes the change to a sequential log. On crash, it replays the log — this is what makes Durability possible.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🔒</span>
+        <div>
+          <strong>Optimistic vs pessimistic locking</strong>
+          <p>Pessimistic locks rows immediately (SELECT FOR UPDATE). Optimistic checks a version number at commit time and retries on conflict — better for low-contention workloads.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">⚡</span>
+        <div>
+          <strong>Keep transactions short</strong>
+          <p>Long transactions hold locks and block other writers. Do expensive computation outside the transaction; only wrap the actual data mutations inside BEGIN/COMMIT.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🌐</span>
+        <div>
+          <strong>Distributed transactions (2PC)</strong>
+          <p>Two-Phase Commit coordinates atomicity across multiple databases or services. It's slow and complex — most modern systems prefer Sagas or eventual consistency instead.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🗃️</span>
+        <div>
+          <strong>NoSQL and ACID</strong>
+          <p>Many NoSQL databases sacrifice isolation or durability for throughput. MongoDB added multi-document ACID transactions in v4.0; DynamoDB offers transactions but within one region only.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🔄</span>
+        <div>
+          <strong>Savepoints</strong>
+          <p>Within a transaction you can set named savepoints and roll back to them without aborting the entire transaction — useful for nested operations that can partially fail.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</div>

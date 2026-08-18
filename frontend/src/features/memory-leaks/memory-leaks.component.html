@@ -1,0 +1,334 @@
+<div class="ml-page">
+
+  <app-page-header
+    title="Memory Leaks"
+    subtitle="Four JavaScript patterns that silently consume memory — and how to fix them">
+  </app-page-header>
+
+  <!-- ── Heap Monitor ─────────────────────────────────────── -->
+  <div class="heap-monitor">
+    <div class="heap-monitor__left">
+      <span class="heap-label">Heap Usage</span>
+      @if (memorySupported()) {
+        <span class="heap-value">{{ heapMB() | number:'1.1-1' }} MB</span>
+        <svg class="sparkline" width="200" height="40" [attr.aria-label]="'Heap usage trend'">
+          @if (sparklinePoints) {
+            <polyline
+              [attr.points]="sparklinePoints"
+              fill="none"
+              [attr.stroke]="heapGrowing ? '#ef4444' : '#10b981'"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            />
+          }
+        </svg>
+        <span class="heap-note">Chrome only — no Incognito</span>
+      } @else {
+        <span class="heap-unsupported">
+          ⚠️ <code>performance.memory</code> not available in this browser. The demos still run — watch DevTools → Memory tab instead.
+        </span>
+      }
+    </div>
+    <div class="heap-monitor__right">
+      <span class="heap-history-label">Last {{ heapHistory().length }} readings</span>
+    </div>
+  </div>
+
+  <!-- ── Layout: main + sidebar ───────────────────────────── -->
+  <div class="ml-layout">
+
+    <!-- ── Main content ──────────────────────────────────── -->
+    <main class="ml-main">
+
+      <!-- Tab nav -->
+      <div class="tab-nav">
+        <button class="tab-btn" [class.active]="activeTab() === 'listeners'" (click)="setTab('listeners')">
+          Forgotten Listeners
+        </button>
+        <button class="tab-btn" [class.active]="activeTab() === 'detached'" (click)="setTab('detached')">
+          Detached DOM
+        </button>
+        <button class="tab-btn" [class.active]="activeTab() === 'closures'" (click)="setTab('closures')">
+          Unbounded Closure
+        </button>
+        <button class="tab-btn" [class.active]="activeTab() === 'timers'" (click)="setTab('timers')">
+          Forgotten Timers
+        </button>
+      </div>
+
+      <!-- ════════════════════════════════════════════════════
+           Tab: Event Listeners
+      ════════════════════════════════════════════════════════ -->
+      @if (activeTab() === 'listeners') {
+        <div class="demo-card">
+          <div class="demo-card__header">
+            <h2 class="demo-title">Forgotten Event Listeners</h2>
+            <p class="demo-desc">Registering anonymous event listeners without ever removing them. Each call adds a permanent listener — there is no reference to pass to <code>removeEventListener</code>.</p>
+          </div>
+
+          <div class="demo-body">
+            <!-- Status + metric -->
+            <div class="demo-status-row">
+              @if (!listenerLeaking() && listenerCount() === 0) {
+                <span class="badge badge--idle">🟢 Idle</span>
+              } @else if (listenerLeaking()) {
+                <span class="badge badge--leaking">🔴 Leaking</span>
+              } @else {
+                <span class="badge badge--stopped">🟡 Stopped — listeners remain</span>
+              }
+              <div class="metric">
+                <span class="metric__number" [class.metric--red]="listenerLeaking()" [class.metric--amber]="!listenerLeaking() && listenerCount() > 0">{{ listenerCount() }}</span>
+                <span class="metric__label">anonymous listeners added</span>
+              </div>
+            </div>
+
+            <!-- Warning when stopped but not fixed -->
+            @if (!listenerLeaking() && listenerCount() > 0) {
+              <div class="warn-banner">
+                ⚠️ <strong>{{ listenerCount() }} listeners remain</strong> — cannot be cleaned up. Only a full page reload removes them.
+              </div>
+            }
+
+            <!-- Controls -->
+            <div class="demo-controls">
+              <button class="btn btn--leak" [disabled]="listenerLeaking()" (click)="startListenerLeak()">
+                ▶ Start Leak
+              </button>
+              <button class="btn btn--stop" [disabled]="!listenerLeaking()" (click)="stopListenerLeak()">
+                ⏹ Stop
+              </button>
+              <button class="btn btn--fix" (click)="resetListenerDemo()">
+                🔄 Reload Page (only fix)
+              </button>
+            </div>
+
+            <!-- Code blocks -->
+            <div class="code-pair">
+              <div class="code-block code-block--leak">
+                <div class="code-block__label">❌ Leaking</div>
+                <pre><code>{{ listenerLeakCode }}</code></pre>
+              </div>
+              <div class="code-block code-block--fix">
+                <div class="code-block__label">✅ Fixed</div>
+                <pre><code>{{ listenerFixCode }}</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- ════════════════════════════════════════════════════
+           Tab: Detached DOM
+      ════════════════════════════════════════════════════════ -->
+      @if (activeTab() === 'detached') {
+        <div class="demo-card">
+          <div class="demo-card__header">
+            <h2 class="demo-title">Detached DOM Nodes</h2>
+            <p class="demo-desc">Creating DOM elements, removing them from the document, but keeping JavaScript references in an array. The GC sees the reference and cannot collect the memory.</p>
+          </div>
+
+          <div class="demo-body">
+            <div class="demo-status-row">
+              @if (!detachedLeaking() && detachedCount() === 0) {
+                <span class="badge badge--idle">🟢 Idle</span>
+              } @else if (detachedLeaking()) {
+                <span class="badge badge--leaking">🔴 Leaking</span>
+              } @else {
+                <span class="badge badge--stopped">🟡 Stopped (not fixed)</span>
+              }
+              <div class="metric">
+                <span class="metric__number" [class.metric--red]="detachedLeaking()" [class.metric--amber]="!detachedLeaking() && detachedCount() > 0">{{ detachedCount() }}</span>
+                <span class="metric__label">detached nodes in memory</span>
+              </div>
+            </div>
+
+            @if (!detachedLeaking() && detachedCount() > 0) {
+              <div class="warn-banner">
+                ⚠️ <strong>{{ detachedCount() }} nodes</strong> are still referenced by the JS array — GC cannot collect them. Click Fix to release.
+              </div>
+            }
+
+            <div class="demo-controls">
+              <button class="btn btn--leak" [disabled]="detachedLeaking()" (click)="startDetachedLeak()">
+                ▶ Start Leak
+              </button>
+              <button class="btn btn--stop" [disabled]="!detachedLeaking()" (click)="stopDetachedLeak()">
+                ⏹ Stop
+              </button>
+              <button class="btn btn--fix" [disabled]="detachedCount() === 0" (click)="fixDetachedLeak()">
+                🔧 Fix — Release References
+              </button>
+            </div>
+
+            <div class="code-pair">
+              <div class="code-block code-block--leak">
+                <div class="code-block__label">❌ Leaking</div>
+                <pre><code>{{ detachedLeakCode }}</code></pre>
+              </div>
+              <div class="code-block code-block--fix">
+                <div class="code-block__label">✅ Fixed</div>
+                <pre><code>{{ detachedFixCode }}</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- ════════════════════════════════════════════════════
+           Tab: Unbounded Closure
+      ════════════════════════════════════════════════════════ -->
+      @if (activeTab() === 'closures') {
+        <div class="demo-card">
+          <div class="demo-card__header">
+            <h2 class="demo-title">Unbounded Closure</h2>
+            <p class="demo-desc">An interval callback closes over an array that grows without bound. The closure keeps the array alive as long as the interval runs — and even after it stops, if not cleared.</p>
+          </div>
+
+          <div class="demo-body">
+            <div class="demo-status-row">
+              @if (!closureLeaking() && closureArraySize() === 0) {
+                <span class="badge badge--idle">🟢 Idle</span>
+              } @else if (closureLeaking()) {
+                <span class="badge badge--leaking">🔴 Leaking</span>
+              } @else {
+                <span class="badge badge--stopped">🟡 Stopped (not fixed)</span>
+              }
+              <div class="metric">
+                <span class="metric__number" [class.metric--red]="closureLeaking()" [class.metric--amber]="!closureLeaking() && closureArraySize() > 0">{{ closureArraySize() | number }}</span>
+                <span class="metric__label">numbers in captured array</span>
+              </div>
+            </div>
+
+            @if (!closureLeaking() && closureArraySize() > 0) {
+              <div class="warn-banner">
+                ⚠️ <strong>{{ closureArraySize() | number }} items</strong> still held in the closure array. Click Fix to release.
+              </div>
+            }
+
+            <div class="demo-controls">
+              <button class="btn btn--leak" [disabled]="closureLeaking()" (click)="startClosureLeak()">
+                ▶ Start Leak
+              </button>
+              <button class="btn btn--stop" [disabled]="!closureLeaking()" (click)="stopClosureLeak()">
+                ⏹ Stop
+              </button>
+              <button class="btn btn--fix" [disabled]="closureArraySize() === 0" (click)="fixClosureLeak()">
+                🔧 Fix — Clear Array
+              </button>
+            </div>
+
+            <div class="code-pair">
+              <div class="code-block code-block--leak">
+                <div class="code-block__label">❌ Leaking</div>
+                <pre><code>{{ closureLeakCode }}</code></pre>
+              </div>
+              <div class="code-block code-block--fix">
+                <div class="code-block__label">✅ Fixed</div>
+                <pre><code>{{ closureFixCode }}</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- ════════════════════════════════════════════════════
+           Tab: Forgotten Timers
+      ════════════════════════════════════════════════════════ -->
+      @if (activeTab() === 'timers') {
+        <div class="demo-card">
+          <div class="demo-card__header">
+            <h2 class="demo-title">Forgotten Timers</h2>
+            <p class="demo-desc">Calling <code>setInterval</code> repeatedly without storing or clearing the returned ID. Each call creates a new interval that runs forever — they accumulate silently.</p>
+          </div>
+
+          <div class="demo-body">
+            <div class="demo-status-row">
+              @if (!timerLeaking() && timerCount() === 0) {
+                <span class="badge badge--idle">🟢 Idle</span>
+              } @else if (timerLeaking()) {
+                <span class="badge badge--leaking">🔴 Leaking</span>
+              } @else {
+                <span class="badge badge--stopped">🟡 Stopped (not fixed)</span>
+              }
+              <div class="metric">
+                <span class="metric__number" [class.metric--red]="timerLeaking()" [class.metric--amber]="!timerLeaking() && timerCount() > 0">{{ timerCount() }}</span>
+                <span class="metric__label">intervals still running</span>
+              </div>
+            </div>
+
+            @if (!timerLeaking() && timerCount() > 0) {
+              <div class="warn-banner">
+                ⚠️ <strong>{{ timerCount() }} intervals still running</strong> in the background. Click Fix to clear them all.
+              </div>
+            }
+
+            <div class="demo-controls">
+              <button class="btn btn--leak" [disabled]="timerLeaking()" (click)="startTimerLeak()">
+                ▶ Start Leak
+              </button>
+              <button class="btn btn--stop" [disabled]="!timerLeaking()" (click)="stopTimerLeak()">
+                ⏹ Stop Spawning
+              </button>
+              <button class="btn btn--fix" [disabled]="timerCount() === 0" (click)="fixTimerLeak()">
+                🔧 Fix — Clear All Timers
+              </button>
+            </div>
+
+            <div class="code-pair">
+              <div class="code-block code-block--leak">
+                <div class="code-block__label">❌ Leaking</div>
+                <pre><code>{{ timerLeakCode }}</code></pre>
+              </div>
+              <div class="code-block code-block--fix">
+                <div class="code-block__label">✅ Fixed</div>
+                <pre><code>{{ timerFixCode }}</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+    </main>
+
+    <!-- ── Sidebar ─────────────────────────────────────────── -->
+    <aside class="ml-sidebar">
+
+      <div class="sidebar-card">
+        <div class="sidebar-card__icon">🗑️</div>
+        <h3 class="sidebar-card__title">The Garbage Collector</h3>
+        <p class="sidebar-card__body">
+          JavaScript's GC cannot free memory that is still <strong>reachable from any live reference</strong>. Leaks happen when you hold references you no longer need — even one reference in an array or closure is enough to keep megabytes alive.
+        </p>
+      </div>
+
+      <div class="sidebar-card">
+        <div class="sidebar-card__icon">🔍</div>
+        <h3 class="sidebar-card__title">How to Detect Leaks</h3>
+        <p class="sidebar-card__body">
+          Open <strong>Chrome DevTools → Memory</strong> tab. Take a <em>Heap Snapshot</em> before and after, then compare. Use <em>Allocation Timeline</em> to spot steady growth over time. <code>performance.memory.usedJSHeapSize</code> gives a fast in-page reading (Chrome only).
+        </p>
+      </div>
+
+      <div class="sidebar-card">
+        <div class="sidebar-card__icon">🅰️</div>
+        <h3 class="sidebar-card__title">Angular-Specific Leaks</h3>
+        <p class="sidebar-card__body">
+          The most common Angular leaks: <strong>not unsubscribing Observables</strong>, <strong>not removing event listeners</strong> added in <code>ngOnInit</code>, and <strong>not clearing intervals</strong> or timeouts. These run silently after a component is destroyed.
+        </p>
+      </div>
+
+      <div class="sidebar-card sidebar-card--highlight">
+        <div class="sidebar-card__icon">💡</div>
+        <h3 class="sidebar-card__title">Rule of Thumb</h3>
+        <p class="sidebar-card__body">
+          <strong>"If you set it up in <code>ngOnInit</code>, clean it up in <code>ngOnDestroy</code>."</strong><br><br>
+          Subscriptions → <code>unsubscribe()</code><br>
+          Intervals → <code>clearInterval()</code><br>
+          Listeners → <code>removeEventListener()</code>
+        </p>
+      </div>
+
+    </aside>
+  </div>
+</div>

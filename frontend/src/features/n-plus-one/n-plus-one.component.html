@@ -1,0 +1,250 @@
+<div class="npo-page">
+
+  <app-page-header
+    [breadcrumbs]="['Database', 'N+1 Problem']"
+    title="⚡ N+1 Problem">
+    <p>The N+1 problem happens when code fetches a list of N items, then makes
+       <strong>one extra query per item</strong> to load related data — turning 2 queries
+       into N+1. Adjust the slider and run the comparison to see the real timing difference.</p>
+  </app-page-header>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 1 — Live comparison                               -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">Live comparison</h2>
+    <p class="card-desc">
+      Both patterns fetch the same posts with their authors. The backend simulates
+      <strong>40 ms per database round-trip</strong> — just like a real remote DB call.
+    </p>
+
+    <!-- Controls -->
+    <div class="controls-row">
+      <div class="slider-group">
+        <label class="slider-label" for="countSlider">
+          Posts to fetch: <strong>{{ postCount }}</strong>
+        </label>
+        <input
+          id="countSlider"
+          type="range"
+          min="3" max="12" step="1"
+          [(ngModel)]="postCount"
+          [disabled]="runState === 'running'"
+          class="slider"
+          aria-label="Number of posts to fetch"
+        />
+        <div class="slider-scale">
+          <span>3</span><span>6</span><span>9</span><span>12</span>
+        </div>
+      </div>
+
+      <button
+        class="run-btn"
+        [class.running]="runState === 'running'"
+        [disabled]="runState === 'running'"
+        (click)="runComparison()">
+        @if (runState === 'running') {
+          <span class="spinner"></span> Running…
+        } @else {
+          &#9654; Run comparison
+        }
+      </button>
+    </div>
+
+    <!-- Side-by-side panels -->
+    <div class="compare-grid">
+
+      <!-- Naive panel -->
+      <div class="panel panel-naive">
+        <div class="panel-header">
+          <span class="panel-title">Naive (N+1)</span>
+          @if (naiveResult) {
+            <div class="panel-badges">
+              <span class="badge badge-queries">{{ naiveResult.queryCount }} queries</span>
+              <span class="badge badge-time-slow">{{ naiveResult.totalMs }} ms</span>
+            </div>
+          }
+        </div>
+
+        <div class="query-log">
+          @if (runState === 'idle') {
+            <div class="log-placeholder">Click "Run comparison" to start</div>
+          }
+          @if (runState === 'running' && naiveVisible.length === 0) {
+            <div class="log-placeholder running">Fetching posts…</div>
+          }
+          @for (q of naiveVisible; track $index) {
+            <div class="log-entry" [class.log-entry-n]="$index > 0">
+              <span class="log-index">{{ $index + 1 }}</span>
+              <code class="log-sql">{{ q.sql }}</code>
+              <span class="log-ms">{{ q.durationMs }}ms</span>
+            </div>
+          }
+          @if (naiveResult && naiveVisible.length === naiveResult.queryCount) {
+            <div class="log-total log-total-slow">
+              Total: {{ naiveResult.queryCount }} queries · {{ naiveResult.totalMs }} ms
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Optimized panel -->
+      <div class="panel panel-optimized">
+        <div class="panel-header">
+          <span class="panel-title">Optimized</span>
+          @if (optimizedResult) {
+            <div class="panel-badges">
+              <span class="badge badge-queries">{{ optimizedResult.queryCount }} queries</span>
+              <span class="badge badge-time-fast">{{ optimizedResult.totalMs }} ms</span>
+            </div>
+          }
+        </div>
+
+        <div class="query-log">
+          @if (runState === 'idle') {
+            <div class="log-placeholder">Click "Run comparison" to start</div>
+          }
+          @if (runState === 'running' && optimizedVisible.length === 0) {
+            <div class="log-placeholder running">Fetching posts…</div>
+          }
+          @for (q of optimizedVisible; track $index) {
+            <div class="log-entry">
+              <span class="log-index">{{ $index + 1 }}</span>
+              <code class="log-sql">{{ q.sql }}</code>
+              <span class="log-ms">{{ q.durationMs }}ms</span>
+            </div>
+          }
+          @if (optimizedResult && optimizedVisible.length === optimizedResult.queryCount) {
+            <div class="log-total log-total-fast">
+              Total: {{ optimizedResult.queryCount }} queries · {{ optimizedResult.totalMs }} ms
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Speedup banner -->
+    @if (runState === 'done' && naiveResult && optimizedResult) {
+      <div class="speedup-banner">
+        <div class="speedup-stat">
+          <span class="speedup-number">{{ speedup }}</span>
+          <span class="speedup-label">faster</span>
+        </div>
+        <div class="speedup-divider"></div>
+        <div class="speedup-stat">
+          <span class="speedup-number">{{ savedMs }} ms</span>
+          <span class="speedup-label">saved</span>
+        </div>
+        <div class="speedup-divider"></div>
+        <div class="speedup-stat">
+          <span class="speedup-number">{{ naiveResult.queryCount - optimizedResult.queryCount }}</span>
+          <span class="speedup-label">fewer queries</span>
+        </div>
+        <p class="speedup-note">
+          With {{ postCount }} posts, the naive pattern ran <strong>{{ naiveResult.queryCount }} queries</strong>
+          sequentially. The optimized pattern always runs <strong>2 queries</strong> — regardless of N.
+        </p>
+      </div>
+    }
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 2 — Why it happens                                -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">Why it happens</h2>
+    <p class="card-desc">
+      ORMs make it easy to traverse relationships but can silently issue a query
+      per object when you loop over a collection.
+    </p>
+
+    <div class="code-compare">
+      <div class="code-block-wrapper">
+        <div class="code-label code-label-bad">&#10005; Naive — {{ postCount }} posts = {{ postCount + 1 }} queries</div>
+        <pre class="code-block code-block-bad"><code [textContent]="naiveCode"></code></pre>
+      </div>
+      <div class="code-block-wrapper">
+        <div class="code-label code-label-good">&#10003; Optimized — always 2 queries</div>
+        <pre class="code-block code-block-good"><code [textContent]="optimizedCode"></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 3 — ORM solutions                                 -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">ORM solutions</h2>
+    <p class="card-desc">
+      Every major ORM has a built-in fix — you just need to tell it to load the
+      relationship eagerly instead of lazily.
+    </p>
+    <pre class="code-block"><code [textContent]="ormCode"></code></pre>
+
+    <div class="info-box">
+      <span class="info-icon">&#128270;</span>
+      <p><strong>How to spot N+1:</strong> Enable SQL query logging in your ORM and look for
+      the same query repeated N times with different IDs. Tools like Sequelize <code>logging: true</code>,
+      TypeORM query logging, or the Prisma query extension make this instantly visible.</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 4 — Key concepts                                  -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="concepts-card">
+    <h2 class="card-title">Key concepts</h2>
+    <div class="concepts-grid">
+
+      <div class="concept-item">
+        <span class="concept-icon">&#128200;</span>
+        <div>
+          <strong>It scales linearly with N</strong>
+          <p>10 posts = 11 queries. 1,000 posts = 1,001 queries. The problem gets worse exactly as your app grows.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">&#128065;</span>
+        <div>
+          <strong>Silent by default</strong>
+          <p>ORMs hide the SQL. The code looks clean but is hiding a waterfall of sequential round-trips behind each property access.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">&#128260;</span>
+        <div>
+          <strong>JOIN vs IN (...)</strong>
+          <p>Two valid fixes: a SQL JOIN fetches everything in one query. Or fetch posts, collect IDs, then one WHERE id IN (...) — both are O(1) in query count.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">&#9889;</span>
+        <div>
+          <strong>DataLoader for GraphQL</strong>
+          <p>GraphQL resolvers run per-field, making N+1 especially common. DataLoader batches all calls within one tick into a single query automatically.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">&#127358;</span>
+        <div>
+          <strong>Round-trip cost dominates</strong>
+          <p>Each query has network + parse overhead even if the DB is fast. 40ms × 10 = 400ms, but two queries = 80ms. The data transfer is not the bottleneck.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">&#128203;</span>
+        <div>
+          <strong>Cache as a band-aid</strong>
+          <p>Caching the inner query helps but doesn't fix the root cause. Prefer eliminating the extra queries entirely before reaching for Redis.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</div>

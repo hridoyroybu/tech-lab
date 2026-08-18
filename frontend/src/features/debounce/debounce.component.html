@@ -1,0 +1,81 @@
+<div class="page">
+
+  <app-page-header [breadcrumbs]="['Frontend', 'Debounce & Throttle']" title="Debounce vs Throttle">
+    <p>
+      Type rapidly in the box below and watch how each strategy handles the stream of events.
+      All three observe the <strong>same input</strong> — only the RxJS operator differs.
+    </p>
+  </app-page-header>
+
+  <div class="input-row">
+    <input
+      #inputEl
+      type="text"
+      class="demo-input"
+      placeholder="Type fast here…"
+      aria-label="Demo input — type to trigger events"
+      autocomplete="off"
+    >
+    <button class="reset-btn" (click)="reset()" aria-label="Reset all counters">Reset</button>
+  </div>
+
+  <div class="lanes">
+    @for (lane of lanes; track lane.label) {
+      <div class="lane" [style.--accent]="lane.color">
+        <div class="lane-header">
+          <span class="lane-label">{{ lane.label }}</span>
+          <span class="lane-count" aria-live="polite" aria-atomic="true">{{ lane.count }}</span>
+        </div>
+
+        <div class="bar-track" aria-hidden="true">
+          <div class="bar-fill" [style.width.%]="barWidth(lane)"></div>
+        </div>
+
+        <p class="lane-last">
+          @if (lane.lastValue) {
+            Last value: <code>{{ lane.lastValue }}</code>
+          } @else {
+            <span class="muted">—</span>
+          }
+        </p>
+
+        <p class="lane-desc">{{ lane.description }}</p>
+
+        <div class="operator-box">
+          @if (lane.label === 'Raw') {
+            <code>fromEvent(input, 'input').subscribe(...)</code>
+          } @else if (lane.label === 'Debounced') {
+            <code>pipe(<strong>debounceTime({{ delay }})</strong>)</code>
+          } @else {
+            <code>pipe(<strong>throttleTime({{ delay }})</strong>)</code>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <section class="explainer">
+    <h2>When to use each</h2>
+    <div class="explainer-grid">
+      <div class="explainer-card" style="--accent: #f59e0b">
+        <div class="ec-header">debounceTime</div>
+        <ul>
+          <li>Search / autocomplete inputs</li>
+          <li>Form validation on typing</li>
+          <li>Window resize recalculations</li>
+        </ul>
+        <p class="ec-rule">Waits for a <strong>pause</strong> — ignores all events until the user stops.</p>
+      </div>
+      <div class="explainer-card" style="--accent: #10b981">
+        <div class="ec-header">throttleTime</div>
+        <ul>
+          <li>Scroll event handlers</li>
+          <li>Mouse-move tracking</li>
+          <li>Button spam prevention</li>
+        </ul>
+        <p class="ec-rule">Fires on the <strong>leading edge</strong>, then ignores events for the duration.</p>
+      </div>
+    </div>
+  </section>
+
+</div>

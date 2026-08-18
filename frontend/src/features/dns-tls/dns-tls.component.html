@@ -1,0 +1,269 @@
+<div class="dns-tls-page">
+
+  <app-page-header
+    [breadcrumbs]="['Networking', 'DNS + TLS']"
+    title="🔒 DNS + SSL/TLS">
+    <p>How does typing <code>https://example.com</code> in a browser turn into encrypted bytes
+       on the wire? <strong>DNS</strong> finds the server's network address, then
+       <strong>TLS</strong> proves the server identity and creates encryption keys before a
+       single byte of HTTP content is sent.</p>
+  </app-page-header>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Tab switcher                                              -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div class="tab-bar">
+    <button class="tab-btn" [class.active]="activeTab === 'dns'" (click)="activeTab = 'dns'">
+      🌍 DNS Resolution
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'tls'" (click)="activeTab = 'tls'">
+      🔒 TLS Handshake
+    </button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- DNS tab                                                   -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  @if (activeTab === 'dns') {
+
+    <section class="card">
+      <h2 class="card-title">DNS resolution — step by step</h2>
+      <p class="card-desc">
+        When you type <code>example.com</code>, the browser must find the IP address before
+        opening a connection. Resolution walks up a hierarchy of caches and servers,
+        stopping as soon as a cached answer is found.
+      </p>
+
+      <div class="dns-flow">
+        @for (step of dnsSteps; track step.index) {
+          <div class="dns-step" [class.dns-cached]="step.cached">
+            <div class="dns-step-left">
+              <div class="dns-index">{{ step.index }}</div>
+              @if (step.index < dnsSteps.length) {
+                <div class="dns-connector"></div>
+              }
+            </div>
+            <div class="dns-step-body">
+              <div class="dns-actor-row">
+                <span class="dns-icon">{{ step.icon }}</span>
+                <span class="dns-actor">{{ step.actor }}</span>
+                @if (step.cached) {
+                  <span class="cache-badge">⚡ cached</span>
+                }
+                <span class="dns-arrow">→</span>
+                <span class="dns-action">{{ step.action }}</span>
+              </div>
+              <p class="dns-detail">{{ step.detail }}</p>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="info-box">
+        <span class="info-icon">⚡</span>
+        <p><strong>Most lookups are instant.</strong> Recursive resolvers cache millions of
+        entries. Popular domains like google.com resolve from the resolver's cache in
+        under 1ms — the full 7-step hierarchy is only walked for uncached domains.</p>
+      </div>
+    </section>
+
+    <!-- DNS Record types -->
+    <section class="card">
+      <h2 class="card-title">DNS record types</h2>
+      <div class="records-grid">
+        @for (r of dnsRecords; track r.type) {
+          <div class="record-card">
+            <span class="record-type">{{ r.type }}</span>
+            <p class="record-desc">{{ r.desc }}</p>
+            <code class="record-example">{{ r.example }}</code>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- DNS concepts -->
+    <section class="concepts-card">
+      <h2 class="card-title">Key DNS concepts</h2>
+      <div class="concepts-grid">
+
+        <div class="concept-item">
+          <span class="concept-icon">⏱️</span>
+          <div>
+            <strong>TTL (Time to Live)</strong>
+            <p>Every DNS record has a TTL in seconds. Caches hold the record for that duration. Low TTL (60s) = fast failover but more queries. High TTL (86400) = fast resolution but slow propagation.</p>
+          </div>
+        </div>
+
+        <div class="concept-item">
+          <span class="concept-icon">🌍</span>
+          <div>
+            <strong>13 root server clusters</strong>
+            <p>Labelled A–M, each is actually hundreds of servers using anycast. The closest one responds. They hold only NS records for TLDs — not actual domain data.</p>
+          </div>
+        </div>
+
+        <div class="concept-item">
+          <span class="concept-icon">🔒</span>
+          <div>
+            <strong>DNSSEC</strong>
+            <p>Adds digital signatures to DNS responses. Prevents cache poisoning (an attacker injecting a fake IP). Cloudflare and Google support it; many registrars enable it with one click.</p>
+          </div>
+        </div>
+
+        <div class="concept-item">
+          <span class="concept-icon">🕵️</span>
+          <div>
+            <strong>DNS over HTTPS (DoH)</strong>
+            <p>Encrypts DNS queries inside HTTPS. Prevents ISPs from snooping on which domains you visit. Enabled by default in Firefox, Chrome, and Windows 11.</p>
+          </div>
+        </div>
+
+        <div class="concept-item">
+          <span class="concept-icon">📡</span>
+          <div>
+            <strong>Anycast routing</strong>
+            <p>Public resolvers (1.1.1.1, 8.8.8.8) use anycast — the same IP is announced from hundreds of locations worldwide. Your traffic reaches the nearest one automatically.</p>
+          </div>
+        </div>
+
+        <div class="concept-item">
+          <span class="concept-icon">🔄</span>
+          <div>
+            <strong>Negative caching</strong>
+            <p>DNS also caches NXDOMAIN (non-existent domain) responses. The SOA record's minimum TTL controls how long "this domain does not exist" is cached.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- TLS tab                                                   -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  @if (activeTab === 'tls') {
+
+    <section class="card">
+      <h2 class="card-title">TLS 1.3 handshake</h2>
+      <p class="card-desc">
+        Before any HTTP data flows, client and server perform a handshake to authenticate
+        the server and agree on encryption keys. TLS 1.3 does this in <strong>1 round-trip</strong>
+        — down from 2 in TLS 1.2.
+      </p>
+
+      <div class="tls-flow">
+        <div class="tls-actors">
+          <span class="tls-actor-label actor-client">🌐 Client (Browser)</span>
+          <span class="tls-actor-label actor-server">🖥️ Server</span>
+        </div>
+
+        @for (step of tlsSteps; track step.index) {
+          <div class="tls-step" [class.tls-highlight]="step.highlight">
+            <div class="tls-step-number">{{ step.index }}</div>
+            <div class="tls-step-content">
+              <div class="tls-message" [class]="'tls-dir-' + step.direction">
+                <span class="tls-label">{{ step.label }}</span>
+                @if (step.direction === 'client') {
+                  <span class="tls-arrow-right">⟶</span>
+                } @else if (step.direction === 'server') {
+                  <span class="tls-arrow-left">⟵</span>
+                } @else {
+                  <span class="tls-arrow-both">⟺</span>
+                }
+              </div>
+              <p class="tls-detail">{{ step.detail }}</p>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="info-box">
+        <span class="info-icon">🚀</span>
+        <p><strong>TLS 1.3 vs 1.2:</strong> TLS 1.3 merges ServerHello and key exchange into
+        one flight — saving one full round-trip (~20–80ms). It also removes weak cipher suites
+        (RSA key exchange, SHA-1, RC4) entirely. Always use TLS 1.3.</p>
+      </div>
+    </section>
+
+    <!-- Certificate chain -->
+    <section class="card">
+      <h2 class="card-title">Certificate chain of trust</h2>
+      <p class="card-desc">
+        Your browser trusts ~150 root CAs pre-installed by the OS/vendor. A leaf certificate
+        is trusted because it is signed by an intermediate, which is signed by a trusted root.
+      </p>
+
+      <div class="cert-chain">
+        @for (c of certChain; track c.level; let last = $last) {
+          <div class="cert-node" [style.border-left-color]="c.color">
+            <div class="cert-icon">{{ c.icon }}</div>
+            <div class="cert-info">
+              <span class="cert-level" [style.color]="c.color">{{ c.level }}</span>
+              <p class="cert-desc">{{ c.desc }}</p>
+            </div>
+          </div>
+          @if (!last) {
+            <div class="cert-connector">✓ Signs</div>
+          }
+        }
+      </div>
+    </section>
+
+    <!-- TLS concepts -->
+    <section class="concepts-card">
+      <h2 class="card-title">Key TLS concepts</h2>
+      <div class="concepts-grid">
+
+        <div class="concept-item">
+          <span class="concept-icon">🔑</span>
+          <div>
+            <strong>Forward secrecy (ECDHE)</strong>
+            <p>Each session uses a fresh ephemeral key pair. If the server's private key is compromised later, past sessions cannot be decrypted — the session keys are gone.</p>
+          </div>
+        </div>
+
+        <div class="concept-item">
+          <span class="concept-icon">📛</span>
+          <div>
+            <strong>SNI (Server Name Indication)</strong>
+            <p>Sent in ClientHello before encryption. Tells the server which certificate to present — allows one IP to serve many HTTPS domains (virtual hosting).</p>
+          </div>
+        </div>
+
+        <div class="concept-item">
+          <span class="concept-icon">🔄</span>
+          <div>
+            <strong>Session resumption (0-RTT)</strong>
+            <p>TLS 1.3 allows 0-RTT reconnection using a pre-shared key from a previous session. Trade-off: replay attack risk. Only safe for idempotent GET requests.</p>
+          </div>
+        </div>
+
+        <div class="concept-item">
+          <span class="concept-icon">📜</span>
+          <div>
+            <strong>OCSP stapling</strong>
+            <p>Server fetches and caches a signed "this cert is valid" proof from the CA, then includes it in the handshake — faster than the client querying OCSP separately.</p>
+          </div>
+        </div>
+
+        <div class="concept-item">
+          <span class="concept-icon">🌐</span>
+          <div>
+            <strong>HSTS (Strict Transport Security)</strong>
+            <p>Server sends Strict-Transport-Security: max-age=31536000. Browser remembers to always use HTTPS for this domain — even before the first request on subsequent visits.</p>
+          </div>
+        </div>
+
+        <div class="concept-item">
+          <span class="concept-icon">🆓</span>
+          <div>
+            <strong>Let's Encrypt</strong>
+            <p>Free, automated CA using the ACME protocol. Certificates are valid for 90 days — short to limit exposure if a key is compromised. Certbot or Caddy auto-renews silently.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  }
+
+</div>

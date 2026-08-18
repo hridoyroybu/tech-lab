@@ -1,0 +1,139 @@
+# ── Development compose ───────────────────────────────────────
+# Runs:
+# - Server 1 backend on port 3000
+# - Server 2 DataFlowHub backend on port 3100
+# - DataFlowHub worker
+# - Redis
+# - PostgreSQL
+#
+# Usage:
+#   docker compose up --build
+#
+# Angular frontend can still run separately:
+#   cd frontend && ng serve
+
+services:
+  backend:
+    container_name: tech_lab_backend
+    build:
+      context: ./backend
+      target: development
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./backend/.env
+    environment:
+      REDIS_URL: redis://redis:6379
+      DATAFLOW_HUB_URL: http://dataflow-hub:3100
+      POSTGRES_LAB_DATABASE_URL: postgresql://dataflow:dataflow_secret@postgres:5432/dataflow_hub
+    volumes:
+      - ./backend/src:/app/src:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      dataflow-hub:
+        condition: service_healthy
+    networks:
+      - techlab
+
+  redis:
+    container_name: Redis
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - techlab
+
+  postgres:
+    container_name: dataflow_hub_postgres
+    image: postgres:15-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: dataflow
+      POSTGRES_PASSWORD: dataflow_secret
+      POSTGRES_DB: dataflow_hub
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dataflow -d dataflow_hub"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - techlab
+
+  dataflow-hub:
+    container_name: dataflow_hub_backend
+    build:
+      context: ./dataflow-hub
+      target: development
+    ports:
+      - "3100:3100"
+    env_file:
+      - ./dataflow-hub/.env
+    environment:
+      DATABASE_URL: postgresql://dataflow:dataflow_secret@postgres:5432/dataflow_hub
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - ./dataflow-hub/src:/app/src:ro
+      - dataflow_uploads:/app/uploads
+      - dataflow_processed:/app/processed
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3100/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - techlab
+
+  dataflow-hub-worker:
+    container_name: dataflow_hub_worker
+    build:
+      context: ./dataflow-hub
+      target: development
+    command: ["npm", "run", "worker"]
+    env_file:
+      - ./dataflow-hub/.env
+    environment:
+      DATABASE_URL: postgresql://dataflow:dataflow_secret@postgres:5432/dataflow_hub
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - ./dataflow-hub/src:/app/src:ro
+      - dataflow_uploads:/app/uploads
+      - dataflow_processed:/app/processed
+    depends_on:
+      dataflow-hub:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - techlab
+
+volumes:
+  redis_data:
+  postgres_data:
+  dataflow_uploads:
+  dataflow_processed:
+
+networks:
+  techlab:
+    driver: bridge

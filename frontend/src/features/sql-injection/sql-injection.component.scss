@@ -1,0 +1,497 @@
+// ── Color palette (dark theme) ────────────────────────────────
+$bg-page:   #0f172a;
+$bg-card:   #1e293b;
+$bg-input:  #0f172a;
+$bg-pre:    #020617;
+
+$red:       #ef4444;
+$red-light: #fca5a5;
+$red-bg:    rgba(239, 68, 68, 0.08);
+$red-border:#ef4444;
+
+$green:     #22c55e;
+$green-light: #86efac;
+$green-bg:  rgba(34, 197, 94, 0.08);
+$green-border: #22c55e;
+
+$accent:    #38bdf8;
+$text-primary:   #f8fafc;
+$text-secondary: #94a3b8;
+$text-muted:     #64748b;
+$border:    #334155;
+
+// ── Page wrapper ──────────────────────────────────────────────
+.sqli-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+// ── Two-column grid ───────────────────────────────────────────
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// ── Shared card styles ────────────────────────────────────────
+.card {
+  background: $bg-card;
+  border: 1px solid $border;
+  border-radius: 10px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.card-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: $text-secondary;
+  line-height: 1.6;
+}
+
+// ── Demo column ───────────────────────────────────────────────
+.demo-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+// ── Payload pills ─────────────────────────────────────────────
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pill {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid $border;
+  border-radius: 20px;
+  background: $bg-input;
+  color: $text-secondary;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+
+  &:hover {
+    background: #334155;
+    color: $text-primary;
+    border-color: #475569;
+  }
+
+  &.pill-active {
+    background: #1e3a5f;
+    border-color: $accent;
+    color: $accent;
+  }
+}
+
+// ── Input ─────────────────────────────────────────────────────
+.input-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.input-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: $text-muted;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.search-input {
+  width: 100%;
+  background: $bg-input;
+  border: 1px solid $border;
+  border-radius: 6px;
+  padding: 0.55rem 0.8rem;
+  color: $text-primary;
+  font-size: 0.85rem;
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s;
+
+  &:focus {
+    border-color: $accent;
+  }
+
+  &::placeholder {
+    color: $text-muted;
+  }
+}
+
+// ── Action buttons ────────────────────────────────────────────
+.action-row {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.action-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1.1rem;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s, filter 0.15s;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:not(:disabled):hover {
+    filter: brightness(1.12);
+  }
+}
+
+.btn-vuln {
+  background: $red;
+  color: #fff;
+}
+
+.btn-safe {
+  background: $green;
+  color: #052e16;
+}
+
+// ── Results grid ──────────────────────────────────────────────
+.results-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// ── Result panels ─────────────────────────────────────────────
+.result-panel {
+  background: $bg-card;
+  border: 1px solid $border;
+  border-radius: 10px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 160px;
+
+  &.panel-vuln {
+    border-left: 4px solid $red-border;
+  }
+
+  &.panel-safe {
+    border-left: 4px solid $green-border;
+  }
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.panel-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+// ── Badges ────────────────────────────────────────────────────
+.badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.15rem 0.55rem;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.badge-injected {
+  background: rgba(239, 68, 68, 0.2);
+  color: $red-light;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.badge-safe-result {
+  background: rgba(34, 197, 94, 0.2);
+  color: $green-light;
+  border: 1px solid rgba(34, 197, 94, 0.4);
+}
+
+.badge-empty {
+  background: rgba(100, 116, 139, 0.2);
+  color: $text-secondary;
+  border: 1px solid $border;
+}
+
+.badge-error {
+  background: rgba(239, 68, 68, 0.15);
+  color: $red-light;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+// ── Query block ───────────────────────────────────────────────
+.query-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.query-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: $text-muted;
+}
+
+.query-pre {
+  margin: 0;
+  background: $bg-pre;
+  border-radius: 6px;
+  padding: 0.65rem 0.85rem;
+  overflow-x: auto;
+
+  code {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.72rem;
+    color: #7dd3fc;
+    white-space: pre-wrap;
+    word-break: break-all;
+    line-height: 1.55;
+  }
+}
+
+// ── Error message ─────────────────────────────────────────────
+.error-msg {
+  font-size: 0.78rem;
+  color: $red-light;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  line-height: 1.55;
+}
+
+// ── Results table ─────────────────────────────────────────────
+.table-wrap {
+  overflow-x: auto;
+}
+
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+
+  th {
+    background: #0f172a;
+    color: $text-muted;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.65rem;
+    padding: 0.4rem 0.55rem;
+    text-align: left;
+    border-bottom: 1px solid $border;
+  }
+
+  td {
+    padding: 0.35rem 0.55rem;
+    color: $text-secondary;
+    border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+    vertical-align: middle;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  tr:hover td {
+    background: rgba(255, 255, 255, 0.03);
+  }
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 12px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  background: rgba(100, 116, 139, 0.2);
+  color: $text-secondary;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+
+  &.role-admin {
+    background: rgba(239, 68, 68, 0.15);
+    color: $red-light;
+  }
+}
+
+.row-count {
+  font-size: 0.72rem;
+  color: $text-muted;
+  text-align: right;
+}
+
+.no-rows {
+  font-size: 0.78rem;
+  color: $text-muted;
+  font-style: italic;
+  text-align: center;
+  padding: 0.75rem 0;
+}
+
+.panel-empty {
+  font-size: 0.78rem;
+  color: $text-muted;
+  font-style: italic;
+  margin: auto 0;
+  text-align: center;
+}
+
+// ── Explanation column ────────────────────────────────────────
+.explain-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.concept-card {
+  background: $bg-card;
+  border: 1px solid $border;
+  border-radius: 10px;
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.concept-icon {
+  font-size: 1.3rem;
+}
+
+.concept-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.concept-body {
+  margin: 0;
+  font-size: 0.81rem;
+  color: $text-secondary;
+  line-height: 1.65;
+
+  code {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.76rem;
+    background: rgba(255,255,255,0.06);
+    padding: 0.1rem 0.35rem;
+    border-radius: 3px;
+    color: $accent;
+  }
+
+  strong {
+    color: $text-primary;
+  }
+}
+
+.concept-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  color: $text-secondary;
+  line-height: 1.6;
+
+  strong {
+    color: $text-primary;
+  }
+
+  code {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.74rem;
+    background: rgba(255,255,255,0.06);
+    padding: 0.1rem 0.35rem;
+    border-radius: 3px;
+    color: $accent;
+  }
+}
+
+.concept-pre {
+  margin: 0;
+  background: $bg-pre;
+  border-radius: 6px;
+  padding: 0.75rem 0.9rem;
+  overflow-x: auto;
+
+  code {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.72rem;
+    color: #e2e8f0;
+    white-space: pre;
+    line-height: 1.6;
+
+    .highlight {
+      color: $red-light;
+      font-weight: 700;
+    }
+  }
+}
+
+.owasp-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.65rem;
+  border-radius: 20px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: $red-light;
+  letter-spacing: 0.03em;
+}
+
+// ── Spinner ───────────────────────────────────────────────────
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }

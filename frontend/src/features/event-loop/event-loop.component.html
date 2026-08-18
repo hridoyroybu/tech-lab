@@ -1,0 +1,251 @@
+<div class="el-page">
+
+  <app-page-header
+    [breadcrumbs]="['Frontend', 'Event Loop']"
+    title="🔄 JavaScript Event Loop">
+    <p>Step through three interactive examples and watch the <strong>Call Stack</strong>,
+       <strong>Web APIs</strong>, <strong>Microtask Queue</strong>, and <strong>Task Queue</strong>
+       update in real time. Click <em>Next</em> or hit <em>Play</em> to animate.</p>
+  </app-page-header>
+
+  <!-- ── Example selector ──────────────────────────────────────── -->
+  <div class="example-tabs">
+    @for (ex of examples; track ex.id) {
+      <button class="ex-tab" [class.active]="selectedExId === ex.id" (click)="selectExample(ex.id)">
+        <span class="ex-tab-title">{{ ex.title }}</span>
+        <span class="ex-tab-sub">{{ ex.subtitle }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- ── Main visualizer ───────────────────────────────────────── -->
+  <div class="visualizer">
+
+    <!-- Left: code panel -->
+    <div class="code-panel">
+      <div class="panel-label">Source code</div>
+      <div class="code-lines">
+        @for (line of selectedEx.codeLines; track $index) {
+          <div class="code-line"
+               [class.highlighted]="currentStep.lineIndex === $index"
+               [class.blank]="!line.trim()">
+            <span class="line-num">{{ $index + 1 }}</span>
+            <code class="line-content">{{ line }}</code>
+          </div>
+        }
+      </div>
+
+      <!-- Phase badge + description -->
+      <div class="phase-badge" [style.background]="phaseColor(currentStep.phase) + '22'"
+                               [style.border-color]="phaseColor(currentStep.phase) + '55'"
+                               [style.color]="phaseColor(currentStep.phase)">
+        {{ phaseLabel(currentStep.phase) }}
+      </div>
+      <p class="step-desc">{{ currentStep.desc }}</p>
+    </div>
+
+    <!-- Right: runtime boxes -->
+    <div class="runtime-panel">
+
+      <!-- Call Stack -->
+      <div class="runtime-box call-stack-box">
+        <div class="box-header">
+          <span class="box-icon">📚</span>
+          <span class="box-title">Call Stack</span>
+          <span class="box-note">LIFO — last in, first out</span>
+        </div>
+        <div class="stack-entries">
+          @if (currentStep.callStack.length === 0) {
+            <div class="stack-empty">empty</div>
+          }
+          @for (frame of currentStep.callStack | slice: 0 : 100; track $index; let last = $last) {
+            <div class="stack-frame" [class.stack-top]="last">
+              {{ frame }}
+              @if (last) { <span class="top-label">← top</span> }
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Web APIs -->
+      <div class="runtime-box webapi-box">
+        <div class="box-header">
+          <span class="box-icon">🌐</span>
+          <span class="box-title">Web APIs</span>
+          <span class="box-note">Browser / Node environment</span>
+        </div>
+        <div class="queue-entries">
+          @if (currentStep.webApis.length === 0) {
+            <div class="queue-empty">idle</div>
+          }
+          @for (item of currentStep.webApis; track $index) {
+            <div class="queue-item webapi-item">{{ item }}</div>
+          }
+        </div>
+      </div>
+
+      <!-- Microtask Queue -->
+      <div class="runtime-box micro-box">
+        <div class="box-header">
+          <span class="box-icon">⚡</span>
+          <span class="box-title">Microtask Queue</span>
+          <span class="box-note">Promise.then · queueMicrotask</span>
+        </div>
+        <div class="queue-entries">
+          @if (currentStep.microtaskQueue.length === 0) {
+            <div class="queue-empty">empty</div>
+          }
+          @for (item of currentStep.microtaskQueue; track $index) {
+            <div class="queue-item micro-item">{{ item }}</div>
+          }
+        </div>
+      </div>
+
+      <!-- Task Queue (macrotask) -->
+      <div class="runtime-box task-box">
+        <div class="box-header">
+          <span class="box-icon">📬</span>
+          <span class="box-title">Task Queue</span>
+          <span class="box-note">setTimeout · setInterval · I/O</span>
+        </div>
+        <div class="queue-entries">
+          @if (currentStep.taskQueue.length === 0) {
+            <div class="queue-empty">empty</div>
+          }
+          @for (item of currentStep.taskQueue; track $index) {
+            <div class="queue-item task-item">{{ item }}</div>
+          }
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Console output ────────────────────────────────────────── -->
+  <div class="console-panel">
+    <div class="console-header">
+      <span class="console-title">▶ Console output</span>
+      <span class="console-step">Step {{ stepIndex + 1 }} / {{ totalSteps }}</span>
+    </div>
+    <div class="console-body">
+      @if (currentStep.consoleLog.length === 0) {
+        <span class="console-empty">// nothing logged yet</span>
+      }
+      @for (line of currentStep.consoleLog; track $index) {
+        <div class="console-line">
+          <span class="console-arrow">›</span>
+          <span class="console-text">{{ line }}</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- ── Controls ──────────────────────────────────────────────── -->
+  <div class="controls">
+    <div class="progress-bar">
+      <div class="progress-fill" [style.width.%]="progress"></div>
+    </div>
+    <div class="control-buttons">
+      <button class="ctrl-btn" (click)="reset()" title="Reset">⏮ Reset</button>
+      <button class="ctrl-btn" (click)="prev()" [disabled]="stepIndex === 0">◀ Prev</button>
+      <button class="ctrl-btn ctrl-play" (click)="togglePlay()">
+        {{ isPlaying ? '⏸ Pause' : '▶ Play' }}
+      </button>
+      <button class="ctrl-btn" (click)="next()" [disabled]="stepIndex === totalSteps - 1">Next ▶</button>
+    </div>
+  </div>
+
+  <!-- ── Key insight ───────────────────────────────────────────── -->
+  <div class="insight-card">
+    <span class="insight-icon">💡</span>
+    <div>
+      <strong>Key insight for this example</strong>
+      <p>{{ selectedEx.keyInsight }}</p>
+    </div>
+  </div>
+
+  <!-- ── Event Loop rules reference ───────────────────────────── -->
+  <section class="rules-card">
+    <h2 class="rules-title">How the Event Loop works — the rules</h2>
+    <div class="rules-grid">
+
+      <div class="rule-item">
+        <span class="rule-num">1</span>
+        <div>
+          <strong>Call stack first</strong>
+          <p>JS is single-threaded. Synchronous code runs to completion before the event loop checks any queue.</p>
+        </div>
+      </div>
+
+      <div class="rule-item">
+        <span class="rule-num">2</span>
+        <div>
+          <strong>Microtasks before macrotasks</strong>
+          <p>After each task (including the initial script), the engine fully drains the Microtask Queue before picking the next macrotask.</p>
+        </div>
+      </div>
+
+      <div class="rule-item">
+        <span class="rule-num">3</span>
+        <div>
+          <strong>Web APIs run outside JS</strong>
+          <p>Timers, fetch, and I/O run in the browser/Node host. Only their callbacks re-enter JS via the queues.</p>
+        </div>
+      </div>
+
+      <div class="rule-item">
+        <span class="rule-num">4</span>
+        <div>
+          <strong>await = microtask checkpoint</strong>
+          <p>Every await suspends the async function and queues the continuation as a microtask. The rest of the call stack continues immediately.</p>
+        </div>
+      </div>
+
+      <div class="rule-item">
+        <span class="rule-num">5</span>
+        <div>
+          <strong>Never block the call stack</strong>
+          <p>A long synchronous loop (while true) prevents any queue from being processed — the page freezes. Use Web Workers for heavy work.</p>
+        </div>
+      </div>
+
+      <div class="rule-item">
+        <span class="rule-num">6</span>
+        <div>
+          <strong>One task at a time</strong>
+          <p>The event loop picks exactly one macrotask from the Task Queue per loop iteration, then drains all microtasks before the next.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── Queue priority table ──────────────────────────────────── -->
+  <section class="priority-card">
+    <h2 class="rules-title">Queue priority &amp; examples</h2>
+    <div class="priority-table">
+      <div class="pt-header">
+        <span>Priority</span><span>Queue</span><span>Examples</span><span>When runs</span>
+      </div>
+      <div class="pt-row pt-sync">
+        <span class="pt-badge">1st</span>
+        <span><strong>Call Stack</strong></span>
+        <span>All synchronous code, function calls</span>
+        <span>Immediately, top-to-bottom</span>
+      </div>
+      <div class="pt-row pt-micro">
+        <span class="pt-badge">2nd</span>
+        <span><strong>Microtask Queue</strong></span>
+        <span>Promise.then/catch/finally, queueMicrotask, await continuations</span>
+        <span>After each task, fully drained</span>
+      </div>
+      <div class="pt-row pt-macro">
+        <span class="pt-badge">3rd</span>
+        <span><strong>Task Queue</strong></span>
+        <span>setTimeout, setInterval, setImmediate (Node), I/O callbacks</span>
+        <span>One per event loop iteration</span>
+      </div>
+    </div>
+  </section>
+
+</div>

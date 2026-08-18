@@ -1,0 +1,56 @@
+<nav class="sidebar" aria-label="Side navigation">
+
+  @if (user) {
+    <!-- Filter toggle -->
+    <div class="filter-bar" role="group" aria-label="Filter by type">
+      <button
+        class="filter-btn"
+        [class.active]="filter() === 'all'"
+        (click)="setFilter('all')">
+        All
+      </button>
+      <button
+        class="filter-btn filter-btn--real"
+        [class.active]="filter() === 'real'"
+        (click)="setFilter('real')">
+        🔌 Real
+      </button>
+      <button
+        class="filter-btn filter-btn--sim"
+        [class.active]="filter() === 'simulated'"
+        (click)="setFilter('simulated')">
+        🎭 Simulated
+      </button>
+    </div>
+
+    <div class="nav-groups">
+      @for (group of filteredGroups(); track group.label) {
+        <div class="nav-group">
+          <span class="group-label">
+            <span aria-hidden="true">{{ group.icon }}</span>
+            {{ group.label }}
+          </span>
+          <ul class="nav-list" role="list">
+            @for (item of group.items; track item.route) {
+              <li>
+                <a
+                  [routerLink]="item.route"
+                  routerLinkActive="active"
+                  class="nav-link">
+                  <span class="nav-icon" [class.nav-icon--badge]="isBadgeIcon(item.icon)" aria-hidden="true">{{ item.icon }}</span>
+                  <span>{{ item.label }}</span>
+                  @if (filter() === 'all') {
+                    <span class="type-dot" [class.dot--real]="!item.simulated" [class.dot--sim]="item.simulated" aria-hidden="true"></span>
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="sidebar-hint">Log in to explore the labs.</p>
+  }
+
+</nav>

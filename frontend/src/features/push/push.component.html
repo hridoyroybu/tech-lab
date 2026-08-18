@@ -1,0 +1,244 @@
+<div class="push-page">
+
+  <app-page-header
+    [breadcrumbs]="['Networking', 'Web Push']"
+    title="🔔 Web Push Notifications">
+    <p>Subscribe this browser tab to push notifications, then trigger a real server-sent push.
+       The notification arrives even if the tab is in the background — delivered via
+       the browser's push infrastructure, not a WebSocket.</p>
+  </app-page-header>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 1 — Live demo                                     -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">Live demo</h2>
+
+    <!-- Checking -->
+    @if (state === 'checking') {
+      <div class="state-box state-idle">
+        <span class="state-icon">⏳</span>
+        <p>Initialising service worker…</p>
+      </div>
+    }
+
+    <!-- Unsupported -->
+    @if (state === 'unsupported') {
+      <div class="state-box state-error">
+        <span class="state-icon">❌</span>
+        <div>
+          <strong>Push not supported</strong>
+          <p>Your browser does not support the Push API or Service Workers. Try Chrome, Edge, or Firefox on desktop.</p>
+        </div>
+      </div>
+    }
+
+    <!-- Denied -->
+    @if (state === 'denied') {
+      <div class="state-box state-error">
+        <span class="state-icon">🚫</span>
+        <div>
+          <strong>Notifications blocked</strong>
+          <p>You have blocked notifications for this site. To re-enable: click the lock icon in the address bar → Notifications → Allow, then reload.</p>
+        </div>
+      </div>
+    }
+
+    <!-- Ready to subscribe -->
+    @if (state === 'ready') {
+      <div class="state-box state-ready">
+        <span class="state-icon">🔔</span>
+        <div>
+          <strong>Service worker registered</strong>
+          <p>Click below to subscribe this browser to push notifications. The browser will ask for permission.</p>
+        </div>
+      </div>
+
+      <button class="primary-btn" [class.loading]="subscribing" [disabled]="subscribing" (click)="subscribe()">
+        @if (subscribing) { <span class="spinner"></span> Subscribing… } @else { 🔔 Subscribe to push }
+      </button>
+    }
+
+    <!-- Subscribed -->
+    @if (state === 'subscribed') {
+      <div class="state-box state-subscribed">
+        <span class="state-icon">✅</span>
+        <div>
+          <strong>Subscribed!</strong>
+          <p>This tab is subscribed. Fill in the notification below and click "Send" — the server will push it to all active subscribers ({{ serverSubscribers }} total).</p>
+        </div>
+      </div>
+
+      <!-- Notification editor -->
+      <div class="notif-preview">
+        <div class="notif-card">
+          <div class="notif-header">
+            <img src="/favicon.svg" alt="" class="notif-icon" />
+            <div>
+              <span class="notif-origin">tech-lab · localhost</span>
+              <span class="notif-time">now</span>
+            </div>
+          </div>
+          <p class="notif-title">{{ notifTitle || 'Notification title' }}</p>
+          <p class="notif-body">{{ notifBody || 'Notification body…' }}</p>
+        </div>
+        <span class="preview-label">Live preview</span>
+      </div>
+
+      <div class="fields">
+        <div class="field-group">
+          <label class="field-label" for="notifTitle">Title</label>
+          <input id="notifTitle" class="field-input" type="text" [(ngModel)]="notifTitle" maxlength="80" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="notifBody">Body</label>
+          <textarea id="notifBody" class="field-input field-textarea" rows="2" [(ngModel)]="notifBody" maxlength="200"></textarea>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="primary-btn" [class.loading]="sending" [disabled]="!canSend || sending" (click)="sendNotification()">
+          @if (sending) { <span class="spinner"></span> Sending… } @else { 🚀 Send notification }
+        </button>
+        <button class="ghost-btn" (click)="unsubscribe()">Unsubscribe</button>
+      </div>
+
+      @if (sendResult) {
+        <div class="send-result" [class.result-ok]="sendResult.sent > 0">
+          <span>✅ Sent to <strong>{{ sendResult.sent }}</strong> subscriber(s)</span>
+          @if (sendResult.failed > 0) { <span>· ⚠️ {{ sendResult.failed }} failed</span> }
+          @if (sendResult.removed > 0) { <span>· 🗑 {{ sendResult.removed }} expired removed</span> }
+        </div>
+      }
+
+      @if (receivedNotifs.length > 0) {
+        <div class="received-log">
+          <p class="received-label">📥 Received in this window</p>
+          @for (n of receivedNotifs; track n.at) {
+            <div class="received-item">
+              <span class="received-title">{{ n.title }}</span>
+              <span class="received-body">{{ n.body }}</span>
+              <span class="received-time">{{ n.at | date:'HH:mm:ss' }}</span>
+            </div>
+          }
+        </div>
+      }
+    }
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 2 — How it works                                  -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">How Web Push works</h2>
+    <p class="card-desc">
+      Web Push is a three-party protocol — your server never connects to the browser directly.
+      It sends the message to the browser vendor's push service, which delivers it.
+    </p>
+
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-num">1</div>
+        <div class="flow-body">
+          <strong>Service Worker registers</strong>
+          <p>The browser installs <code>sw-push.js</code> — a background script that runs independently of the page, even when the tab is closed.</p>
+        </div>
+      </div>
+      <div class="flow-arrow">&#8595;</div>
+
+      <div class="flow-step">
+        <div class="flow-num">2</div>
+        <div class="flow-body">
+          <strong>Browser subscribes to push service</strong>
+          <p>pushManager.subscribe() contacts the browser vendor's push server (FCM for Chrome, Mozilla Push for Firefox) and returns a unique <em>subscription object</em> with an endpoint URL + encryption keys.</p>
+        </div>
+      </div>
+      <div class="flow-arrow">&#8595;</div>
+
+      <div class="flow-step">
+        <div class="flow-num">3</div>
+        <div class="flow-body">
+          <strong>Subscription sent to your server</strong>
+          <p>Your app POSTs the subscription object to your backend. The backend stores it — this is the only way it can reach this browser later.</p>
+        </div>
+      </div>
+      <div class="flow-arrow">&#8595;</div>
+
+      <div class="flow-step">
+        <div class="flow-num">4</div>
+        <div class="flow-body">
+          <strong>Server sends push message</strong>
+          <p>Your backend POSTs the encrypted payload to the subscription's endpoint URL (the vendor push server), signed with VAPID keys. The push server relays it to the correct browser.</p>
+        </div>
+      </div>
+      <div class="flow-arrow">&#8595;</div>
+
+      <div class="flow-step">
+        <div class="flow-num">5</div>
+        <div class="flow-body">
+          <strong>Service Worker receives and shows notification</strong>
+          <p>The <code>push</code> event fires in the service worker. It calls <code>showNotification()</code> — the OS displays the notification regardless of whether the tab is open.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 3 — Key concepts                                  -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="concepts-card">
+    <h2 class="card-title">Key concepts</h2>
+    <div class="concepts-grid">
+
+      <div class="concept-item">
+        <span class="concept-icon">🔑</span>
+        <div>
+          <strong>VAPID (Application Server Keys)</strong>
+          <p>Voluntary Application Server Identification. Your server signs push requests with a private key — the push service verifies with the public key. Prevents other servers from sending to your subscribers.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🔐</span>
+        <div>
+          <strong>End-to-end encryption</strong>
+          <p>Push payloads are encrypted using the browser's public key (p256dh) and auth secret from the subscription. The browser vendor's push server cannot read the message content.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">⚙️</span>
+        <div>
+          <strong>Service Worker lifecycle</strong>
+          <p>Service workers survive tab close but can be terminated by the browser. The push event wakes them up automatically. Use waitUntil() to tell the browser the SW needs more time.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🔁</span>
+        <div>
+          <strong>Subscription expiry (410/404)</strong>
+          <p>Push subscriptions expire when users clear site data, unsubscribe, or reinstall the browser. The push server returns 410 Gone — your backend must delete the stale subscription.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">👁️</span>
+        <div>
+          <strong>userVisibleOnly: true</strong>
+          <p>Required in most browsers — you must show a visible notification for every push received. Silent background pushes (for data sync) are restricted to prevent invisible tracking.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">📱</span>
+        <div>
+          <strong>iOS support (since iOS 16.4)</strong>
+          <p>Safari on iOS supports Web Push only for PWAs added to the Home Screen. The app must have a manifest.json and be installed — notifications don't work from the browser tab alone.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</div>

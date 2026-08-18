@@ -1,0 +1,38 @@
+.page-header {
+  padding: 2rem 0 1.5rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.75rem;
+}
+
+// ── Breadcrumb ──────────────────────────────────────────────
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);        // #6b7280 — 4.8:1 ✓
+  margin-bottom: 0.6rem;
+
+  &.hidden { display: none; }
+}
+
+.crumb-sep   { color: var(--border-strong); }
+.crumb--current { color: var(--text-secondary); } // #475569 — 6.7:1 ✓
+
+// ── Title ───────────────────────────────────────────────────
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.4rem;
+}
+
+h1 {
+  color: var(--text-heading);  // #1e1b4b — 15:1 ✓
+  font-size: 1.85rem;
+  margin-bottom: 0;
+}

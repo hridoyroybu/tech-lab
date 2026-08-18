@@ -1,0 +1,174 @@
+<div class="ws-page">
+
+  <!-- ── Top bar ──────────────────────────────────────────────── -->
+  <header class="ws-topbar">
+    <div class="topbar-left">
+      <div class="topbar-meta">
+        <nav class="topbar-crumb" aria-label="Breadcrumb">
+          <span>Networking</span>
+          <span aria-hidden="true" class="crumb-sep">›</span>
+          <span aria-current="page">WebSockets</span>
+        </nav>
+        <div class="topbar-title-row">
+          <span class="topbar-title">⚡ WebSockets</span>
+          <span class="topbar-sub">General threads are live for all; private threads notify two people</span>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="user-chip">
+        <span class="user-avatar">{{ myInitial }}</span>
+        {{ myAuthor }}
+      </span>
+      <span class="status-pill" [class.connected]="connected">
+        <span class="dot"></span>
+        {{ connected ? 'Connected' : 'Disconnected' }}
+      </span>
+      <span class="online-count">{{ userCount }} online</span>
+      <span class="notification" *ngIf="notification">{{ notification }}</span>
+    </div>
+  </header>
+
+  <!-- ── Body ─────────────────────────────────────────────────── -->
+  <div class="ws-body">
+
+    <!-- ── Sidebar: thread list ─────────────────────────────── -->
+    <aside class="thread-sidebar">
+
+      <div class="sidebar-header">
+        <span class="sidebar-label">Threads</span>
+        <button class="btn-new-thread" (click)="openNewThread()" [disabled]="!connected" title="Start a new thread">
+          + New
+        </button>
+      </div>
+
+      <!-- New thread inline form -->
+      @if (showNewThreadForm) {
+      <div class="new-thread-form">
+        <input type="text" [(ngModel)]="newThreadTitle" placeholder="Thread title…" maxlength="200"
+          (keyup.enter)="createThread()" (keyup.escape)="cancelNewThread()" autofocus />
+        <div class="thread-type-toggle" role="radiogroup" aria-label="Thread visibility">
+          <button type="button" [class.active]="newThreadVisibility === 'public'"
+            (click)="newThreadVisibility = 'public'; newThreadRecipient = ''">
+            General
+          </button>
+          <button type="button" [class.active]="newThreadVisibility === 'private'"
+            (click)="newThreadVisibility = 'private'">
+            Private
+          </button>
+        </div>
+        @if (newThreadVisibility === 'private') {
+        <input type="email" [(ngModel)]="newThreadRecipient" placeholder="Recipient email" maxlength="160"
+          (keyup.enter)="createThread()" (keyup.escape)="cancelNewThread()" />
+        @if (newThreadRecipient.trim().toLowerCase() === myAuthor.toLowerCase()) {
+        <p class="form-hint">Choose someone other than yourself.</p>
+        }
+        }
+        <div class="new-thread-actions">
+          <button class="btn-create" [disabled]="!canCreateThread" (click)="createThread()">Create</button>
+          <button class="btn-cancel" (click)="cancelNewThread()">Cancel</button>
+        </div>
+      </div>
+      }
+
+      <!-- Thread items -->
+      <nav class="thread-list">
+        @if (threads.length === 0 && !showNewThreadForm) {
+        <p class="no-threads">No threads yet.<br>Be the first to start one.</p>
+        }
+
+        @for (thread of threads; track thread.id) {
+        <button class="thread-item" [class.active]="activeThreadId === thread.id" (click)="selectThread(thread.id)">
+          <span class="thread-hash">{{ thread.visibility === 'private' ? 'P' : '#' }}</span>
+          <span class="thread-info">
+            <span class="thread-name">
+              {{ thread.title }}
+              @if (thread.visibility === 'private') {
+              <span class="thread-private-label">Private</span>
+              }
+            </span>
+            @if (lastReplyFor(thread.id); as last) {
+            <span class="thread-preview">{{ last.author }}: {{ last.content }}</span>
+            } @else {
+            <span class="thread-preview thread-preview--empty">No replies yet</span>
+            }
+          </span>
+          @if (unreadCountFor(thread.id) > 0) {
+          <span class="thread-badge" title="Unread replies">{{ unreadCountFor(thread.id) }}</span>
+          }
+        </button>
+        }
+      </nav>
+
+    </aside>
+
+    <!-- ── Chat area ─────────────────────────────────────────── -->
+    <main class="chat-area">
+
+      @if (!activeThread) {
+      <div class="chat-empty">
+        <div class="chat-empty-icon">#</div>
+        <p>Select a thread on the left to read and reply,<br>or create a new one.</p>
+      </div>
+      } @else {
+
+      <!-- Chat header -->
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <span class="chat-hash">#</span>
+          <span class="chat-thread-title">{{ activeThread.title }}</span>
+          @if (activeThread.visibility === 'private') {
+          <span class="chat-private-pill">Private with {{ activeRecipientLabel }}</span>
+          }
+          <span class="chat-reply-count">{{ activeReplies.length }} {{ activeReplies.length === 1 ? 'reply' : 'replies'
+            }}</span>
+        </div>
+        <span class="chat-started-by">Started by {{ activeThread.author }}</span>
+      </div>
+
+      <!-- Messages -->
+      <div class="chat-messages" #chatMessages aria-live="polite">
+
+        @if (activeReplies.length === 0) {
+        <div class="no-replies">
+          <p>No replies yet — say something! 👋</p>
+        </div>
+        }
+
+        @for (reply of activeReplies; track reply.id) {
+        <div class="msg-row" [class.msg-row--mine]="isMe(reply.author)"
+          [class.msg-row--new]="newReplyIds.has(reply.id)">
+
+          <!-- Avatar (others only) -->
+          @if (!isMe(reply.author)) {
+          <div class="msg-avatar" [attr.title]="reply.author">{{ initial(reply.author) }}</div>
+          }
+
+          <!-- Bubble -->
+          <div class="msg-bubble" [class.msg-bubble--mine]="isMe(reply.author)">
+            @if (!isMe(reply.author)) {
+            <div class="msg-author">{{ reply.author }}</div>
+            }
+            <div class="msg-text">{{ reply.content }}</div>
+            <div class="msg-time">{{ reply.timestamp | date:'shortTime' }}</div>
+          </div>
+
+        </div>
+        }
+      </div>
+
+      <!-- Reply input -->
+      <div class="chat-input-bar">
+        <textarea [(ngModel)]="replyContent"
+          [placeholder]="'Reply in #' + activeThread.title + '… (Enter to send, Shift+Enter for new line)'" rows="1"
+          maxlength="1000" (keydown)="onEnterKey($event)"></textarea>
+        <button class="btn-send" [disabled]="!canReply" (click)="sendReply()">
+          Send
+        </button>
+      </div>
+
+      }
+    </main>
+
+  </div>
+</div>

@@ -1,0 +1,232 @@
+<div class="examples">
+
+  <!-- 1. Labelled form inputs -->
+  <div class="example">
+    <div class="example-label">1. Form input — explicit labels + hints</div>
+    <div class="demo">
+      <form (ngSubmit)="handleLogin()" novalidate>
+        <div class="field">
+          <label for="username-good">Username</label>
+          <input
+            id="username-good"
+            type="text"
+            autocomplete="username"
+            aria-required="true"
+            aria-describedby="username-hint"
+            [(ngModel)]="username"
+            name="username"
+          >
+          <span id="username-hint" class="hint">Your registered email address</span>
+        </div>
+        <div class="field">
+          <label for="password-good">Password</label>
+          <input
+            id="password-good"
+            type="password"
+            autocomplete="current-password"
+            aria-required="true"
+            [(ngModel)]="password"
+            name="password"
+          >
+        </div>
+        <button type="submit" class="btn-good">Login</button>
+      </form>
+    </div>
+    <p class="note">
+      <strong>WCAG 1.3.1</strong> — Each input has a persistent <code>&lt;label for&gt;</code>.
+      <code>aria-describedby</code> links the hint. <code>aria-required</code> signals mandatory fields.
+    </p>
+  </div>
+
+  <!-- 2. Semantic button -->
+  <div class="example">
+    <div class="example-label">2. Semantic button — keyboard accessible</div>
+    <div class="demo">
+      <button type="button" class="btn-good" (click)="semanticClick()">Submit Form</button>
+      @if (btnClicked) {
+        <span class="result-good" role="status" aria-live="polite">
+          ✓ Works with mouse, Enter, and Space!
+        </span>
+      }
+    </div>
+    <p class="note">
+      <strong>WCAG 2.1.1</strong> — <code>&lt;button&gt;</code> is natively focusable,
+      activatable by keyboard, and announced as "button" by screen readers.
+    </p>
+  </div>
+
+  <!-- 3. Image with descriptive alt -->
+  <div class="example">
+    <div class="example-label">3. Image — descriptive alt text</div>
+    <div class="demo">
+      <img
+        src="https://placehold.co/200x80/6366f1/white?text=Chart+Data"
+        alt="Bar chart showing monthly active users increasing from 1,200 in January to 4,800 in June"
+        class="demo-img"
+      >
+    </div>
+    <p class="note">
+      <strong>WCAG 1.1.1</strong> — Alt text conveys the <em>meaning</em> of the image,
+      not just its presence. Decorative images use <code>alt=""</code>.
+    </p>
+  </div>
+
+  <!-- 4. Accessible modal -->
+  <div class="example">
+    <div class="example-label">4. Modal — ARIA, focus trap, Escape to close</div>
+    <div class="demo">
+      <button type="button" class="btn-good" (click)="openGoodModal()" #modalTrigger>
+        Open Modal
+      </button>
+
+      @if (goodModalOpen) {
+        <div class="modal-backdrop" (click)="closeGoodModal()" aria-hidden="true"></div>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-title"
+          class="modal-good"
+          #modalContainer
+          (keydown)="trapFocus($event)"
+        >
+          <h2 id="modal-title">Confirm action</h2>
+          <p>This modal traps focus inside, closes on Escape, and is announced correctly by screen readers.</p>
+          <div class="modal-actions">
+            <button type="button" class="btn-good" (click)="closeGoodModal()" #modalClose>
+              Confirm
+            </button>
+            <button type="button" class="btn-outline" (click)="closeGoodModal()">
+              Cancel
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+    <p class="note">
+      <strong>WCAG 2.1.2</strong> — <code>role="dialog"</code>, <code>aria-modal="true"</code>,
+      focus moves to dialog on open, returns to trigger on close. Tab cycles inside.
+    </p>
+  </div>
+
+  <!-- 5. High contrast text -->
+  <div class="example">
+    <div class="example-label">5. Color contrast — WCAG AA pass</div>
+    <div class="demo contrast-good">
+      <p class="text-high-contrast">Important notice: your session expires soon.</p>
+      <p class="text-secondary">Secondary info in accessible gray.</p>
+    </div>
+    <p class="note">
+      <strong>WCAG 1.4.3</strong> — Dark <code>#1a1a1a</code> on white = ratio 19.6:1 (AAA).
+      Secondary <code>#555</code> on white = ratio 7.4:1 (AA+).
+    </p>
+  </div>
+
+  <!-- 6. Accessible link -->
+  <div class="example">
+    <div class="example-label">6. Anchor tag — keyboard accessible link</div>
+    <div class="demo">
+      <a href="#" (click)="goodNav($event)" class="real-link">
+        Go to documentation
+      </a>
+    </div>
+    <p class="note">
+      <strong>WCAG 2.1.1</strong> — <code>&lt;a href&gt;</code> is focusable, activatable by Enter,
+      right-clickable, and announced as "link" by screen readers.
+    </p>
+  </div>
+
+  <!-- 7. Form validation — announced error -->
+  <div class="example">
+    <div class="example-label">7. Validation error — announced to screen readers</div>
+    <div class="demo">
+      <div class="field">
+        <label for="good-email">Email address</label>
+        <input
+          id="good-email"
+          type="email"
+          [(ngModel)]="goodEmail"
+          [attr.aria-invalid]="showGoodError ? 'true' : null"
+          aria-describedby="email-error"
+          class="input-validated"
+          [class.input-invalid]="showGoodError"
+        >
+        @if (showGoodError) {
+          <span id="email-error" role="alert" class="error-msg">
+            ⚠ Please enter a valid email address.
+          </span>
+        }
+      </div>
+      <button type="button" class="btn-good" (click)="triggerGoodValidation()">Submit</button>
+    </div>
+    <p class="note">
+      <strong>WCAG 3.3.1</strong> — <code>aria-invalid="true"</code> flags the field.
+      <code>role="alert"</code> on the error message announces it immediately.
+      <code>aria-describedby</code> links the error to the input persistently.
+    </p>
+  </div>
+
+  <!-- 8. Icon button — with aria-label -->
+  <div class="example">
+    <div class="example-label">8. Icon button — labelled with aria-label</div>
+    <div class="demo demo--row">
+      <button type="button" class="btn-icon-good" aria-label="Notifications">🔔</button>
+      <button type="button" class="btn-icon-good" aria-label="Edit item">✏️</button>
+      <button type="button" class="btn-icon-good" aria-label="Delete item">🗑️</button>
+    </div>
+    <p class="note">
+      <strong>WCAG 4.1.2</strong> — <code>aria-label</code> gives each button a clear name.
+      Screen readers announce "Notifications, button", "Edit item, button", etc.
+      Keyboard users can Tab to each and know exactly what it does.
+    </p>
+  </div>
+
+  <!-- 9. Loading state — live region -->
+  <div class="example">
+    <div class="example-label">9. Loading state — announced via live region</div>
+    <div class="demo">
+      <button type="button" class="btn-good" (click)="triggerGoodLoading()" [disabled]="isGoodLoading">
+        @if (isGoodLoading) { Fetching… } @else { Fetch Data }
+      </button>
+      <div aria-live="polite" aria-atomic="true" class="sr-live">
+        @if (isGoodLoading) { Loading data, please wait… }
+        @else if (!isGoodLoading && goodEmail !== '') { Data loaded successfully. }
+      </div>
+    </div>
+    <p class="note">
+      <strong>WCAG 4.1.3</strong> — <code>aria-live="polite"</code> announces state changes
+      without interrupting the user. The button text also updates to reflect the current state.
+    </p>
+  </div>
+
+  <!-- 10. Required fields — text indicator -->
+  <div class="example">
+    <div class="example-label">10. Required fields — text + aria-required</div>
+    <div class="demo">
+      <p class="required-legend">Fields marked <abbr title="required">*</abbr> are required</p>
+      <div class="color-form-good">
+        <div class="field-inline">
+          <label for="g-name">Full name</label>
+          <input id="g-name" type="text" class="input-validated">
+        </div>
+        <div class="field-inline">
+          <label for="g-email">Email <abbr title="required" aria-label="required">*</abbr></label>
+          <input id="g-email" type="email" class="input-validated" aria-required="true">
+        </div>
+        <div class="field-inline">
+          <label for="g-phone">Phone</label>
+          <input id="g-phone" type="tel" class="input-validated">
+        </div>
+        <div class="field-inline">
+          <label for="g-work">Work email <abbr title="required" aria-label="required">*</abbr></label>
+          <input id="g-work" type="email" class="input-validated" aria-required="true">
+        </div>
+      </div>
+    </div>
+    <p class="note">
+      <strong>WCAG 1.4.1 + 3.3.2</strong> — Required fields use an <code>&lt;abbr&gt;</code> asterisk
+      with a text legend — not just color. <code>aria-required="true"</code> ensures screen
+      readers announce "required" regardless of visual styling.
+    </p>
+  </div>
+
+</div>

@@ -1,0 +1,169 @@
+<div class="jwt-page">
+  <!-- ── Header ─────────────────────────────────────────── -->
+  <app-page-header [breadcrumbs]="['Frontend', 'JWT Inspector']" title="🔐 JWT Inspector">
+    @if (user) {
+      <button slot="title-action" class="btn btn-ghost" (click)="loadMyToken()">
+        Load my session token
+      </button>
+    }
+    <p>
+      Paste any JSON Web Token to decode its header, payload, and signature.
+      Fields are explained inline — no server call needed, everything runs in the browser.
+    </p>
+  </app-page-header>
+
+  <!-- ── Input ──────────────────────────────────────────── -->
+  <div class="input-card">
+    <div class="input-label-row">
+      <span class="input-label">JWT Token</span>
+      @if (rawToken()) {
+        <button class="btn-link" (click)="clear()">Clear</button>
+      }
+    </div>
+    <textarea
+      class="token-input"
+      placeholder="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+      [value]="rawToken()"
+      (input)="onInput($any($event.target).value)"
+      rows="4"
+      autocomplete="off"
+      spellcheck="false"
+    ></textarea>
+
+    @if (rawToken() && !error()) {
+      <div class="token-preview">
+        @for (seg of coloredToken; track seg.cls + $index) {
+          <span [class]="seg.cls">{{ seg.part }}</span>
+        }
+      </div>
+    }
+
+    @if (error()) {
+      <div class="error-msg">⚠ {{ error() }}</div>
+    }
+  </div>
+
+  @if (decoded()) {
+    <div class="decoded-wrap">
+      <!-- ── Section tabs ──────────────────────────────── -->
+      <div class="section-tabs">
+        <button
+          class="section-tab tab-header"
+          [class.active]="activeSection() === 'header'"
+          (click)="activeSection.set('header')"
+        >Header</button>
+        <button
+          class="section-tab tab-payload"
+          [class.active]="activeSection() === 'payload'"
+          (click)="activeSection.set('payload')"
+        >
+          Payload
+          @if (expiryStatus) {
+            <span class="expiry-badge" [class]="expiryStatus.cls">
+              {{ expiryStatus.label }}
+            </span>
+          }
+        </button>
+        <button
+          class="section-tab tab-sig"
+          [class.active]="activeSection() === 'signature'"
+          (click)="activeSection.set('signature')"
+        >Signature</button>
+      </div>
+
+      <!-- ── Header panel ──────────────────────────────── -->
+      @if (activeSection() === 'header') {
+        <div class="panel panel-header">
+          @for (entry of decoded()!.header | keyvalue; track entry.key) {
+            <div class="claim-row">
+              <div class="claim-key claim-key-header">{{ entry.key }}</div>
+              <div class="claim-val">{{ entry.value }}</div>
+              @if (fieldHint(entry.key)) {
+                <div class="claim-hint">{{ fieldHint(entry.key) }}</div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ── Payload panel ─────────────────────────────── -->
+      @if (activeSection() === 'payload') {
+        <div class="panel panel-payload">
+          @if (expiryStatus) {
+            <div class="expiry-banner" [class]="expiryStatus.cls">
+              <strong>{{ expiryStatus.label }}</strong> — {{ expiryStatus.detail }}
+            </div>
+          }
+          @for (entry of decoded()!.payload | keyvalue; track entry.key) {
+            <div class="claim-row">
+              <div class="claim-key claim-key-payload">{{ entry.key }}</div>
+              <div class="claim-val" [class.mono]="isTimestamp(entry.key)">
+                {{ isTimestamp(entry.key) ? formatTs(entry.value) : entry.value }}
+              </div>
+              @if (fieldHint(entry.key)) {
+                <div class="claim-hint">{{ fieldHint(entry.key) }}</div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ── Signature panel ───────────────────────────── -->
+      @if (activeSection() === 'signature') {
+        <div class="panel panel-sig">
+          <p class="sig-explainer">
+            The signature is a cryptographic hash of the encoded header and payload,
+            signed with the issuer's private key. The recipient verifies it using the
+            corresponding public key from the JWKS endpoint — this is what makes JWTs
+            tamper-proof without needing a database lookup.
+          </p>
+          <div class="sig-value">{{ decoded()!.signature }}</div>
+          <div class="sig-formula">
+            <code>RSASSA-PKCS1-v1_5(SHA-256, base64url(header) + "." + base64url(payload), privateKey)</code>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- ── Info cards ────────────────────────────────────── -->
+    <div class="info-grid">
+      <div class="info-card">
+        <h3>🔒 How JWTs work</h3>
+        <p>
+          A JWT has three base64url-encoded parts separated by dots.
+          The header declares the algorithm; the payload carries claims;
+          the signature proves authenticity. Anyone can read the header and payload
+          (they're not encrypted by default — use JWE for that) but only the
+          signing key holder can produce a valid signature.
+        </p>
+      </div>
+      <div class="info-card">
+        <h3>⏱ Expiry & refresh</h3>
+        <p>
+          Access tokens are short-lived (usually 1–24 hours) and identified by
+          the <code>exp</code> claim. When they expire, the client should use a
+          refresh token to silently obtain a new one. This app stores tokens in
+          memory only — closing the tab requires a new login.
+        </p>
+      </div>
+      <div class="info-card">
+        <h3>🔑 JWKS verification</h3>
+        <p>
+          The backend calls Cognito's JWKS endpoint (based on <code>iss</code> +
+          <code>kid</code>) to retrieve the public key, then verifies the signature
+          locally on every request. No database round-trip — that's the performance
+          win of asymmetric JWTs.
+        </p>
+      </div>
+      <div class="info-card">
+        <h3>🛡 Security tips</h3>
+        <ul>
+          <li>Never log or expose tokens in URLs</li>
+          <li>Prefer <code>memory</code> storage over localStorage</li>
+          <li>Always verify signature server-side — never client-side only</li>
+          <li>Check <code>iss</code>, <code>aud</code>, and <code>exp</code></li>
+        </ul>
+      </div>
+    </div>
+  }
+</div>

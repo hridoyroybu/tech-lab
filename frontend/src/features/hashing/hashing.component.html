@@ -1,0 +1,345 @@
+<div class="hashing-page">
+
+  <app-page-header
+    [breadcrumbs]="['Web Security', 'Hashing']"
+    title="# Hashing Algorithms">
+    <p>Type anything and watch SHA-1, SHA-256, SHA-384, and SHA-512 update in real time.
+       Then see the avalanche effect — change one character and the entire hash changes.</p>
+  </app-page-header>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 1 — Live Hasher                                   -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">Live hasher</h2>
+    <p class="card-desc">
+      Every hash function is <strong>deterministic</strong> — the same input always produces
+      the same output — and <strong>one-way</strong> — you cannot reverse a hash to recover
+      the original text.
+    </p>
+
+    <textarea
+      class="hash-input"
+      rows="3"
+      placeholder="Type anything here…"
+      [(ngModel)]="inputText"
+      (ngModelChange)="onTextInput()"
+      aria-label="Text to hash"
+    ></textarea>
+
+    <div class="hash-list">
+      @for (h of algorithms; track h.algo) {
+        <div class="hash-row" [class.deprecated]="h.status === 'deprecated'">
+
+          <div class="hash-meta">
+            <span class="algo-name">{{ h.label }}</span>
+            <span class="algo-bits">{{ h.bits }} bits</span>
+            @if (h.status === 'deprecated') {
+              <span class="status-badge status-deprecated">Deprecated</span>
+            } @else {
+              <span class="status-badge status-secure">Secure</span>
+            }
+          </div>
+
+          <div class="hash-value-row">
+            @if (inputText) {
+              <code class="hash-value" [class.deprecated-text]="h.status === 'deprecated'">{{ h.value }}</code>
+            } @else {
+              <span class="hash-empty">— enter text above to compute —</span>
+            }
+            <button
+              class="copy-btn"
+              [class.copied]="copied === h.algo"
+              [disabled]="!inputText"
+              (click)="copy(h.value, h.algo)"
+              [attr.aria-label]="'Copy ' + h.label + ' hash'">
+              {{ copied === h.algo ? '✓ Copied' : 'Copy' }}
+            </button>
+          </div>
+
+          <p class="hash-used-for">
+            <strong>Used for:</strong> {{ h.usedFor }}
+          </p>
+
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 2 — Avalanche Effect                              -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">Avalanche effect</h2>
+    <p class="card-desc">
+      Change a single character and the SHA-256 output changes <em>completely</em>.
+      This is a security requirement — small input changes must produce unpredictable,
+      large output changes.
+    </p>
+
+    <div class="av-inputs">
+      <div class="av-input-group">
+        <label class="av-label">String A</label>
+        <input
+          class="av-input"
+          type="text"
+          [(ngModel)]="avalanche1"
+          (ngModelChange)="onAvalancheInput()"
+          aria-label="Avalanche string A"
+        />
+        <code class="av-hash av-hash-a">{{ avHash1 || '—' }}</code>
+      </div>
+      <div class="av-input-group">
+        <label class="av-label">String B <span class="av-hint">(try changing one character)</span></label>
+        <input
+          class="av-input"
+          type="text"
+          [(ngModel)]="avalanche2"
+          (ngModelChange)="onAvalancheInput()"
+          aria-label="Avalanche string B"
+        />
+        <code class="av-hash av-hash-b">{{ avHash2 || '—' }}</code>
+      </div>
+    </div>
+
+    @if (avHash1 && avHash2) {
+      <div class="av-diff-section">
+        <div class="av-diff-header">
+          <span class="av-diff-label">SHA-256 diff</span>
+          <span class="av-percent-badge" [class.high]="avBitPercent >= 40">
+            {{ avBitPercent }}% of bits differ
+          </span>
+        </div>
+
+        <div class="av-diff-row" aria-label="Hash character difference visualization">
+          <code class="av-diff-label-side">A</code>
+          <div class="av-diff-chars">
+            @for (c of avHash1.split(''); track trackByIndex($index)) {
+              <span class="diff-char diff-char-a">{{ c }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="av-diff-row">
+          <code class="av-diff-label-side">B</code>
+          <div class="av-diff-chars">
+            @for (c of avDiff; track trackByIndex($index)) {
+              <span class="diff-char" [class.diff-changed]="c.different">{{ c.char }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="av-legend">
+          <span class="legend-item"><span class="legend-dot dot-same"></span> Same</span>
+          <span class="legend-item"><span class="legend-dot dot-diff"></span> Different</span>
+        </div>
+
+        <div class="bit-panel">
+          <div class="bit-panel-header">
+            <span>Bit-level avalanche check</span>
+            <strong>{{ avBitDiffCount }} / {{ avTotalBits }} bits changed</strong>
+          </div>
+          <p>
+            Production analysis compares bits, not hex characters. A strong hash should
+            flip about half of the output bits when the input changes slightly.
+            Character diff here: {{ avCharPercent }}%.
+          </p>
+          <div class="bit-grid" aria-label="First 128 bits of String B hash">
+            @for (b of avBitDiff; track trackByIndex($index)) {
+              <span class="bit-cell" [class.bit-changed]="b.different">{{ b.bit }}</span>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 3 — Algorithm reference                           -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">File integrity hashing</h2>
+    <p class="card-desc">
+      Real systems publish a SHA-256 checksum beside downloads, backups, Docker images,
+      and release artifacts. Hash the file locally, compare the digest, and you can detect
+      corruption or tampering without uploading the file anywhere.
+    </p>
+
+    <label class="file-picker">
+      <span class="file-picker-title">Choose a file</span>
+      <span class="file-picker-subtitle">SHA-256 is computed in your browser using Web Crypto.</span>
+      <input type="file" (change)="onFileSelected($event)" aria-label="Choose file to hash" />
+    </label>
+
+    @if (fileName) {
+      <div class="hash-row file-result">
+        <div class="hash-meta">
+          <span class="algo-name">{{ fileName }}</span>
+          <span class="algo-bits">{{ fileSizeLabel }}</span>
+          <span class="status-badge status-secure">Local only</span>
+        </div>
+
+        <div class="hash-value-row">
+          @if (fileHashing) {
+            <span class="hash-empty">Hashing file...</span>
+          } @else if (fileHash) {
+            <code class="hash-value">{{ fileHash }}</code>
+          } @else {
+            <span class="hash-empty">{{ fileError }}</span>
+          }
+          <button
+            class="copy-btn"
+            [class.copied]="copied === 'file-sha256'"
+            [disabled]="!fileHash"
+            (click)="copy(fileHash, 'file-sha256')"
+            aria-label="Copy file SHA-256 hash">
+            {{ copied === 'file-sha256' ? 'Copied' : 'Copy' }}
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">HMAC request signing</h2>
+    <p class="card-desc">
+      HMAC combines a secret key with a message. The receiver recomputes the same signature
+      and accepts the request only if signatures match. Tech Lab's production proxy uses
+      this pattern for internal gateway headers.
+    </p>
+
+    <div class="hmac-grid">
+      <label class="field-group">
+        <span>Shared secret</span>
+        <input class="av-input" type="text" [(ngModel)]="hmacSecret" (ngModelChange)="onHmacInput()" />
+      </label>
+      <label class="field-group">
+        <span>Method</span>
+        <select class="av-input" [(ngModel)]="hmacMethod" (ngModelChange)="onHmacInput()">
+          <option>GET</option>
+          <option>POST</option>
+          <option>PUT</option>
+          <option>PATCH</option>
+          <option>DELETE</option>
+        </select>
+      </label>
+      <label class="field-group">
+        <span>Path</span>
+        <input class="av-input" type="text" [(ngModel)]="hmacPath" (ngModelChange)="onHmacInput()" />
+      </label>
+      <label class="field-group">
+        <span>Request ID</span>
+        <input class="av-input" type="text" [(ngModel)]="hmacRequestId" (ngModelChange)="onHmacInput()" />
+      </label>
+      <label class="field-group field-wide">
+        <span>Timestamp</span>
+        <input class="av-input" type="text" [(ngModel)]="hmacTimestamp" (ngModelChange)="onHmacInput()" />
+      </label>
+    </div>
+
+    <div class="hmac-output">
+      <span class="stat-label">Payload</span>
+      <code>{{ hmacPayload }}</code>
+      <span class="stat-label">x-gateway-hmac</span>
+      <div class="hash-value-row">
+        <code class="hash-value">sha256={{ hmacSignature }}</code>
+        <button
+          class="copy-btn"
+          [class.copied]="copied === 'hmac'"
+          [disabled]="!hmacSignature"
+          (click)="copy('sha256=' + hmacSignature, 'hmac')"
+          aria-label="Copy HMAC signature">
+          {{ copied === 'hmac' ? 'Copied' : 'Copy' }}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="algo-grid">
+    @for (h of algorithms; track h.algo) {
+      <div class="algo-card" [class.algo-deprecated]="h.status === 'deprecated'">
+        <div class="algo-card-header">
+          <span class="algo-card-name">{{ h.label }}</span>
+          @if (h.status === 'deprecated') {
+            <span class="status-badge status-deprecated">Deprecated</span>
+          } @else {
+            <span class="status-badge status-secure">Secure</span>
+          }
+        </div>
+
+        <div class="algo-stats">
+          <div class="algo-stat">
+            <span class="stat-label">Output</span>
+            <span class="stat-value">{{ h.bits }} bits</span>
+          </div>
+          <div class="algo-stat">
+            <span class="stat-label">Hex length</span>
+            <span class="stat-value">{{ h.hexLen }} chars</span>
+          </div>
+        </div>
+
+        <p class="algo-note">{{ h.note }}</p>
+        <p class="algo-uses"><strong>Uses:</strong> {{ h.usedFor }}</p>
+      </div>
+    }
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 4 — Key concepts                                  -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="concepts-card">
+    <h2 class="card-title">Key concepts</h2>
+    <div class="concepts-grid">
+
+      <div class="concept-item">
+        <span class="concept-icon">🔁</span>
+        <div>
+          <strong>Deterministic</strong>
+          <p>The same input always produces the same hash. "hello" → SHA-256 → always the same 64-char string.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🚫</span>
+        <div>
+          <strong>One-way (pre-image resistant)</strong>
+          <p>Given a hash, it is computationally infeasible to find the original input. Hashes are not encryption.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">❄️</span>
+        <div>
+          <strong>Collision resistant</strong>
+          <p>Two different inputs should not produce the same hash. SHA-1 failed this in 2017 — that's why it's deprecated.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🌊</span>
+        <div>
+          <strong>Avalanche effect</strong>
+          <p>A 1-bit change in input flips ~50% of the output bits. Prevents attackers from guessing nearby inputs.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🔐</span>
+        <div>
+          <strong>Passwords use bcrypt/Argon2, not SHA</strong>
+          <p>SHA is fast — bad for passwords (easy to brute-force). bcrypt and Argon2 are intentionally slow and include a salt.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">📁</span>
+        <div>
+          <strong>File integrity</strong>
+          <p>Download a file, hash it, compare with the publisher's hash. If they match, the file wasn't tampered with.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</div>

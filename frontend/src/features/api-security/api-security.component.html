@@ -1,0 +1,52 @@
+<div class="api-security-page">
+
+  <div class="page-header">
+    <div class="breadcrumbs">Web Security &rsaquo; API Security Best Practices</div>
+    <h1>🔑 API Security Best Practices</h1>
+    <p>Six essential security practices for production APIs. Each card starts with the
+       <strong>bad pattern</strong> and explains what can leak or break in a real system;
+       toggle to see the <strong>correct implementation</strong> and why it is safer.</p>
+  </div>
+
+  <div class="practices-grid">
+    @for (p of practices; track p.id) {
+      <div class="practice-card" [class.showing-good]="isGood(p.id)">
+
+        <div class="card-header">
+          <div class="card-title-row">
+            <span class="card-emoji">{{ p.emoji }}</span>
+            <h3 class="card-title">{{ p.title }}</h3>
+          </div>
+          <button
+            class="toggle-pill"
+            [class.good-pill]="isGood(p.id)"
+            [class.bad-pill]="!isGood(p.id)"
+            (click)="toggle(p.id)">
+            @if (isGood(p.id)) {
+              ✅ Good
+            } @else {
+              ❌ Bad
+            }
+          </button>
+        </div>
+
+        <p class="card-desc">
+          {{ isGood(p.id) ? p.goodDescription : p.badDescription }}
+        </p>
+
+        <div class="code-label-row">
+          <span class="code-label" [class.bad-label]="!isGood(p.id)" [class.good-label]="isGood(p.id)">
+            {{ isGood(p.id) ? ('✅ ' + p.goodLabel) : ('❌ ' + p.badLabel) }}
+          </span>
+          <button class="switch-btn" (click)="toggle(p.id)">
+            {{ isGood(p.id) ? 'Show bad example' : 'Show good example' }} &#8594;
+          </button>
+        </div>
+
+        <pre class="code-block"><code [textContent]="isGood(p.id) ? p.goodCode : p.badCode"></code></pre>
+
+      </div>
+    }
+  </div>
+
+</div>

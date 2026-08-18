@@ -1,0 +1,260 @@
+<div class="cors-page">
+
+  <app-page-header
+    [breadcrumbs]="['Web Security', 'CORS']"
+    title="🌐 CORS">
+    <p>Cross-Origin Resource Sharing controls which websites can read your server's responses.
+       Click each scenario below to make a <strong>real HTTP request</strong> — watch the browser
+       allow or block it live.</p>
+  </app-page-header>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 1 — How CORS works                                -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">How it works</h2>
+    <p class="card-desc">
+      Browsers enforce the <strong>Same-Origin Policy</strong>: JavaScript running on one origin
+      can freely send many requests, but it can only <em>read</em> responses from the same
+      protocol + host + port unless the target server grants permission. CORS is that permission
+      system. It is controlled by response headers from the server and enforced by the browser.
+    </p>
+
+    <div class="flow-row">
+      <div class="flow-step">
+        <div class="flow-icon">🌐</div>
+        <div class="flow-text">
+          <strong>Browser</strong>
+          <span>Sends request with <code>Origin:</code> header</span>
+        </div>
+      </div>
+      <div class="flow-arrow">&#8594;</div>
+      <div class="flow-step">
+        <div class="flow-icon">🖥️</div>
+        <div class="flow-text">
+          <strong>Server</strong>
+          <span>Responds with (or without) <code>Access-Control-Allow-Origin</code></span>
+        </div>
+      </div>
+      <div class="flow-arrow">&#8594;</div>
+      <div class="flow-step">
+        <div class="flow-icon">🛡️</div>
+        <div class="flow-text">
+          <strong>Browser</strong>
+          <span>Checks header — allows or <em>blocks</em> your JS from reading the response</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <span class="info-icon">💡</span>
+      <p><strong>The server always responds.</strong> CORS blocking happens entirely in the browser.
+      The server already sent its data; the browser simply withholds it from frontend JavaScript.
+      That is why server-to-server calls, curl, Postman, background jobs, and mobile apps are not
+      protected by CORS.</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 2 — Live demos                                    -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">Live request demos</h2>
+    <p class="card-desc">
+      This page (port 4200) calls the Express backend (port 3000) — a genuine cross-origin request.
+      Each scenario uses a different CORS policy on the server.
+    </p>
+
+    <div class="scenarios">
+      @for (s of scenarios; track s.key) {
+        <div class="scenario-card" [class]="'scenario-' + s.key">
+
+          <div class="scenario-header">
+            <span class="scenario-icon">{{ s.icon }}</span>
+            <div class="scenario-meta">
+              <span class="scenario-label">{{ s.label }}</span>
+              <code class="scenario-endpoint">GET {{ s.endpoint }}</code>
+            </div>
+          </div>
+
+          <p class="scenario-desc">{{ s.description }}</p>
+
+          <div class="scenario-cors-header">
+            <span class="cors-header-label">CORS header</span>
+            <code class="cors-header-value">{{ s.corsHeader }}</code>
+          </div>
+
+          <button
+            class="run-btn"
+            [class.loading]="isLoading(s.key)"
+            [disabled]="isLoading(s.key)"
+            (click)="request(s.key)">
+            @if (isLoading(s.key)) {
+              <span class="spinner"></span> Requesting…
+            } @else {
+              &#9654; Send request
+            }
+          </button>
+
+          <!-- Result -->
+          @if (!isIdle(s.key)) {
+            <div class="result-box" [class.result-success]="isSuccess(s.key)" [class.result-blocked]="isBlocked(s.key)">
+
+              @if (isSuccess(s.key)) {
+                <div class="result-header">
+                  <span class="result-badge badge-success">&#10003; Allowed</span>
+                  <span class="result-timing">{{ results[s.key].durationMs }}ms</span>
+                </div>
+
+                @if (results[s.key].headers.length) {
+                  <div class="result-headers">
+                    @for (h of results[s.key].headers; track h.key) {
+                      <div class="result-header-row">
+                        <span class="rh-key">{{ h.key }}</span>
+                        <span class="rh-value">{{ h.value }}</span>
+                      </div>
+                    }
+                  </div>
+                }
+
+                <pre class="result-json"><code [textContent]="results[s.key].data"></code></pre>
+              }
+
+              @if (isBlocked(s.key)) {
+                <div class="result-header">
+                  <span class="result-badge badge-blocked">&#10005; Blocked by browser</span>
+                  <span class="result-timing">{{ results[s.key].durationMs }}ms</span>
+                </div>
+                <p class="blocked-msg">{{ results[s.key].error }}</p>
+                <div class="devtools-hint">
+                  <span>&#128269;</span>
+                  Open DevTools &#8594; Console to see the full CORS error message from the browser.
+                </div>
+              }
+
+            </div>
+          }
+
+          <p class="scenario-use"><strong>When to use:</strong> {{ s.use }}</p>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 3 — Preflight                                     -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">Preflight requests (OPTIONS)</h2>
+    <p class="card-desc">
+      Before sending a <em>credentialed</em> or <em>non-simple</em> request, the browser
+      automatically fires an <code>OPTIONS</code> request to ask the server for permission.
+      This protects the user from a hidden web page sending powerful browser requests without the
+      target server explicitly opting in. Only if the server approves do the actual method,
+      custom headers, and credentials get sent.
+    </p>
+
+    <div class="two-col">
+      <div>
+        <h3 class="sub-title">What triggers a preflight?</h3>
+        <ul class="trigger-list">
+          <li><code>credentials: 'include'</code> (cookies / auth headers)</li>
+          <li>Methods other than GET, POST, HEAD</li>
+          <li>Custom headers like <code>Authorization</code>, <code>X-Custom-Header</code></li>
+          <li><code>Content-Type</code> other than the three simple types</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="sub-title">Simple requests (no preflight)</h3>
+        <ul class="trigger-list">
+          <li>GET, POST, or HEAD</li>
+          <li>Only safe headers (Accept, Content-Language, etc.)</li>
+          <li>Content-Type: text/plain, form-urlencoded, or multipart/form-data</li>
+          <li>No credentials</li>
+        </ul>
+      </div>
+    </div>
+
+    <pre class="code-block"><code [textContent]="preflightCode"></code></pre>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 4 — In this project                               -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">In this project</h2>
+    <p class="card-desc">
+      The demo endpoints are registered <strong>before</strong> the global
+      <code>cors()</code> middleware so they manage their own headers. Every other route
+      inherits the global policy.
+    </p>
+
+    <pre class="code-block"><code [textContent]="projectCode"></code></pre>
+
+    <div class="info-box">
+      <span class="info-icon">🔄</span>
+      <p><strong>Dev vs prod:</strong> In development, Angular runs on port 4200 and the backend
+      on port 3000 — a genuine cross-origin setup. In production, nginx serves both from port 80
+      on the same origin, so no CORS headers are needed for the Angular app at all.</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 5 — Key concepts                                  -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="concepts-card">
+    <h2 class="card-title">Key concepts</h2>
+    <div class="concepts-grid">
+
+      <div class="concept-item">
+        <span class="concept-icon">🌐</span>
+        <div>
+          <strong>Same-Origin Policy</strong>
+          <p>Origin means protocol + host + port. <code>http://localhost:4200</code> and <code>http://localhost:3000</code> are different origins even though both are localhost.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🛡️</span>
+        <div>
+          <strong>Browser-only enforcement</strong>
+          <p>CORS does not stop the request from reaching the server. It stops browser JavaScript from reading a response that lacks permission headers.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">✈️</span>
+        <div>
+          <strong>Preflight caching</strong>
+          <p>Access-Control-Max-Age tells the browser how long to cache the permission check. Good values reduce repeated OPTIONS calls, but policy changes may take longer to reach users.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🍪</span>
+        <div>
+          <strong>Credentials require exact origin</strong>
+          <p>When cookies or Authorization are included, wildcard origin is not allowed. The server must return the exact trusted origin and Access-Control-Allow-Credentials: true.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🔒</span>
+        <div>
+          <strong>CORS is not a security layer</strong>
+          <p>CORS is not authentication, authorization, CSRF protection, or rate limiting. It is only browser read-permission. Protect endpoints with real server-side checks.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🏭</span>
+        <div>
+          <strong>Proxy pattern (production)</strong>
+          <p>Most production SPAs put the API behind the same public origin with nginx, a gateway, or a CDN route. Same-origin calls are simpler and avoid unnecessary CORS complexity.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</div>

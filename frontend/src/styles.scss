@@ -1,0 +1,474 @@
+// ─────────────────────────────────────────────────────────────
+// Design tokens (CSS custom properties)
+// All contrast ratios verified against WCAG AA (4.5:1 normal text)
+// ─────────────────────────────────────────────────────────────
+:root {
+  // Text — all verified ≥4.5:1 on white (#fff)
+  --text-heading:    #1e1b4b;  // ~15:1
+  --text-primary:    #1e293b;  // ~16:1
+  --text-secondary:  #475569;  // ~6.7:1
+  --text-muted:      #6b7280;  // ~4.8:1  ← was #94a3b8 (2.85:1 ✗)
+  --text-link:       #4f46e5;  // ~7.1:1
+
+  // Surfaces
+  --bg-page:    #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle:  #f1f5f9;
+  --bg-code:    #f1f5f9;
+
+  // Brand
+  --brand:         #6366f1;
+  --brand-dark:    #4f46e5;
+  --brand-light:   #e0e7ff;
+  --brand-text:    #3730a3;  // indigo on light bg — ~7:1 on --brand-light
+
+  // Borders
+  --border:        #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  // Status (bg+text pairs always meet 4.5:1 with each other)
+  --success-bg:    #d1fae5;
+  --success-text:  #065f46;
+  --error-bg:      #fee2e2;
+  --error-text:    #991b1b;
+  --warning-bg:    #fffbeb;
+  --warning-text:  #78350f;
+
+  // Radii
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  // Page layout
+  --page-max: 960px;
+}
+
+// ─────────────────────────────────────────────────────────────
+// Reset
+// ─────────────────────────────────────────────────────────────
+:root[data-theme='dark'] {
+  --text-heading:    #f8fafc;
+  --text-primary:    #e5e7eb;
+  --text-secondary:  #cbd5e1;
+  --text-muted:      #94a3b8;
+  --text-link:       #a5b4fc;
+
+  --bg-page:    #111827;
+  --bg-surface: #1f2937;
+  --bg-subtle:  #273449;
+  --bg-code:    #0f172a;
+
+  --brand:         #818cf8;
+  --brand-dark:    #a5b4fc;
+  --brand-light:   #312e81;
+  --brand-text:    #c7d2fe;
+
+  --border:        #1e293b;
+  --border-strong: #334155;
+
+  --success-bg:    #064e3b;
+  --success-text:  #a7f3d0;
+  --error-bg:      #450a0a;
+  --error-text:    #fecaca;
+  --warning-bg:    #451a03;
+  --warning-text:  #fed7aa;
+}
+
+:root[data-theme='dark'] {
+  .main-content {
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+  }
+
+  .main-content :where(
+    .card,
+    .preview-card,
+    .panel,
+    .info-card,
+    .detail-card,
+    .lifecycle-panel,
+    .lifecycle-step,
+    .stage-item,
+    .intro-panel,
+    .wide-card,
+    .redirect-note,
+    .tool-section,
+    .topic-tabs,
+    .part-card,
+    .check-item,
+    .result-box,
+    .explanation-box,
+    .tip-box,
+    .meta-card,
+    .demo-card,
+    .method-card,
+    .section-card,
+    .scenario-card,
+    .query-panel,
+    .table-panel,
+    .form-card,
+    .output-card,
+    .storage-card,
+    .jwt-card,
+    .flow-card,
+    .concept-card,
+    .metric-card,
+    .stat-card,
+    .resource-card,
+    .request-card,
+    .response-card,
+    .example-card,
+    .reference-card,
+    .control-card,
+    .warning-card,
+    .summary-card,
+    .state-card,
+    .token-card,
+    .hash-card,
+    .algo-card,
+    .version-card,
+    .comparison-card,
+    .compare-card,
+    .property-card,
+    .step-card,
+    .flow-step,
+    .workflow-step,
+    .timeline-item,
+    .timeline-card,
+    .node-card,
+    .account-card,
+    .order-card,
+    .shipment-card,
+    .product-card,
+    .customer-card,
+    .warehouse-card,
+    .inventory-card,
+    .job-card,
+    .upload-card,
+    .mapping-card,
+    .schema-card,
+    .table-card,
+    .query-card,
+    .code-card,
+    .code-panel,
+    .editor-panel,
+    .preview-panel,
+    .diagram-panel,
+    .inspector-panel,
+    .settings-panel,
+    .tabs-panel,
+    .resource-panel,
+    .network-panel,
+    .timeline-panel,
+    .result-panel,
+    .log-panel,
+    .chat-panel,
+    .thread-panel,
+    .message-panel,
+    .column-panel,
+    .bucket-panel,
+    .queue-panel,
+    .worker-panel,
+    .browser-panel,
+    .security-panel,
+    .jwt-panel,
+    .storage-panel,
+    .hash-panel,
+    .postgres-panel,
+    .guide-panel,
+    .demo-box,
+    .info-box,
+    .warning-box,
+    .notice-box,
+    .status-box,
+    .input-box,
+    .output-box,
+    .io-box,
+    .body-box,
+    .example-box,
+    .compare-box,
+    .flow-box,
+    .result-card,
+    .history-section,
+    .header-preview,
+    .etag-stored,
+    .flow-diagram,
+    .notice-304
+  ) {
+    background-color: var(--bg-surface) !important;
+    border-color: var(--border-strong) !important;
+    color: var(--text-primary);
+  }
+
+  .main-content :where(
+    [class$='-card'],
+    [class*='-card '],
+    [class$='-panel'],
+    [class*='-panel '],
+    [class$='-box'],
+    [class*='-box '],
+    [class$='-item'],
+    [class*='-item ']
+  ) {
+    background-color: var(--bg-surface);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+
+  .main-content :where(
+    .part-card,
+    .check-item,
+    .lifecycle-step,
+    .stage-item:hover,
+    .stage-item.active,
+    .topic-tab:hover,
+    .topic-tab.active,
+    .pill:hover,
+    .pill.active,
+    .tab-btn:hover,
+    .tab-btn.active,
+    .nav-btn:hover,
+    .nav-btn.active,
+    .tag,
+    .badge,
+    .chip,
+    .body-row,
+    .history-row,
+    .stack span,
+    .flow-line span,
+    .flow-line strong,
+    .result-header-row
+  ) {
+    background-color: var(--bg-subtle) !important;
+    border-color: var(--border-strong) !important;
+  }
+
+  .main-content :where(
+    .header-row,
+    .table-row,
+    .data-row,
+    .list-row,
+    .meta-row,
+    .result-row,
+    .log-row,
+    .queue-row,
+    .thread-row,
+    .message-row,
+    .option-row,
+    tr:nth-child(odd) td,
+    tr:hover td
+  ) {
+    background-color: var(--bg-subtle) !important;
+  }
+
+  .main-content :where(
+    [class$='-row'],
+    [class*='-row '],
+    [class$='-chip'],
+    [class*='-chip '],
+    [class$='-tag'],
+    [class*='-tag '],
+    [class$='-badge'],
+    [class*='-badge ']
+  ) {
+    border-color: var(--border-strong);
+  }
+
+  .main-content :where(
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    strong,
+    label,
+    .card h3,
+    .preview-card strong,
+    .detail-title,
+    .panel-heading,
+    .section-title,
+    .section-head h2,
+    .card-title,
+    .sub-title,
+    .stage-title,
+    .pill-name,
+    .body-key,
+    .row-label,
+    .theme-title,
+    .io-value,
+    .item-title,
+    .option-title,
+    .result-title,
+    .method-title,
+    .feature-title,
+    .card-heading,
+    .panel-title,
+    .section-heading,
+    .stat-value,
+    .metric-value,
+    .label-value,
+    .meta-value
+  ) {
+    color: var(--text-heading) !important;
+  }
+
+  .main-content :where(
+    [class$='-title'],
+    [class*='-title '],
+    [class$='-heading'],
+    [class*='-heading '],
+    [class$='-name'],
+    [class*='-name ']
+  ) {
+    color: var(--text-heading);
+  }
+
+  .main-content :where(
+    p,
+    li,
+    small,
+    .subtitle,
+    .hero-sub,
+    .card p,
+    .preview-card p,
+    .detail-desc,
+    .panel-desc,
+    .section-head p,
+    .info-text,
+    .exp-text,
+    .exp-usecase,
+    .body-val,
+    .theme-subtitle,
+    .io-label,
+    .pill-sub,
+    .eyebrow,
+    .breadcrumbs,
+    .meta-label,
+    .muted,
+    .hint,
+    .description,
+    .caption,
+    .helper-text,
+    .item-desc,
+    .option-desc,
+    .result-desc,
+    .method-desc,
+    .feature-desc,
+    .card-desc,
+    .panel-desc,
+    .section-desc,
+    .stat-label,
+    .metric-label,
+    .badge-time,
+    .duration,
+    .timestamp
+  ) {
+    color: var(--text-secondary) !important;
+  }
+
+  .main-content :where(
+    [class$='-desc'],
+    [class*='-desc '],
+    [class$='-description'],
+    [class*='-description '],
+    [class$='-text'],
+    [class*='-text '],
+    [class$='-subtitle'],
+    [class*='-subtitle '],
+    [class$='-label'],
+    [class*='-label '],
+    [class$='-caption'],
+    [class*='-caption ']
+  ) {
+    color: var(--text-secondary);
+  }
+
+  .main-content :where(
+    input,
+    textarea,
+    select,
+    .search-input,
+    .inp
+  ) {
+    background-color: var(--bg-surface) !important;
+    border-color: var(--border-strong) !important;
+    color: var(--text-primary) !important;
+  }
+
+  .main-content :where(
+    code:not(pre code),
+    .header-val,
+    .h-val,
+    .value-field,
+    .val-mono
+  ) {
+    background-color: var(--bg-code) !important;
+    border-color: var(--border-strong) !important;
+    color: #bae6fd !important;
+  }
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+               'Helvetica Neue', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background: var(--bg-page);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  margin: 0 0 0.5em;
+  line-height: 1.25;
+}
+
+// ─────────────────────────────────────────────────────────────
+// Global focus ring (single consistent style everywhere)
+// ─────────────────────────────────────────────────────────────
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+
+// ─────────────────────────────────────────────────────────────
+// Page layout utility — used by every feature page
+// ─────────────────────────────────────────────────────────────
+.page { max-width: var(--page-max); margin: 0 auto; }
+
+// ─────────────────────────────────────────────────────────────
+// Shared page-header component — styles the projected content
+// (ng-content lives in the light DOM so we style it here)
+// ─────────────────────────────────────────────────────────────
+app-page-header {
+  display: block;
+
+  p {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  code {
+    background: var(--bg-code);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-size: 0.88em;
+    color: var(--text-primary);
+  }
+
+  strong { color: var(--text-primary); }
+}

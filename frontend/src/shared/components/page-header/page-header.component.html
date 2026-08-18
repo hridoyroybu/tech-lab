@@ -1,0 +1,23 @@
+<header class="page-header">
+
+  <nav class="breadcrumb" aria-label="Breadcrumb" [class.hidden]="!breadcrumbs.length">
+    @for (crumb of breadcrumbs; track crumb; let last = $last) {
+      <span [class.crumb--current]="last" [attr.aria-current]="last ? 'page' : null">
+        {{ crumb }}
+      </span>
+      @if (!last) {
+        <span aria-hidden="true" class="crumb-sep">›</span>
+      }
+    }
+  </nav>
+
+  <!-- Title row: h1 + optional action (e.g. "Load my token" button) -->
+  <div class="title-row">
+    <h1>{{ title }}</h1>
+    <ng-content select="[slot=title-action]" />
+  </div>
+
+  <!-- Description + any extra content (endpoint badges etc.) via ng-content -->
+  <ng-content />
+
+</header>

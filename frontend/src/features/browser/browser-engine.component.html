@@ -1,0 +1,97 @@
+<div class="browser-page">
+
+  <div class="page-header">
+    <div class="breadcrumbs">Web Security &rsaquo; How Browsers Work</div>
+    <h1>🖥️ How Browsers Work</h1>
+    <p>A browser turns a URL into pixels on the screen. First it finds or downloads the page,
+       then it builds internal trees, calculates layout, paints pixels, and keeps updating the
+       page when JavaScript, user actions, or network responses change it.</p>
+  </div>
+
+  <section class="lifecycle-panel" aria-label="Browser lifecycle">
+    <div class="lifecycle-header">
+      <h2>Browser lifecycle</h2>
+      <p>What happens first, then next, until the page appears.</p>
+    </div>
+
+    <div class="lifecycle-flow">
+      @for (item of lifecycle; track item) {
+        <div class="lifecycle-step">
+          <span class="lifecycle-num">{{ $index + 1 }}</span>
+          <span class="lifecycle-text">{{ item }}</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <div class="main-layout">
+
+    <!-- ── Stage list (left panel) ──────────────────────────────── -->
+    <div class="stage-list">
+      @for (s of stages; track s.id) {
+        <button
+          class="stage-item"
+          [class.active]="activeStage() === $index"
+          (click)="selectStage($index)">
+          <span class="stage-num">{{ s.id }}</span>
+          <span class="stage-emoji">{{ s.emoji }}</span>
+          <span class="stage-title">{{ s.title }}</span>
+          @if (s.warning) {
+            <span class="warn-dot" title="Has performance warning">&#9888;</span>
+          }
+        </button>
+      }
+    </div>
+
+    <!-- ── Detail card (right panel) ───────────────────────────── -->
+    <div class="detail-card">
+
+      <div class="detail-header">
+        <span class="detail-emoji">{{ stage.emoji }}</span>
+        <div>
+          <div class="detail-stage-num">Stage {{ stage.id }} of {{ stages.length }}</div>
+          <h2 class="detail-title">{{ stage.title }}</h2>
+        </div>
+      </div>
+
+      <!-- Input / Output flow -->
+      <div class="io-flow">
+        <div class="io-box input-box">
+          <span class="io-label">&#8594; INPUT</span>
+          <span class="io-value">{{ stage.input }}</span>
+        </div>
+        <div class="io-arrow">&#8595;</div>
+        <div class="io-box output-box">
+          <span class="io-label">OUTPUT &#8594;</span>
+          <span class="io-value">{{ stage.output }}</span>
+        </div>
+      </div>
+
+      <!-- Description -->
+      <p class="detail-desc">{{ stage.description }}</p>
+
+      <!-- Key fact -->
+      <div class="key-fact">
+        <span class="fact-icon">&#128161;</span>
+        <div>
+          <div class="fact-label">Key Fact</div>
+          <p class="fact-text">{{ stage.keyFact }}</p>
+        </div>
+      </div>
+
+      <!-- Warning if present -->
+      @if (stage.warning) {
+        <div class="warning-box">
+          <span class="warn-icon">&#9888;</span>
+          <div>
+            <div class="warn-label">Performance Warning</div>
+            <p class="warn-text">{{ stage.warning }}</p>
+          </div>
+        </div>
+      }
+
+    </div>
+
+  </div>
+
+</div>

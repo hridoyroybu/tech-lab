@@ -1,0 +1,195 @@
+// ── Host element must be a flex column so it stretches to .app-body height ─
+:host {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-height: 0;       // let it shrink inside the parent flex
+  overflow: hidden;    // clip — inner .sidebar handles the scroll
+}
+
+.sidebar {
+  width: 230px;
+  flex: 1;             // fill :host height completely
+  display: flex;
+  flex-direction: column;
+  background: #0f172a;
+  border-right: 1px solid #1e293b;
+  overflow-y: auto;    // sidebar items scroll, not the page
+  padding-bottom: 1.5rem;
+}
+
+// ── Groups ─────────────────────────────────────────────────
+.nav-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 0.6rem 0;
+}
+
+.nav-group {
+  margin-top: 0.75rem;
+}
+
+.group-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #475569;
+  padding: 0 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+// ── Nav links ──────────────────────────────────────────────
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  color: #94a3b8;
+  text-decoration: none;
+  font-weight: 500;
+  transition: background 0.12s, color 0.12s;
+
+  &:hover {
+    background: #1e293b;
+    color: #e2e8f0;
+  }
+
+  &.active {
+    background: #1e293b;
+    color: #e2e8f0;
+    font-weight: 600;
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 20%;
+      bottom: 20%;
+      width: 3px;
+      background: #6366f1;
+      border-radius: 0 3px 3px 0;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 2px;
+  }
+}
+
+.nav-icon {
+  font-size: 0.95rem;
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.nav-icon--badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 18px;
+  border: 1px solid #334155;
+  border-radius: 5px;
+  background: #111827;
+  color: #c7d2fe;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+// ── Filter toggle bar ──────────────────────────────────────
+.filter-bar {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.6rem 0.6rem 0.4rem;
+  border-bottom: 1px solid #1e293b;
+}
+
+.filter-btn {
+  flex: 1;
+  padding: 0.3rem 0.25rem;
+  border: 1px solid #1e293b;
+  border-radius: 6px;
+  background: transparent;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  white-space: nowrap;
+  text-align: center;
+
+  &:hover {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+
+  &.active {
+    color: #e2e8f0;
+    border-color: transparent;
+  }
+
+  &--real.active {
+    background: #064e3b;
+    border-color: #059669;
+    color: #6ee7b7;
+  }
+
+  &--sim.active {
+    background: #312e81;
+    border-color: #6366f1;
+    color: #a5b4fc;
+  }
+
+  // "All" active state (no prefix modifier)
+  &:not(.filter-btn--real):not(.filter-btn--sim).active {
+    background: #1e293b;
+    border-color: #334155;
+  }
+}
+
+// ── Type dot (visible in "All" mode only) ──────────────────
+.type-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  margin-left: auto;
+  flex-shrink: 0;
+
+  &.dot--real {
+    background: #059669;
+  }
+
+  &.dot--sim {
+    background: #6366f1;
+  }
+}
+
+// ── Logged-out hint ────────────────────────────────────────
+.sidebar-hint {
+  padding: 1rem 1.1rem;
+  font-size: 0.82rem;
+  color: #475569;
+  margin: 0;
+  line-height: 1.6;
+}

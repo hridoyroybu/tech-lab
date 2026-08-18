@@ -1,0 +1,312 @@
+<app-page-header
+  [breadcrumbs]="['Backend Patterns', 'Message Queues']"
+  title="Message Queues"
+>
+  <p class="header-desc">
+    Decouple producers from consumers — async job processing with BullMQ + Redis
+  </p>
+</app-page-header>
+
+<!-- Pipeline Diagram -->
+<div class="pipeline-diagram">
+  <div class="pipeline-box" [class.pipeline-box--active]="hasActiveJobs()">
+    <span class="pipeline-icon">⚡</span>
+    <span>Producer</span>
+  </div>
+  <div class="pipeline-arrow">→</div>
+  <div class="pipeline-box" [class.pipeline-box--active]="stats().waiting > 0 || stats().active > 0">
+    <span class="pipeline-icon">📥</span>
+    <span>Queue</span>
+    @if (stats().waiting > 0) {
+      <span class="pipeline-badge">{{ stats().waiting }}</span>
+    }
+  </div>
+  <div class="pipeline-arrow">→</div>
+  <div class="pipeline-box" [class.pipeline-box--pulse]="hasActiveJobs()">
+    <span class="pipeline-icon">⚙️</span>
+    <span>Worker</span>
+    @if (hasActiveJobs()) {
+      <span class="pipeline-badge pipeline-badge--active">{{ stats().active }}</span>
+    }
+  </div>
+  <div class="pipeline-arrow">→</div>
+  <div class="pipeline-outcomes">
+    <div class="pipeline-box pipeline-box--completed">
+      <span>✓ Completed</span>
+      <span class="pipeline-badge pipeline-badge--green">{{ stats().completed }}</span>
+    </div>
+    <div class="pipeline-box pipeline-box--failed">
+      <span>✗ Failed</span>
+      <span class="pipeline-badge pipeline-badge--red">{{ stats().failed }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- Main layout: tabs + sidebar -->
+<div class="mq-layout">
+  <div class="mq-main">
+    <!-- Tab navigation -->
+    <div class="tab-nav" role="tablist">
+      <button
+        role="tab"
+        [class.tab-nav__btn--active]="activeTab() === 'dashboard'"
+        class="tab-nav__btn"
+        (click)="setTab('dashboard')"
+      >
+        📊 Dashboard
+      </button>
+      <button
+        role="tab"
+        [class.tab-nav__btn--active]="activeTab() === 'producer'"
+        class="tab-nav__btn"
+        (click)="setTab('producer')"
+      >
+        ⚡ Producer
+      </button>
+      <button
+        role="tab"
+        [class.tab-nav__btn--active]="activeTab() === 'jobs'"
+        class="tab-nav__btn"
+        (click)="setTab('jobs')"
+      >
+        📋 Jobs
+        @if (jobs().length > 0) {
+          <span class="tab-badge">{{ jobs().length }}</span>
+        }
+      </button>
+    </div>
+
+    <!-- ── Dashboard tab ── -->
+    @if (activeTab() === 'dashboard') {
+      <div class="tab-content" role="tabpanel">
+        <div class="stat-grid">
+          <div class="stat-card stat-card--waiting">
+            <div class="stat-card__label">Waiting</div>
+            <div class="stat-card__value">{{ stats().waiting }}</div>
+            <div class="stat-card__desc">Jobs queued, not yet picked up</div>
+          </div>
+          <div class="stat-card stat-card--active" [class.stat-card--pulse]="hasActiveJobs()">
+            <div class="stat-card__label">Active</div>
+            <div class="stat-card__value">{{ stats().active }}</div>
+            <div class="stat-card__desc">Currently being processed</div>
+          </div>
+          <div class="stat-card stat-card--completed">
+            <div class="stat-card__label">Completed</div>
+            <div class="stat-card__value">{{ stats().completed }}</div>
+            <div class="stat-card__desc">Successfully finished</div>
+          </div>
+          <div class="stat-card stat-card--failed">
+            <div class="stat-card__label">Failed</div>
+            <div class="stat-card__value">{{ stats().failed }}</div>
+            <div class="stat-card__desc">Exhausted all retries</div>
+          </div>
+        </div>
+
+        @if (stats().delayed > 0) {
+          <div class="delayed-banner">
+            ⏰ <strong>{{ stats().delayed }}</strong> job(s) scheduled with a delay
+          </div>
+        }
+
+        <div class="dashboard-controls">
+          <div class="polling-indicator" [class.polling-indicator--active]="pollingActive()">
+            <span class="polling-dot" [class.polling-dot--active]="pollingActive()"></span>
+            @if (pollingActive()) {
+              Auto-refreshing every 1.5s
+            } @else {
+              Polling paused
+            }
+            <button class="btn btn--ghost btn--sm" (click)="togglePolling()">
+              {{ pollingActive() ? 'Pause' : 'Resume' }}
+            </button>
+          </div>
+          <button class="btn btn--danger btn--sm" (click)="clearQueue()">
+            🗑️ Clear All Jobs
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- ── Producer tab ── -->
+    @if (activeTab() === 'producer') {
+      <div class="tab-content" role="tabpanel">
+        <p class="tab-intro">Select a job type to add to the queue. The worker will pick it up automatically.</p>
+        <div class="job-type-grid">
+          @for (jt of jobTypes; track jt.type) {
+            <div
+              class="job-type-card"
+              [class.job-type-card--selected]="selectedJobType() === jt.type"
+              [style.--card-color]="jt.color"
+              (click)="selectJobType(jt.type)"
+              role="button"
+              [attr.aria-pressed]="selectedJobType() === jt.type"
+              tabindex="0"
+              (keydown.enter)="selectJobType(jt.type)"
+              (keydown.space)="selectJobType(jt.type)"
+            >
+              <div class="job-type-card__label">{{ jt.label }}</div>
+              <div class="job-type-card__desc">{{ jt.desc }}</div>
+            </div>
+          }
+        </div>
+
+        <div class="producer-actions">
+          <button
+            class="btn btn--primary btn--lg"
+            [disabled]="adding()"
+            (click)="addJob()"
+          >
+            @if (adding()) {
+              <span class="spinner"></span> Adding…
+            } @else {
+              ⚡ Add Job to Queue
+            }
+          </button>
+        </div>
+
+        @if (lastAdded()) {
+          <div class="success-banner">
+            ✅ Job <strong>#{{ lastAdded()!.jobId }}</strong> added to queue
+            <span class="success-banner__name">{{ lastAdded()!.name }}</span>
+            — switched to Jobs tab
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ── Jobs tab ── -->
+    @if (activeTab() === 'jobs') {
+      <div class="tab-content" role="tabpanel">
+        <div class="jobs-header">
+          <span class="jobs-title">Recent Jobs (last 30)</span>
+          <div class="jobs-actions">
+            <button class="btn btn--ghost btn--sm" (click)="loadJobs()">🔄 Refresh</button>
+            <button class="btn btn--danger btn--sm" (click)="clearQueue()">🗑️ Clear All</button>
+          </div>
+        </div>
+
+        @if (jobs().length === 0) {
+          <div class="jobs-empty">
+            <p>No jobs yet. Go to <strong>Producer</strong> tab to add some.</p>
+          </div>
+        } @else {
+          <div class="job-list">
+            @for (job of jobs(); track job.id) {
+              <div class="job-row">
+                <div class="job-row__left">
+                  <span
+                    class="state-badge"
+                    [class.state-badge--waiting]="job.state === 'waiting'"
+                    [class.state-badge--active]="job.state === 'active'"
+                    [class.state-badge--completed]="job.state === 'completed'"
+                    [class.state-badge--failed]="job.state === 'failed'"
+                    [class.state-badge--delayed]="job.state === 'delayed'"
+                  >
+                    @if (job.state === 'active') { ● }
+                    {{ job.state }}
+                  </span>
+                  <div class="job-row__info">
+                    <span class="job-row__name">
+                      {{ getJobTypeInfo(job.name)?.label ?? job.name }}
+                    </span>
+                    <span class="job-row__meta">
+                      attempt {{ job.attemptsMade + 1 }}/3
+                      · {{ getDuration(job) }}
+                      · {{ timeAgo(job.timestamp) }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="job-row__right">
+                  @if (job.state === 'completed' && job.returnValue) {
+                    <button
+                      class="btn btn--ghost btn--xs result-btn"
+                      (click)="toggleResult(job.id)"
+                    >
+                      ✓ {{ isResultExpanded(job.id) ? 'hide' : 'result' }}
+                    </button>
+                  }
+                  @if (job.state === 'failed') {
+                    <button class="btn btn--warning btn--xs" (click)="retryJob(job.id)">
+                      ↩ Retry
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (job.state === 'failed' && job.failedReason) {
+                <div class="job-error">
+                  {{ job.failedReason }}
+                </div>
+              }
+
+              @if (job.state === 'completed' && job.returnValue && isResultExpanded(job.id)) {
+                <div class="job-result">
+                  <pre>{{ formatResult(job.returnValue) }}</pre>
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- ── Right sidebar ── -->
+  <aside class="mq-sidebar">
+    <div class="concept-card">
+      <h3 class="concept-card__title">Why message queues?</h3>
+      <ul class="concept-card__list">
+        <li><strong>Decoupling</strong> — producers don't wait for consumers</li>
+        <li><strong>Async processing</strong> — respond to user instantly, process in background</li>
+        <li><strong>Backpressure</strong> — queue absorbs spikes, workers drain at own pace</li>
+        <li><strong>Retry logic</strong> — automatic retry on transient failures</li>
+        <li><strong>Durability</strong> — jobs persist in Redis across restarts</li>
+      </ul>
+    </div>
+
+    <div class="concept-card">
+      <h3 class="concept-card__title">BullMQ concepts</h3>
+      <div class="concept-flow">
+        <div class="concept-flow__step">📥 Queue</div>
+        <div class="concept-flow__arrow">↓</div>
+        <div class="concept-flow__step concept-flow__step--highlight">⚙️ Worker</div>
+        <div class="concept-flow__arrow">↓</div>
+        <div class="concept-flow__outcomes">
+          <div class="concept-flow__step concept-flow__step--green">✓ completed</div>
+          <div class="concept-flow__step concept-flow__step--red">✗ failed</div>
+        </div>
+        <div class="concept-flow__arrow">↓ (retry)</div>
+        <div class="concept-flow__step">↩ waiting</div>
+      </div>
+      <p class="concept-card__note">
+        A job moves from <code>waiting</code> → <code>active</code> → <code>completed</code> or <code>failed</code>.
+        Failed jobs can retry up to the configured <code>attempts</code> limit.
+      </p>
+    </div>
+
+    <div class="concept-card">
+      <h3 class="concept-card__title">Retry &amp; backoff</h3>
+      <p>Jobs in this demo are configured with:</p>
+      <ul class="concept-card__list">
+        <li><strong>attempts: 3</strong> — max 3 tries before dead-letter</li>
+        <li><strong>exponential backoff</strong> — 1s → 2s → 4s between retries</li>
+        <li><strong>fail-once</strong> — shows a successful retry in action</li>
+        <li><strong>always-fail</strong> — exhausts all 3 attempts, lands in failed queue (dead letter)</li>
+      </ul>
+    </div>
+
+    <div class="concept-card">
+      <h3 class="concept-card__title">Real-world use cases</h3>
+      <ul class="concept-card__list">
+        <li>📧 Transactional email sending</li>
+        <li>🖼️ Image / video processing</li>
+        <li>📊 Report generation (PDF, CSV)</li>
+        <li>🔔 Webhook delivery with retries</li>
+        <li>💳 Payment processing pipelines</li>
+        <li>📤 Data export jobs</li>
+        <li>🔍 Search index updates</li>
+      </ul>
+    </div>
+  </aside>
+</div>

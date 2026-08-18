@@ -1,0 +1,222 @@
+<div class="server-security-page">
+
+  <div class="page-header">
+    <div class="breadcrumbs">Web Security &rsaquo; Server Security</div>
+    <h1>🛡️ Server Security</h1>
+    <p>Common server-side vulnerabilities and how to defend against them.
+       Explore security headers, XSS, CSRF, and proper error handling with the reason each defense exists.</p>
+  </div>
+
+  <!-- ── Tab bar ─────────────────────────────────────────────── -->
+  <div class="tab-bar">
+    <button class="tab-btn" [class.active]="activeTab() === 'headers'" (click)="setTab('headers')">
+      📋 Security Headers
+    </button>
+    <button class="tab-btn" [class.active]="activeTab() === 'xss'" (click)="setTab('xss')">
+      💉 XSS
+    </button>
+    <button class="tab-btn" [class.active]="activeTab() === 'csrf'" (click)="setTab('csrf')">
+      🎣 CSRF
+    </button>
+    <button class="tab-btn" [class.active]="activeTab() === 'errors'" (click)="setTab('errors')">
+      ⚠️ Error Handling
+    </button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- HEADERS TAB                                                 -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'headers') {
+    <div class="tab-content">
+      <h2>HTTP Security Headers</h2>
+      <p class="tab-intro">
+        Security headers are instructions from the server to the browser. They do not replace secure code,
+        but they reduce the blast radius when something goes wrong: blocking unexpected scripts, forcing
+        HTTPS, preventing iframe abuse, limiting referrer leaks, and disabling browser features your app
+        does not need.
+      </p>
+
+      <div class="headers-table">
+        <div class="headers-thead">
+          <div class="th">Header</div>
+          <div class="th">What it does</div>
+          <div class="th risk-col">❌ Without it</div>
+          <div class="th good-col">✅ Example value</div>
+        </div>
+
+        @for (h of headers; track h.name) {
+          <div class="headers-row">
+            <div class="td header-name" [textContent]="h.name"></div>
+            <div class="td">{{ h.whatItDoes }}</div>
+            <div class="td risk-col risk-text">{{ h.risk }}</div>
+            <div class="td good-col"><code [textContent]="h.exampleValue"></code></div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- XSS TAB                                                     -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'xss') {
+    <div class="tab-content">
+      <h2>Cross-Site Scripting (XSS)</h2>
+      <p class="tab-intro">
+        XSS occurs when untrusted input is treated as executable HTML or JavaScript inside another user's
+        browser. The dangerous part is not the database insert; it is the later render step where a comment,
+        profile field, search term, or rich-text block becomes code. Try typing
+        <code>&lt;img src=x onerror=alert(1)&gt;</code> below and compare HTML rendering with text rendering.
+      </p>
+
+      <div class="xss-input-row">
+        <label class="input-label">Type some HTML:</label>
+        <input
+          class="xss-input"
+          type="text"
+          [(ngModel)]="xssInput"
+          placeholder='Try: &lt;img src=x onerror=alert(1)&gt;' />
+      </div>
+
+      <div class="xss-panels">
+        <!-- Dangerous panel -->
+        <div class="xss-panel danger-panel">
+          <div class="panel-badge danger-badge">❌ Dangerous — innerHTML</div>
+          <div class="panel-output" [innerHTML]="xssInput || '&lt;nothing typed yet&gt;'">
+          </div>
+          <p class="panel-note">
+            Angular sanitises <code>[innerHTML]</code> by default (removes onerror, script tags).
+            Raw DOM <code>element.innerHTML = input</code> would execute the script!
+          </p>
+          <pre class="code-block"><code [textContent]="dangerousCode"></code></pre>
+        </div>
+
+        <!-- Safe panel -->
+        <div class="xss-panel safe-panel">
+          <div class="panel-badge safe-badge">✅ Safe — textContent</div>
+          <div class="panel-output text-output" [textContent]="xssInput || '&lt;nothing typed yet&gt;'">
+          </div>
+          <p class="panel-note">
+            <code>textContent</code> renders everything as literal text — no HTML parsing occurs.
+            Angular's double-brace interpolation uses this approach automatically.
+          </p>
+          <pre class="code-block"><code [textContent]="safeCode"></code></pre>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- CSRF TAB                                                    -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'csrf') {
+    <div class="tab-content">
+      <h2>Cross-Site Request Forgery (CSRF)</h2>
+      <p class="tab-intro">
+        CSRF tricks a logged-in user's browser into sending an unintended state-changing request to your API.
+        The attacker usually cannot read the response, but they may not need to. If the victim's browser
+        automatically attaches session cookies, the server may see a valid authenticated request unless you
+        verify intent with SameSite cookies, CSRF tokens, and Origin checks.
+      </p>
+
+      <!-- Attack flow diagram -->
+      <div class="csrf-diagram">
+        <h3 class="diagram-title">How a CSRF Attack Works</h3>
+        <div class="flow-row">
+          <div class="flow-box attacker-box">
+            <div class="flow-icon">👿</div>
+            <div class="flow-label">Attacker's Site</div>
+            <div class="flow-detail">evil.com — hosts a hidden form that posts to your API</div>
+          </div>
+          <div class="flow-arrow">&#8594;</div>
+          <div class="flow-box victim-box">
+            <div class="flow-icon">😮</div>
+            <div class="flow-label">Victim's Browser</div>
+            <div class="flow-detail">Logged in to your site — browser auto-sends session cookie</div>
+          </div>
+          <div class="flow-arrow">&#8594;</div>
+          <div class="flow-box api-box">
+            <div class="flow-icon">🖧</div>
+            <div class="flow-label">Your API</div>
+            <div class="flow-detail">Receives authenticated request — can't tell it's forged</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Defences -->
+      <h3 class="defences-title">Three Layers of Defence</h3>
+      <div class="defence-cards">
+        <div class="defence-card">
+          <div class="defence-icon">🍪</div>
+          <h4>SameSite Cookies</h4>
+          <p>Set <code>SameSite=Strict</code> or <code>SameSite=Lax</code> on session cookies.
+             Strict cookies are never sent on cross-site requests — the attack is blocked at the browser level.</p>
+          <code class="defence-code">Set-Cookie: sessionId=abc; SameSite=Strict; HttpOnly; Secure</code>
+        </div>
+        <div class="defence-card">
+          <div class="defence-icon">🎟️</div>
+          <h4>CSRF Token</h4>
+          <p>Include a secret, per-session token in every state-changing request (form field or header).
+             The server validates it — an attacker can't read it from a different origin.</p>
+          <code class="defence-code">X-CSRF-Token: 8f14e45f...</code>
+        </div>
+        <div class="defence-card">
+          <div class="defence-icon">🔍</div>
+          <h4>Origin Header Check</h4>
+          <p>Validate the <code>Origin</code> or <code>Referer</code> header on the server.
+             Reject requests that come from origins not in your allowlist.</p>
+          <code class="defence-code">if (req.headers.origin !== 'https://yourdomain.com') &#123; reject &#125;</code>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- ERRORS TAB                                                  -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'errors') {
+    <div class="tab-content">
+      <h2>Error Handling — Information Leakage</h2>
+      <p class="tab-intro">
+        Verbose error messages give attackers a map of your system: internal IPs, stack traces, SQL queries,
+        package names, file paths, and config values. Production APIs should return a safe message and a
+        trace ID, while logging the full diagnostic details privately for engineers.
+      </p>
+
+      <div class="error-demo-row">
+        <!-- Bad error -->
+        <div class="error-demo-panel bad-error-panel">
+          <div class="error-panel-header">
+            <span class="error-badge bad-badge">❌ Bad Error Response</span>
+            <button class="trigger-btn bad-trigger-btn" (click)="triggerBadError()" [disabled]="loadingBad()">
+              {{ loadingBad() ? 'Loading…' : 'Trigger Bad Error' }}
+            </button>
+          </div>
+          <p class="error-risk">Exposes: stack trace, SQL query, internal IP, database credentials</p>
+          @if (badErrorResponse()) {
+            <pre class="error-output bad-output"><code [textContent]="badErrorResponse()!"></code></pre>
+          } @else {
+            <div class="error-placeholder">Click "Trigger Bad Error" to see the response</div>
+          }
+        </div>
+
+        <!-- Good error -->
+        <div class="error-demo-panel good-error-panel">
+          <div class="error-panel-header">
+            <span class="error-badge good-badge">✅ Good Error Response</span>
+            <button class="trigger-btn good-trigger-btn" (click)="triggerGoodError()" [disabled]="loadingGood()">
+              {{ loadingGood() ? 'Loading…' : 'Trigger Good Error' }}
+            </button>
+          </div>
+          <p class="error-safe">Returns: only what the user needs — a generic, actionable message</p>
+          @if (goodErrorResponse()) {
+            <pre class="error-output good-output"><code [textContent]="goodErrorResponse()!"></code></pre>
+          } @else {
+            <div class="error-placeholder">Click "Trigger Good Error" to see the response</div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+</div>

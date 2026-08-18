@@ -1,0 +1,321 @@
+@if (!compact) {
+<app-page-header
+  [breadcrumbs]="['Networking', 'HTTP Versions']"
+  title="HTTP/1.1 → HTTP/2 → HTTP/3">
+  <p>HTTP defines how clients and servers structure requests and responses. The version controls
+     how efficiently those messages travel: HTTP/1.1 uses multiple TCP queues, HTTP/2 multiplexes
+     streams over one TCP connection, and HTTP/3 moves to QUIC over UDP to reduce packet-loss delays
+     and make encrypted connection setup faster.</p>
+</app-page-header>
+}
+
+<div class="hv-page">
+
+  <!-- ── Tab bar ─────────────────────────────────────────── -->
+  <div class="tabs-bar">
+    <button class="tab-btn http1" [class.active]="isActive('http1')" (click)="setTab('http1')">
+      HTTP/1.1
+    </button>
+    <button class="tab-btn http2" [class.active]="isActive('http2')" (click)="setTab('http2')">
+      HTTP/2
+    </button>
+    <button class="tab-btn http3" [class.active]="isActive('http3')" (click)="setTab('http3')">
+      HTTP/3
+    </button>
+    <button class="tab-btn compare" [class.active]="isActive('compare')" (click)="setTab('compare')">
+      Compare All
+    </button>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════
+       INDIVIDUAL PROTOCOL TABS
+  ════════════════════════════════════════════════════════ -->
+  @for (proto of PROTOCOLS; track proto) {
+    @if (isActive(proto)) {
+      <div class="protocol-panel" [attr.data-proto]="proto">
+
+        <!-- Protocol info bar -->
+        <div class="proto-info-bar" [ngClass]="'proto-bar-' + proto">
+          <div class="proto-badge" [ngClass]="'badge-' + proto">
+            {{ proto === 'http1' ? 'HTTP/1.1' : proto === 'http2' ? 'HTTP/2' : 'HTTP/3' }}
+          </div>
+          <div class="proto-stat">
+            <span class="stat-label">Year</span>
+            <span class="stat-val">{{ PROTO_INFO[proto].year }}</span>
+          </div>
+          <div class="proto-divider"></div>
+          <div class="proto-stat">
+            <span class="stat-label">Transport</span>
+            <span class="stat-val">{{ PROTO_INFO[proto].transport }}</span>
+          </div>
+          <div class="proto-divider"></div>
+          <div class="proto-stat">
+            <span class="stat-label">Key Innovation</span>
+            <span class="stat-val">{{ PROTO_INFO[proto].innovation }}</span>
+          </div>
+          <div class="proto-divider"></div>
+          <div class="proto-stat">
+            <span class="stat-label">Connections</span>
+            <span class="stat-val">{{ PROTO_INFO[proto].connections }}</span>
+          </div>
+        </div>
+
+        <!-- Waterfall card -->
+        <div class="card waterfall-card">
+          <div class="card-header">
+            <h2 class="card-title">Network Waterfall — 8 Resources</h2>
+            <div class="total-time" [class.done]="states[proto].done">
+              Total: {{ totalTimeDisplay(proto) }}
+              @if (states[proto].done) { <span class="check-mark">✓</span> }
+            </div>
+          </div>
+
+          <!-- Status message -->
+          <div class="status-msg" [ngClass]="{
+            'status-stalled'  : states[proto].stallActive,
+            'status-done'     : states[proto].done && !states[proto].stallActive,
+            'status-running'  : states[proto].running && !states[proto].stallActive
+          }">
+            <span class="status-dot"></span>
+            {{ states[proto].status }}
+          </div>
+
+          <!-- Controls -->
+          <div class="controls-row">
+            <button class="ctrl-btn btn-start"
+              [disabled]="states[proto].running || states[proto].done"
+              (click)="start(proto)">
+              ▶ Start
+            </button>
+            <button class="ctrl-btn btn-loss"
+              [disabled]="!states[proto].running || states[proto].stallActive || states[proto].done"
+              (click)="simulatePacketLoss(proto)">
+              ⚡ Simulate Packet Loss
+            </button>
+            <button class="ctrl-btn btn-reset" (click)="reset(proto)">
+              ↺ Reset
+            </button>
+          </div>
+
+          <!-- Waterfall chart -->
+          <div class="waterfall-wrap">
+
+            <!-- Time axis -->
+            <div class="time-axis-row">
+              <div class="wf-label-col"></div>
+              <div class="wf-track-col">
+                <div class="time-axis">
+                  @for (tick of timeAxis; track tick) {
+                    <div class="time-tick" [style.left]="tickLeft(tick)">
+                      <div class="tick-line"></div>
+                      <span class="tick-label">{{ tick }}ms</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- HTTP/1.1 — grouped by connection -->
+            @if (proto === 'http1') {
+              @for (group of connGroupsForHttp1(); track group.connId) {
+                <div class="conn-group">
+                  <div class="conn-label-row">
+                    <div class="conn-label" [style.color]="CONN_COLORS[group.connId]">
+                      Conn {{ group.connId }}
+                    </div>
+                    <div class="conn-track-spacer"></div>
+                  </div>
+                  @for (barIdx of group.indices; track barIdx) {
+                    <div class="wf-row">
+                      <div class="wf-label-col">
+                        <span class="type-badge" [ngClass]="'type-' + RESOURCES[barIdx].type">
+                          {{ RESOURCES[barIdx].type }}
+                        </span>
+                        <span class="res-name">{{ RESOURCES[barIdx].name }}</span>
+                        <span class="res-size">{{ RESOURCES[barIdx].sizeKb }}kb</span>
+                      </div>
+                      <div class="wf-track-col">
+                        <div class="track-bg">
+                          <!-- ghost (full extent) -->
+                          <div class="bar-ghost"
+                            [style.left]="ghostLeft(states[proto].bars[barIdx])"
+                            [style.width]="ghostWidth(states[proto].bars[barIdx])">
+                          </div>
+                          <!-- animated fill -->
+                          <div class="bar-fill"
+                            [class.bar-stalled]="states[proto].bars[barIdx].state === 'stalled'"
+                            [class.bar-done]="states[proto].bars[barIdx].state === 'done'"
+                            [style.left]="barLeft(states[proto].bars[barIdx])"
+                            [style.width]="barWidth(states[proto].bars[barIdx])"
+                            [style.background-color]="barColor(proto, states[proto].bars[barIdx])">
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            }
+
+            <!-- HTTP/2 & HTTP/3 — flat list -->
+            @if (proto !== 'http1') {
+              @for (bar of states[proto].bars; track bar.resourceIndex) {
+                <div class="wf-row">
+                  <div class="wf-label-col">
+                    <span class="type-badge" [ngClass]="'type-' + RESOURCES[bar.resourceIndex].type">
+                      {{ RESOURCES[bar.resourceIndex].type }}
+                    </span>
+                    <span class="res-name">{{ RESOURCES[bar.resourceIndex].name }}</span>
+                    <span class="res-size">{{ RESOURCES[bar.resourceIndex].sizeKb }}kb</span>
+                  </div>
+                  <div class="wf-track-col">
+                    <div class="track-bg">
+                      <div class="bar-ghost"
+                        [style.left]="ghostLeft(bar)"
+                        [style.width]="ghostWidth(bar)">
+                      </div>
+                      <div class="bar-fill"
+                        [class.bar-stalled]="bar.state === 'stalled'"
+                        [class.bar-done]="bar.state === 'done'"
+                        [style.left]="barLeft(bar)"
+                        [style.width]="barWidth(bar)"
+                        [style.background-color]="barColor(proto, bar)">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+            }
+
+          </div><!-- /waterfall-wrap -->
+        </div><!-- /waterfall-card -->
+
+        <!-- Key concepts -->
+        <div class="concepts-row">
+          <div class="concept-card introduced">
+            <div class="concept-card-title">
+              <span>{{ CONCEPTS[proto].introduced.icon }}</span>
+              {{ CONCEPTS[proto].introduced.label }}
+            </div>
+            <ul class="concept-list">
+              @for (item of CONCEPTS[proto].introduced.items; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          </div>
+          <div class="concept-card problems">
+            <div class="concept-card-title">
+              <span>{{ CONCEPTS[proto].problems.icon }}</span>
+              {{ CONCEPTS[proto].problems.label }}
+            </div>
+            <ul class="concept-list">
+              @for (item of CONCEPTS[proto].problems.items; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+
+      </div><!-- /protocol-panel -->
+    }
+  }
+
+  <!-- ════════════════════════════════════════════════════════
+       COMPARE ALL TAB
+  ════════════════════════════════════════════════════════ -->
+  @if (isActive('compare')) {
+    <div class="compare-panel">
+
+      <div class="compare-controls">
+        <button class="ctrl-btn btn-start"
+          [disabled]="allRunningOrDone()"
+          (click)="startAll()">
+          ▶ Start All
+        </button>
+        <button class="ctrl-btn btn-reset" (click)="resetAll()">
+          ↺ Reset All
+        </button>
+        @if (compareWinner()) {
+          <div class="winner-badge">
+            🏆 {{ protoLabel(compareWinner()!) }} wins — fastest total load time ({{ states[compareWinner()!].totalSimMs.toFixed(0) }}ms simulated)
+          </div>
+        }
+      </div>
+
+      <div class="compare-grid">
+        @for (proto of PROTOCOLS; track proto) {
+          <div class="compare-col" [class.compare-winner]="isWinner(proto)">
+            <!-- Column header -->
+            <div class="compare-col-header" [ngClass]="'compare-header-' + proto">
+              <div class="compare-proto-name">{{ protoLabel(proto) }}</div>
+              <div class="compare-transport">{{ PROTO_INFO[proto].transport }}</div>
+              <div class="compare-total-time" [class.done]="states[proto].done">
+                {{ totalTimeDisplay(proto) }}
+                @if (states[proto].done) { <span class="check-mark">✓</span> }
+              </div>
+            </div>
+
+            <!-- Mini waterfall -->
+            <div class="compare-waterfall">
+              <!-- time axis -->
+              <div class="compare-time-axis">
+                @for (tick of timeAxis; track tick) {
+                  <div class="compare-tick" [style.left]="tickLeft(tick)">
+                    <div class="tick-line"></div>
+                    <span class="tick-label-sm">{{ tick }}</span>
+                  </div>
+                }
+              </div>
+
+              @for (bar of states[proto].bars; track bar.resourceIndex) {
+                <div class="compare-row">
+                  <div class="compare-res-name">{{ RESOURCES[bar.resourceIndex].name }}</div>
+                  <div class="compare-track">
+                    <div class="bar-ghost"
+                      [style.left]="ghostLeft(bar)"
+                      [style.width]="ghostWidth(bar)">
+                    </div>
+                    <div class="bar-fill"
+                      [class.bar-stalled]="bar.state === 'stalled'"
+                      [class.bar-done]="bar.state === 'done'"
+                      [style.left]="barLeft(bar)"
+                      [style.width]="barWidth(bar)"
+                      [style.background-color]="barColor(proto, bar)">
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <!-- Status -->
+            <div class="compare-status" [class.status-stalled]="states[proto].stallActive">
+              {{ states[proto].status }}
+            </div>
+
+          </div>
+        }
+      </div>
+
+      <!-- Explanation -->
+      <div class="compare-explainer card">
+        <h3 class="card-title">Why HTTP/3 wins the race</h3>
+        <div class="explainer-grid">
+          <div class="explainer-item">
+            <div class="explainer-badge badge-http1">HTTP/1.1</div>
+            <p>Queuing is unavoidable. Connections 0–5 start at 150ms but resources 6–7 must wait for their connection to free up. Total: ~610ms simulated.</p>
+          </div>
+          <div class="explainer-item">
+            <div class="explainer-badge badge-http2">HTTP/2</div>
+            <p>All 8 streams launch at 100ms simultaneously — multiplexing eliminates queuing. Total: ~460ms. But one lost packet freezes everything.</p>
+          </div>
+          <div class="explainer-item">
+            <div class="explainer-badge badge-http3">HTTP/3</div>
+            <p>All 8 streams start at 50ms (0-RTT). QUIC stream independence means a lost packet only pauses that one stream. Total: ~410ms.</p>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /compare-panel -->
+  }
+
+</div><!-- /hv-page -->

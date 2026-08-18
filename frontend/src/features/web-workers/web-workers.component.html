@@ -1,0 +1,196 @@
+<div class="ww-page">
+
+  <app-page-header
+    [breadcrumbs]="['Frontend', 'Web Workers']"
+    title="⚙️ Web Workers">
+    <p>Count primes up to <strong>10 million</strong> two ways: on the <strong>main thread</strong>
+       (freezes the UI) and in a <strong>Web Worker</strong> (UI stays live).
+       Watch the bouncing ball to feel the difference.</p>
+  </app-page-header>
+
+  <!-- ── Ball demo ─────────────────────────────────────────────── -->
+  <div class="ball-section">
+    <div class="ball-header">
+      <span class="ball-title">UI responsiveness indicator</span>
+      <div class="ball-controls">
+        @if (!ballActive) {
+          <button class="ball-start" (click)="startBall()">▶ Start ball</button>
+        } @else {
+          <button class="ball-stop" (click)="stopBall()">■ Stop ball</button>
+        }
+      </div>
+    </div>
+    <div class="ball-track">
+      <div class="ball" [style.left.px]="ballPosition" [class.ball-on]="ballActive"></div>
+      <div class="track-hint">
+        @if (!ballActive) { Click "Start ball" then run the main-thread computation — the ball will freeze. }
+        @else { Ball is animating at 60fps. Run main-thread computation to see it freeze. }
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Limit selector ────────────────────────────────────────── -->
+  <div class="limit-card">
+    <label class="limit-label">Compute primes up to</label>
+    <div class="limit-row">
+      @for (n of [1000000, 5000000, 10000000, 20000000]; track n) {
+        <button class="limit-pill" [class.active]="limit === n" (click)="limit = n">
+          {{ n | number }}
+        </button>
+      }
+    </div>
+    <p class="limit-note">Higher = more computation = freeze is more obvious on main thread.</p>
+  </div>
+
+  <!-- ── Side-by-side ───────────────────────────────────────────── -->
+  <div class="compare-grid">
+
+    <!-- Main thread -->
+    <div class="run-card main-card">
+      <div class="run-header">
+        <span class="run-icon">🧵</span>
+        <div class="run-title-group">
+          <span class="run-title">Main Thread</span>
+          <span class="run-subtitle">Blocks rendering, events, and animations</span>
+        </div>
+      </div>
+
+      <button class="run-btn main-btn" (click)="runOnMainThread()" [disabled]="mainLoading || workerLoading">
+        @if (mainLoading) { ⏳ Computing… (UI frozen) } @else { 🚫 Run on main thread }
+      </button>
+
+      @if (mainResult) {
+        <div class="result-box">
+          <div class="result-stat">
+            <span>Primes found</span>
+            <strong>{{ mainResult.count | number }}</strong>
+          </div>
+          <div class="result-stat">
+            <span>Duration</span>
+            <strong class="duration-main">{{ mainResult.durationMs.toFixed(0) }} ms</strong>
+          </div>
+          <div class="freeze-badge">🥶 UI was frozen for this entire duration</div>
+        </div>
+      }
+
+      <div class="how-it-works">
+        <span class="how-label">What happens</span>
+        <ol>
+          <li>JS engine enters the prime-counting loop</li>
+          <li>Call stack is occupied — event loop cannot run</li>
+          <li>Animations freeze, clicks are queued, the page locks</li>
+          <li>Loop completes → call stack clears → rendering resumes</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Web Worker -->
+    <div class="run-card worker-card">
+      <div class="run-header">
+        <span class="run-icon">⚙️</span>
+        <div class="run-title-group">
+          <span class="run-title">Web Worker</span>
+          <span class="run-subtitle">Runs on a separate OS thread — UI stays live</span>
+        </div>
+      </div>
+
+      <button class="run-btn worker-btn" (click)="runOnWorker()" [disabled]="mainLoading || workerLoading">
+        @if (workerLoading) { ⏳ Computing in worker… } @else { ✅ Run in Web Worker }
+      </button>
+
+      @if (workerResult) {
+        <div class="result-box">
+          <div class="result-stat">
+            <span>Primes found</span>
+            <strong>{{ workerResult.count | number }}</strong>
+          </div>
+          <div class="result-stat">
+            <span>Duration</span>
+            <strong class="duration-worker">{{ workerResult.durationMs.toFixed(0) }} ms</strong>
+          </div>
+          <div class="live-badge">✅ UI remained fully interactive throughout</div>
+        </div>
+      }
+
+      <div class="how-it-works">
+        <span class="how-label">What happens</span>
+        <ol>
+          <li>new Worker() spawns a separate OS thread</li>
+          <li>postMessage() sends data (structured clone) to the worker</li>
+          <li>Worker runs the loop on its own thread — main thread free</li>
+          <li>worker.onmessage fires when done — result back in main thread</li>
+        </ol>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Code comparison ───────────────────────────────────────── -->
+  <div class="code-compare">
+    <div class="code-panel">
+      <div class="code-title">Main thread vs Worker API</div>
+      <pre class="code-block"><code [textContent]="mainCode"></code></pre>
+    </div>
+    <div class="code-panel">
+      <div class="code-title">prime.worker.ts</div>
+      <pre class="code-block"><code [textContent]="workerCode"></code></pre>
+    </div>
+  </div>
+
+  <!-- ── Concepts ─────────────────────────────────────────────── -->
+  <section class="concepts-card">
+    <h2 class="concepts-title">Web Worker concepts</h2>
+    <div class="concepts-grid">
+
+      <div class="concept-item">
+        <span class="ci-icon">🚫</span>
+        <div>
+          <strong>No DOM access</strong>
+          <p>Workers cannot access document, window, or any DOM API. They communicate only via postMessage and structured-clone data transfer.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="ci-icon">📨</span>
+        <div>
+          <strong>Message-passing</strong>
+          <p>Data is copied (structured clone) between threads by default. Use Transferable objects (ArrayBuffer) for zero-copy large data transfer.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="ci-icon">🔀</span>
+        <div>
+          <strong>SharedArrayBuffer</strong>
+          <p>Share memory between workers without copying. Requires Cross-Origin-Isolated headers (COOP + COEP). Enables true shared-memory parallelism.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="ci-icon">🛠️</span>
+        <div>
+          <strong>Good use cases</strong>
+          <p>Image/video processing, cryptography, compression, large JSON parsing, physics simulations, syntax highlighting — anything CPU-bound.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="ci-icon">⚡</span>
+        <div>
+          <strong>vs Service Worker</strong>
+          <p>Service Workers intercept network requests and implement offline caching. Web Workers are for CPU computation. Completely different use cases.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="ci-icon">🏗️</span>
+        <div>
+          <strong>Angular / React integration</strong>
+          <p>Angular CLI generates workers with ng generate web-worker. React apps can use Comlink for a promise-based API over the raw postMessage protocol.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</div>

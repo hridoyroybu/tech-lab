@@ -1,0 +1,306 @@
+.jwt-page {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+// ── Buttons ─────────────────────────────────────────────────
+.btn {
+  padding: 0.45rem 1rem;
+  border-radius: 7px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: background 0.12s;
+}
+
+.btn-ghost {
+  background: #f1f5f9;
+  color: #475569;
+  &:hover { background: #e2e8f0; color: #0f172a; }
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: #6366f1;
+  font-size: 0.82rem;
+  cursor: pointer;
+  padding: 0;
+  &:hover { text-decoration: underline; }
+}
+
+// ── Input card ─────────────────────────────────────────────
+.input-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.input-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.input-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-secondary);
+}
+
+.token-input {
+  width: 100%;
+  min-height: 90px;
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 0.78rem;
+  color: #334155;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  padding: 0.75rem;
+  resize: vertical;
+  outline: none;
+  box-sizing: border-box;
+  word-break: break-all;
+
+  &:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  }
+}
+
+// ── Colored token preview ───────────────────────────────────
+.token-preview {
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 0.72rem;
+  word-break: break-all;
+  line-height: 1.7;
+  padding: 0.6rem 0.75rem;
+  background: #0f172a;
+  border-radius: 7px;
+}
+
+.tok-header  { color: #38bdf8; }
+.tok-payload { color: #a78bfa; }
+.tok-sig     { color: #f87171; }
+.tok-dot     { color: #475569; }
+.tok-plain   { color: #94a3b8; }
+
+// ── Error ───────────────────────────────────────────────────
+.error-msg {
+  color: #ef4444;
+  font-size: 0.85rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+  padding: 0.6rem 0.85rem;
+}
+
+// ── Decoded section ─────────────────────────────────────────
+.decoded-wrap {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+// ── Tabs ────────────────────────────────────────────────────
+.section-tabs {
+  display: flex;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.section-tab {
+  flex: 1;
+  padding: 0.7rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: background 0.12s, color 0.12s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+
+  &:hover:not(.active) { background: #f8fafc; }
+
+  &.active {
+    color: #fff;
+    border-bottom: none;
+  }
+
+  &.tab-header.active  { background: #0ea5e9; }
+  &.tab-payload.active { background: #7c3aed; }
+  &.tab-sig.active     { background: #ef4444; }
+}
+
+.expiry-badge {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 20px;
+  font-weight: 700;
+
+  &.status-valid   { background: rgba(16,185,129,0.2); color: #10b981; }
+  &.status-expired { background: rgba(239,68,68,0.2);  color: #ef4444; }
+}
+
+// ── Panels ──────────────────────────────────────────────────
+.panel {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+// Expiry banner
+.expiry-banner {
+  border-radius: 7px;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+
+  &.status-valid   { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+  &.status-expired { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+}
+
+// ── Claim rows ──────────────────────────────────────────────
+.claim-row {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  grid-template-rows: auto auto;
+  gap: 0.15rem 0.75rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid #f1f5f9;
+
+  &:last-child { border-bottom: none; }
+}
+
+.claim-key {
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  align-self: start;
+  word-break: break-all;
+}
+
+.claim-key-header  { background: #e0f2fe; color: #0369a1; }
+.claim-key-payload { background: #ede9fe; color: #6d28d9; }
+
+.claim-val {
+  font-size: 0.85rem;
+  color: #334155;
+  word-break: break-all;
+  align-self: start;
+
+  &.mono {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.78rem;
+  }
+}
+
+.claim-hint {
+  grid-column: 2;
+  font-size: 0.77rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+// ── Signature panel ─────────────────────────────────────────
+.panel-sig {
+  gap: 1rem;
+}
+
+.sig-explainer {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #475569;
+  line-height: 1.6;
+}
+
+.sig-value {
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 0.75rem;
+  color: #f87171;
+  background: #0f172a;
+  padding: 0.75rem 1rem;
+  border-radius: 7px;
+  word-break: break-all;
+  line-height: 1.6;
+}
+
+.sig-formula {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+
+  code {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    background: #f1f5f9;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    display: block;
+    word-break: break-all;
+    color: #334155;
+  }
+}
+
+// ── Info cards ──────────────────────────────────────────────
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+
+  @media (max-width: 640px) { grid-template-columns: 1fr; }
+}
+
+.info-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.1rem 1.25rem;
+
+  h3 {
+    margin: 0 0 0.6rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #475569;
+    line-height: 1.6;
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 1.25rem;
+    font-size: 0.85rem;
+    color: #475569;
+    line-height: 1.8;
+  }
+
+  code {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.8em;
+    background: #f1f5f9;
+    padding: 0.1em 0.3em;
+    border-radius: 3px;
+    color: #334155;
+  }
+}

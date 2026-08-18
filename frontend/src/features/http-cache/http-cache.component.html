@@ -1,0 +1,445 @@
+<div class="cache-page">
+
+  @if (!compact) {
+  <app-page-header
+    [breadcrumbs]="['Networking', 'HTTP Caching']"
+    title="⚡ HTTP Caching">
+    <p>Cache-Control, ETags, and Last-Modified — the three pillars of HTTP caching.
+       Fire real requests and watch the browser genuinely cache responses;
+       nothing is simulated.</p>
+  </app-page-header>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Main layout: tabs + right info column                     -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div class="cache-layout">
+
+    <!-- ── Left: demo panels ─────────────────────────────────── -->
+    <div class="demo-area">
+
+      <!-- Tab bar -->
+      <div class="tab-bar">
+        <button class="tab-btn" [class.active]="activeTab() === 'cache-control'"
+          (click)="activeTab.set('cache-control')">
+          Cache-Control
+        </button>
+        <button class="tab-btn" [class.active]="activeTab() === 'etag'"
+          (click)="activeTab.set('etag')">
+          ETag
+        </button>
+        <button class="tab-btn" [class.active]="activeTab() === 'last-modified'"
+          (click)="activeTab.set('last-modified')">
+          Last-Modified
+        </button>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════ -->
+      <!-- Cache-Control tab                                      -->
+      <!-- ══════════════════════════════════════════════════════ -->
+      @if (activeTab() === 'cache-control') {
+        <div class="panel">
+
+          <h2 class="panel-heading">Cache-Control directives</h2>
+          <p class="panel-desc">
+            Select a directive, then click "Fetch Resource" multiple times.
+            When the browser serves from cache the <code>value</code> field will be identical
+            across requests — proof the server was never called.
+          </p>
+
+          <!-- Directive pill selector -->
+          <div class="pills">
+            @for (d of directives; track d.key) {
+              <button
+                class="pill"
+                [class.active]="selectedDirective() === d.key"
+                (click)="setDirective(d.key)">
+                <span class="pill-name">{{ d.label }}</span>
+                <span class="pill-sub">{{ d.shortLabel }}</span>
+              </button>
+            }
+          </div>
+
+          <!-- Header preview -->
+          <div class="header-preview">
+            <span class="header-key">Cache-Control:</span>
+            <code class="header-val">{{ selectedDirectiveMeta.header }}</code>
+          </div>
+
+          <!-- Fetch button -->
+          <button class="action-btn" [class.loading]="ccRunning" [disabled]="ccRunning"
+            (click)="fetchWithDirective()">
+            @if (ccRunning) { <span class="spinner"></span> Fetching… } @else { ▶ Fetch Resource }
+          </button>
+
+          <!-- Result -->
+          @if (ccResult()) {
+            <div class="result-box" [class.cache-hit]="ccResult()!.fromCache">
+              <div class="result-status-row">
+                <span class="status-badge status-200">{{ ccResult()!.status }}</span>
+                <span class="duration">{{ ccResult()!.durationMs }} ms</span>
+                @if (ccResult()!.fromCache) {
+                  <span class="cache-badge hit">CACHE HIT</span>
+                } @else {
+                  <span class="cache-badge miss">CACHE MISS</span>
+                }
+              </div>
+
+              <div class="result-header-row">
+                <span class="h-key">cache-control</span>
+                <code class="h-val">{{ ccResult()!.headers['cache-control'] || ccResult()!.headers['Cache-Control'] || '(not exposed — check DevTools)' }}</code>
+              </div>
+
+              <div class="result-body">
+                <div class="body-row">
+                  <span class="body-key">directive</span>
+                  <span class="body-val">{{ ccResult()!.body.directive }}</span>
+                </div>
+                <div class="body-row" [class.value-highlight]="ccResult()!.fromCache">
+                  <span class="body-key">value</span>
+                  <code class="body-val value-field">{{ ccResult()!.body.value }}</code>
+                  @if (ccResult()!.fromCache) {
+                    <span class="hit-label">same as last → cache hit</span>
+                  }
+                </div>
+                <div class="body-row">
+                  <span class="body-key">timestamp</span>
+                  <span class="body-val">{{ formatTime(ccResult()!.body.timestamp) }}</span>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- History table -->
+          @if (ccHistory().length > 0) {
+            <div class="history-section">
+              <h3 class="history-title">Request history (last 5)</h3>
+              <div class="history-table">
+                <div class="history-header">
+                  <span>Time</span>
+                  <span>Value</span>
+                  <span>Duration</span>
+                  <span>Result</span>
+                </div>
+                @for (h of ccHistory(); track h.body.timestamp) {
+                  <div class="history-row">
+                    <span>{{ formatTime(h.body.timestamp) }}</span>
+                    <code class="val-mono">{{ h.body.value.toFixed(6) }}</code>
+                    <span>{{ h.durationMs }} ms</span>
+                    @if (h.fromCache) {
+                      <span class="mini-badge hit">HIT</span>
+                    } @else {
+                      <span class="mini-badge miss">MISS</span>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- Explanation box -->
+          <div class="explanation-box">
+            <h3 class="exp-title">About <code>{{ selectedDirectiveMeta.header }}</code></h3>
+            <p class="exp-text">{{ selectedDirectiveMeta.explanation }}</p>
+            <p class="exp-usecase"><strong>Use case:</strong> {{ selectedDirectiveMeta.useCase }}</p>
+          </div>
+
+        </div>
+      }
+
+      <!-- ══════════════════════════════════════════════════════ -->
+      <!-- ETag tab                                               -->
+      <!-- ══════════════════════════════════════════════════════ -->
+      @if (activeTab() === 'etag') {
+        <div class="panel">
+
+          <h2 class="panel-heading">ETag / If-None-Match</h2>
+          <p class="panel-desc">
+            The server returns an <code>ETag</code> header with each response. On subsequent
+            requests the browser automatically sends <code>If-None-Match</code>; if the resource
+            is unchanged the server replies with <strong>304 Not Modified</strong> — no body is
+            transferred, saving bandwidth.
+          </p>
+
+          <!-- Flow diagram -->
+          <div class="flow-diagram">
+            <div class="flow-step">
+              <span class="flow-actor browser">Browser</span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-msg"><code>GET /etag</code></span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-actor server">Server</span>
+            </div>
+            <div class="flow-step">
+              <span class="flow-actor server">Server</span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-msg"><code>200 OK</code> + <code>ETag: "v1"</code></span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-actor browser">Browser</span>
+            </div>
+            <div class="flow-divider">Next request</div>
+            <div class="flow-step">
+              <span class="flow-actor browser">Browser</span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-msg"><code>GET /etag</code> + <code>If-None-Match: "v1"</code></span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-actor server">Server</span>
+            </div>
+            <div class="flow-step">
+              <span class="flow-actor server">Server</span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-msg etag-304"><code>304 Not Modified</code> (no body)</span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-actor browser">Browser</span>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="action-btn" [class.loading]="etagRunning" [disabled]="etagRunning"
+              (click)="fetchWithEtag()">
+              @if (etagRunning) { <span class="spinner"></span> Fetching… } @else { ▶ Fetch Resource }
+            </button>
+            <button class="action-btn secondary" [disabled]="etagRunning"
+              (click)="updateResource()">
+              ✎ Update Resource on Server
+            </button>
+          </div>
+
+          @if (lastEtag()) {
+            <div class="etag-stored">
+              <span class="etag-label">Browser will send</span>
+              <code class="etag-value">If-None-Match: {{ lastEtag() }}</code>
+            </div>
+          }
+
+          @if (etagResult()) {
+            <div class="result-box" [class.status-304]="etagResult()!.status === 304">
+              <div class="result-status-row">
+                @if (etagResult()!.status === 304) {
+                  <span class="status-badge status-304">304</span>
+                  <span class="status-label">Not Modified</span>
+                } @else {
+                  <span class="status-badge status-200">{{ etagResult()!.status }}</span>
+                  <span class="status-label">Full response</span>
+                }
+                <span class="duration">{{ etagResult()!.durationMs }} ms</span>
+              </div>
+
+              @if (etagResult()!.etag) {
+                <div class="result-header-row">
+                  <span class="h-key">etag</span>
+                  <code class="h-val">{{ etagResult()!.etag }}</code>
+                </div>
+              }
+
+              @if (etagResult()!.status === 304) {
+                <div class="notice-304">
+                  <span class="notice-icon">✓</span>
+                  <span>304 — body not transferred. Browser served the cached copy instead.
+                    Zero bytes downloaded for the response body.</span>
+                </div>
+              }
+
+              @if (etagResult()!.body) {
+                <div class="result-body">
+                  <div class="body-row">
+                    <span class="body-key">data</span>
+                    <span class="body-val">{{ etagResult()!.body!.data }}</span>
+                  </div>
+                  <div class="body-row">
+                    <span class="body-key">version</span>
+                    <code class="body-val">{{ etagResult()!.body!.version }}</code>
+                  </div>
+                  <div class="body-row">
+                    <span class="body-key">timestamp</span>
+                    <span class="body-val">{{ formatTime(etagResult()!.body!.timestamp) }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="tip-box">
+            <strong>How to see If-None-Match in DevTools:</strong>
+            Open Network tab → click the /etag request → Headers → Request Headers.
+            On the second fetch you'll see <code>if-none-match: "v1"</code> sent automatically.
+          </div>
+
+        </div>
+      }
+
+      <!-- ══════════════════════════════════════════════════════ -->
+      <!-- Last-Modified tab                                      -->
+      <!-- ══════════════════════════════════════════════════════ -->
+      @if (activeTab() === 'last-modified') {
+        <div class="panel">
+
+          <h2 class="panel-heading">Last-Modified / If-Modified-Since</h2>
+          <p class="panel-desc">
+            The server sets a <code>Last-Modified</code> date header. The browser caches the
+            response and on the next request sends <code>If-Modified-Since</code>. If the
+            resource hasn't changed, the server returns <strong>304 Not Modified</strong> with
+            no body. Click "Touch Resource" to update the server timestamp and force a fresh
+            200 response.
+          </p>
+
+          <div class="btn-row">
+            <button class="action-btn" [class.loading]="lmRunning" [disabled]="lmRunning"
+              (click)="fetchWithLm()">
+              @if (lmRunning) { <span class="spinner"></span> Fetching… } @else { ▶ Fetch Resource }
+            </button>
+            <button class="action-btn secondary" [disabled]="lmRunning"
+              (click)="touchResource()">
+              🕐 Touch Resource (update Last-Modified)
+            </button>
+          </div>
+
+          @if (lmResult()) {
+            <div class="result-box" [class.status-304]="lmResult()!.status === 304">
+              <div class="result-status-row">
+                @if (lmResult()!.status === 304) {
+                  <span class="status-badge status-304">304</span>
+                  <span class="status-label">Not Modified</span>
+                } @else {
+                  <span class="status-badge status-200">{{ lmResult()!.status }}</span>
+                  <span class="status-label">Full response</span>
+                }
+                <span class="duration">{{ lmResult()!.durationMs }} ms</span>
+              </div>
+
+              @if (lmResult()!.lastModified) {
+                <div class="result-header-row">
+                  <span class="h-key">last-modified</span>
+                  <code class="h-val">{{ lmResult()!.lastModified }}</code>
+                </div>
+              }
+
+              @if (lmResult()!.status === 304) {
+                <div class="notice-304">
+                  <span class="notice-icon">✓</span>
+                  <span>304 — resource has not been modified. No body transferred.
+                    Browser uses its cached copy.</span>
+                </div>
+              }
+
+              @if (lmResult()!.body) {
+                <div class="result-body">
+                  <div class="body-row">
+                    <span class="body-key">data</span>
+                    <span class="body-val">{{ lmResult()!.body!.data }}</span>
+                  </div>
+                  <div class="body-row">
+                    <span class="body-key">lastModified</span>
+                    <span class="body-val">{{ lmResult()!.body!.lastModified }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="tip-box">
+            <strong>Workflow:</strong>
+            Fetch once (200 + Last-Modified header stored). Fetch again (304 — browser sends
+            If-Modified-Since automatically). Click "Touch Resource" to change the server date.
+            Fetch again — now you get a 200 with the new Last-Modified.
+          </div>
+
+        </div>
+      }
+
+    </div>
+
+    <!-- ── Right: reference column ───────────────────────────── -->
+    <aside class="info-col">
+
+      <div class="info-card">
+        <h3 class="info-title">Why caching matters</h3>
+        <ul class="info-list">
+          <li><strong>Latency</strong> — serving from cache is near-instant; no RTT to the server</li>
+          <li><strong>Bandwidth</strong> — 304 responses transfer zero body bytes</li>
+          <li><strong>Server load</strong> — cached resources require no computation</li>
+          <li><strong>CDN cost</strong> — fewer origin hits means lower egress fees</li>
+        </ul>
+      </div>
+
+      <div class="info-card">
+        <h3 class="info-title">Cache-Control cheatsheet</h3>
+        <div class="cheatsheet">
+          <div class="cs-header">
+            <span>Directive</span>
+            <span>Meaning</span>
+          </div>
+          <div class="cs-row">
+            <code>max-age=N</code>
+            <span>Cache for N seconds</span>
+          </div>
+          <div class="cs-row">
+            <code>no-cache</code>
+            <span>Cache but always revalidate</span>
+          </div>
+          <div class="cs-row">
+            <code>no-store</code>
+            <span>Never cache</span>
+          </div>
+          <div class="cs-row">
+            <code>public</code>
+            <span>CDNs may cache</span>
+          </div>
+          <div class="cs-row">
+            <code>private</code>
+            <span>Browser only, no CDN</span>
+          </div>
+          <div class="cs-row">
+            <code>s-maxage=N</code>
+            <span>CDN TTL (overrides max-age)</span>
+          </div>
+          <div class="cs-row">
+            <code>stale-while-revalidate=N</code>
+            <span>Serve stale, refresh in background</span>
+          </div>
+          <div class="cs-row">
+            <code>immutable</code>
+            <span>Will never change (fingerprinted assets)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3 class="info-title">Conditional requests</h3>
+        <p class="info-text">
+          Both ETag and Last-Modified allow the browser to skip downloading the response body
+          when nothing has changed. The server checks the condition and responds with
+          <strong>304 Not Modified</strong> (headers only, no body). This eliminates bandwidth
+          for large resources even when revalidation is required.
+        </p>
+        <div class="compare-row">
+          <div class="compare-item">
+            <span class="compare-label">ETag</span>
+            <span class="compare-sub">Hash-based, precise</span>
+          </div>
+          <span class="compare-vs">vs</span>
+          <div class="compare-item">
+            <span class="compare-label">Last-Modified</span>
+            <span class="compare-sub">Date-based, 1-second precision</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-card devtools-tip">
+        <h3 class="info-title">DevTools tip</h3>
+        <p class="info-text">
+          Open <strong>Network tab</strong> and look for:
+        </p>
+        <ul class="info-list">
+          <li>Requests marked <strong>(disk cache)</strong> or <strong>(memory cache)</strong></li>
+          <li>Status <strong>304</strong> — conditional request succeeded</li>
+          <li><strong>Disable Cache</strong> checkbox bypasses all caching for testing</li>
+          <li>Response headers panel shows <code>Cache-Control</code>, <code>ETag</code>, <code>Last-Modified</code></li>
+        </ul>
+      </div>
+
+    </aside>
+
+  </div>
+
+</div>

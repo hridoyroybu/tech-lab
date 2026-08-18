@@ -1,0 +1,1 @@
+function s(n){let t=new Uint8Array(n+1);for(let e=2;e*e<=n;e++)if(!t[e])for(let r=e*e;r<=n;r+=e)t[r]=1;let o=0;for(let e=2;e<=n;e++)t[e]||o++;return o}addEventListener("message",({data:n})=>{let t=performance.now(),o=s(n.limit),e=performance.now()-t;postMessage({count:o,durationMs:e,limit:n.limit})});

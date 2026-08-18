@@ -1,0 +1,524 @@
+// ── Color tokens ──────────────────────────────────────────────
+$bg-card:     #1a1f2e;
+$bg-card-alt: #161b27;
+$border:      #2a3148;
+$text-muted:  #8892b0;
+$text-primary:#e2e8f0;
+
+$red:    #ef4444;
+$green:  #22c55e;
+$blue:   #3b82f6;
+$amber:  #f59e0b;
+
+// ── Container ─────────────────────────────────────────────────
+.conc-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+// ── Balance card ──────────────────────────────────────────────
+.balance-card {
+  background: $bg-card;
+  border: 1px solid $border;
+  border-radius: 12px;
+  padding: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.balance-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.balance-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: $text-muted;
+}
+
+.balance-amount {
+  font-size: 3rem;
+  font-weight: 700;
+  color: $text-primary;
+  line-height: 1;
+  font-family: 'Courier New', monospace;
+  transition: color 0.4s ease;
+
+  &.balance--correct { color: $green; }
+  &.balance--wrong   { color: $red; }
+}
+
+.balance-expected {
+  font-size: 0.9rem;
+  color: $text-muted;
+  font-family: monospace;
+}
+
+.version-badge {
+  color: $blue;
+  font-family: monospace;
+}
+
+.race-banner {
+  margin-top: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: rgba($red, 0.15);
+  border: 1px solid rgba($red, 0.4);
+  border-radius: 6px;
+  color: $red;
+  font-weight: 700;
+  font-size: 0.95rem;
+  animation: pulse-warn 1.5s ease-in-out infinite;
+}
+
+.correct-banner {
+  margin-top: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: rgba($green, 0.12);
+  border: 1px solid rgba($green, 0.35);
+  border-radius: 6px;
+  color: $green;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+@keyframes pulse-warn {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.6; }
+}
+
+.btn-reset {
+  padding: 0.6rem 1.4rem;
+  border-radius: 8px;
+  border: 1px solid $border;
+  background: $bg-card-alt;
+  color: $text-muted;
+  font-size: 0.9rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+
+  &:hover:not(:disabled) {
+    border-color: $blue;
+    color: $text-primary;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+// ── Main layout ───────────────────────────────────────────────
+.main-layout {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 1.5rem;
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.left-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+// ── Controls ──────────────────────────────────────────────────
+.controls-card {
+  background: $bg-card;
+  border: 1px solid $border;
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ctrl-label {
+  font-size: 0.85rem;
+  color: $text-muted;
+  min-width: 180px;
+}
+
+.ctrl-value {
+  color: $text-primary;
+  font-family: monospace;
+}
+
+.slider {
+  flex: 1;
+  accent-color: $blue;
+  cursor: pointer;
+}
+
+.amount-input {
+  width: 100px;
+  padding: 0.35rem 0.6rem;
+  background: $bg-card-alt;
+  border: 1px solid $border;
+  border-radius: 6px;
+  color: $text-primary;
+  font-size: 0.9rem;
+  font-family: monospace;
+
+  &:focus {
+    outline: none;
+    border-color: $blue;
+  }
+}
+
+// ── Tabs ──────────────────────────────────────────────────────
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  padding: 0.45rem 1.1rem;
+  border-radius: 8px;
+  border: 1px solid $border;
+  background: $bg-card;
+  color: $text-muted;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &--red.active    { background: rgba($red, 0.15);   border-color: $red;   color: $red;   font-weight: 600; }
+  &--green.active  { background: rgba($green, 0.12); border-color: $green; color: $green; font-weight: 600; }
+  &--blue.active   { background: rgba($blue, 0.12);  border-color: $blue;  color: $blue;  font-weight: 600; }
+
+  &:hover:not(.active) {
+    border-color: #4f46e5;
+    color: $text-primary;
+  }
+}
+
+// ── Tab content ───────────────────────────────────────────────
+.tab-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+// ── Explain boxes ─────────────────────────────────────────────
+.explain-box {
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  border: 1px solid $border;
+  background: $bg-card;
+
+  &--red  { border-color: rgba($red, 0.3);   background: rgba($red, 0.05); }
+  &--green{ border-color: rgba($green, 0.3); background: rgba($green, 0.04); }
+  &--blue { border-color: rgba($blue, 0.3);  background: rgba($blue, 0.04); }
+  &--dim  { border-color: $border;           background: $bg-card-alt; }
+}
+
+.explain-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.explain-list {
+  margin: 0 0 0.75rem;
+  padding-left: 1.4rem;
+  font-size: 0.85rem;
+  color: $text-muted;
+  line-height: 1.8;
+}
+
+.explain-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.82rem;
+  color: $text-muted;
+  line-height: 1.5;
+}
+
+// ── Run buttons ───────────────────────────────────────────────
+.run-btn {
+  padding: 0.7rem 1.5rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  align-self: flex-start;
+
+  &--red {
+    background: rgba($red, 0.15);
+    border-color: rgba($red, 0.5);
+    color: $red;
+    &:hover:not(:disabled) { background: rgba($red, 0.25); }
+  }
+
+  &--green {
+    background: rgba($green, 0.12);
+    border-color: rgba($green, 0.4);
+    color: $green;
+    &:hover:not(:disabled) { background: rgba($green, 0.22); }
+  }
+
+  &--blue {
+    background: rgba($blue, 0.12);
+    border-color: rgba($blue, 0.4);
+    color: $blue;
+    &:hover:not(:disabled) { background: rgba($blue, 0.22); }
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+// ── Ops section ───────────────────────────────────────────────
+.ops-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: $text-muted;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.ops-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Courier New', monospace;
+  font-size: 0.8rem;
+
+  th {
+    text-align: left;
+    padding: 0.45rem 0.75rem;
+    border-bottom: 1px solid $border;
+    font-family: -apple-system, system-ui, sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: $text-muted;
+  }
+
+  td {
+    padding: 0.4rem 0.75rem;
+    border-bottom: 1px solid rgba($border, 0.5);
+    color: $text-primary;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+  // Stale read rows
+  tr.stale-row {
+    td { border-left: 3px solid $red; }
+    td:first-child { padding-left: calc(0.75rem - 3px); }
+  }
+
+  // Retried rows
+  tr.retried-row {
+    td { border-left: 3px solid $amber; }
+    td:first-child { padding-left: calc(0.75rem - 3px); }
+  }
+}
+
+.mono   { font-family: 'Courier New', monospace; }
+.muted  { color: $text-muted; }
+
+.op-id {
+  color: #a78bfa;
+  font-size: 0.78rem;
+}
+
+.stale-badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  background: rgba($red, 0.15);
+  color: $red;
+  font-family: monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.first-badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  background: rgba($green, 0.1);
+  color: $green;
+  font-family: monospace;
+  font-size: 0.75rem;
+}
+
+.retry-badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  background: rgba($amber, 0.12);
+  color: $amber;
+  font-family: monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+// ── Summary boxes ─────────────────────────────────────────────
+.summary-box {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+
+  &--red {
+    background: rgba($red, 0.1);
+    border: 1px solid rgba($red, 0.3);
+    color: $text-primary;
+  }
+
+  &--green {
+    background: rgba($green, 0.08);
+    border: 1px solid rgba($green, 0.3);
+    color: $green;
+  }
+
+  &--blue {
+    background: rgba($blue, 0.08);
+    border: 1px solid rgba($blue, 0.3);
+    color: $blue;
+  }
+}
+
+.dot { color: $text-muted; }
+
+.lost-amount {
+  color: $red;
+}
+
+// ── Callout box ───────────────────────────────────────────────
+.callout-box {
+  padding: 0.85rem 1rem;
+  border-left: 3px solid $blue;
+  background: rgba($blue, 0.05);
+  border-radius: 0 6px 6px 0;
+  font-size: 0.85rem;
+  color: $text-muted;
+  line-height: 1.6;
+
+  strong { color: $text-primary; }
+}
+
+// ── Code blocks ───────────────────────────────────────────────
+.code-block {
+  background: $bg-card-alt;
+  border: 1px solid $border;
+  border-radius: 6px;
+  padding: 0.6rem 0.9rem;
+  font-family: 'Courier New', monospace;
+  font-size: 0.78rem;
+  color: #a5f3fc;
+  overflow-x: auto;
+  white-space: pre;
+  margin: 0.5rem 0 0;
+}
+
+.mini-code {
+  background: $bg-card-alt;
+  border: 1px solid $border;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  font-family: 'Courier New', monospace;
+  font-size: 0.72rem;
+  color: $text-muted;
+  overflow-x: auto;
+  white-space: pre;
+  margin: 0.5rem 0 0;
+  line-height: 1.6;
+}
+
+.inline-code {
+  font-family: 'Courier New', monospace;
+  font-size: 0.85em;
+  background: rgba($blue, 0.1);
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+  color: #93c5fd;
+}
+
+// ── Right sidebar ─────────────────────────────────────────────
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.concept-card {
+  background: $bg-card;
+  border: 1px solid $border;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+}
+
+.concept-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.concept-body {
+  margin: 0;
+  font-size: 0.82rem;
+  color: $text-muted;
+  line-height: 1.6;
+}
+
+.concept-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.82rem;
+  color: $text-muted;
+  line-height: 2;
+  list-style: none;
+
+  li { padding-left: 0.25rem; }
+}

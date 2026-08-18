@@ -1,0 +1,76 @@
+<div class="internet-page">
+
+  <div class="page-header">
+    <div class="breadcrumbs">Web Security &rsaquo; How the Internet Works</div>
+    <h1>🌍 How the Internet Works</h1>
+    <p>Step through the 8-stage journey of a web request, from typing a URL to pixels on screen.
+       Each step explains what actually happens, why that protocol exists, and which browser,
+       DNS, network, server, or rendering piece is active.</p>
+  </div>
+
+  <!-- ── Network diagram ─────────────────────────────────────────── -->
+  <div class="network-diagram">
+    @for (node of nodes; track node) {
+      <div class="net-node" [class.active]="isNodeActive(node)">
+        <div class="node-icon">{{ nodeLabels[node].split(' ')[0] }}</div>
+        <div class="node-label">{{ nodeLabels[node].split(' ').slice(1).join(' ') }}</div>
+      </div>
+      @if (!$last) {
+        <div class="net-arrow" [class.active]="isNodeActive(node) && isNodeActive(nodes[$index + 1])">
+          &#8594;
+        </div>
+      }
+    }
+  </div>
+
+  <!-- ── Key facts strip ─────────────────────────────────────────── -->
+  <div class="facts-strip">
+    <div class="fact-item">
+      <span class="fact-label">Layer</span>
+      <span class="fact-value">{{ step.layer }}</span>
+    </div>
+    <div class="fact-item">
+      <span class="fact-label">Packet / Data</span>
+      <code class="fact-code" [textContent]="step.packet"></code>
+    </div>
+  </div>
+
+  <!-- ── Step dots ───────────────────────────────────────────────── -->
+  <div class="step-dots">
+    @for (s of steps; track s.num) {
+      <button
+        class="dot"
+        [class.active]="currentStep() === $index"
+        (click)="goTo($index)"
+        [attr.aria-label]="'Go to step ' + s.num + ': ' + s.title">
+        {{ s.num }}
+      </button>
+    }
+  </div>
+
+  <!-- ── Step explanation panel ─────────────────────────────────── -->
+  <div class="step-panel">
+    <div class="step-header">
+      <span class="step-emoji">{{ step.emoji }}</span>
+      <div>
+        <div class="step-num">Step {{ step.num }} of {{ steps.length }}</div>
+        <h2 class="step-title">{{ step.title }}</h2>
+      </div>
+    </div>
+
+    <p class="step-what">{{ step.what }}</p>
+    <p class="step-detail">{{ step.detail }}</p>
+  </div>
+
+  <!-- ── Navigation buttons ─────────────────────────────────────── -->
+  <div class="nav-buttons">
+    <button class="nav-btn prev-btn" (click)="prev()" [disabled]="currentStep() === 0">
+      &#8592; Previous
+    </button>
+    <span class="nav-counter">{{ currentStep() + 1 }} / {{ steps.length }}</span>
+    <button class="nav-btn next-btn" (click)="next()" [disabled]="currentStep() === steps.length - 1">
+      Next &#8594;
+    </button>
+  </div>
+
+</div>

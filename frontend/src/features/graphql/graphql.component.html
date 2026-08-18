@@ -1,0 +1,224 @@
+<div class="page">
+
+  <app-page-header [breadcrumbs]="['Networking', 'GraphQL']" title="GraphQL Demo">
+    <p>
+      GraphQL is just <strong>one HTTP endpoint</strong> that accepts a typed query in the request body.
+      No REST routes, no over-fetching — you ask for exactly what you need.
+    </p>
+    <div class="endpoint-badge">
+      POST <code>{{ 'http://localhost:3000/graphql' }}</code>
+    </div>
+  </app-page-header>
+
+  <!-- ── Datasource toggle ── -->
+  <div class="datasource-toggle" role="group" aria-label="Select data source">
+    <button
+      class="ds-btn"
+      [class.active]="datasource === 'memory'"
+      (click)="switchDatasource('memory')">
+      <span class="ds-icon">⚡</span> In-Memory
+    </button>
+    <button
+      class="ds-btn"
+      [class.active]="datasource === 'dynamo'"
+      (click)="switchDatasource('dynamo')">
+      <span class="ds-icon">🗄</span> DynamoDB
+    </button>
+  </div>
+
+  @if (datasource === 'dynamo') {
+    <p class="dynamo-hint">
+      Items are persisted in DynamoDB. Use the
+      <strong>DynamoDB</strong> page to create items via the form, or use the Mutation tab below.
+    </p>
+  }
+
+  <div class="layout">
+
+    <!-- ── Left: tabs + form ── -->
+    <div class="left-panel">
+
+      <!-- Tab bar -->
+      <div class="tabs" role="tablist">
+        @for (panel of panels; track panel.id) {
+          <button
+            role="tab"
+            class="tab"
+            [class.active]="activeTab === panel.id"
+            [attr.aria-selected]="activeTab === panel.id"
+            (click)="activeTab = panel.id">
+            <span class="tab-dot" [class]="panel.id"></span>
+            {{ panel.label }}
+          </button>
+        }
+      </div>
+
+      <p class="panel-desc">{{ activePanel.description }}</p>
+
+      <!-- Editable query -->
+      <div class="code-label">
+        GraphQL Query
+        <button class="reset-btn" (click)="resetQuery()" title="Reset to default">↺ Reset</button>
+      </div>
+      <textarea
+        class="code-block query-editor"
+        [(ngModel)]="activePanel.query"
+        spellcheck="false"
+        autocomplete="off"
+        rows="8"
+        aria-label="GraphQL query editor">
+      </textarea>
+
+      <!-- ── In-memory mutation form ── -->
+      @if (datasource === 'memory' && activeTab === 'mutation') {
+        <div class="form-fields">
+          <div class="field">
+            <label for="gql-author">Author</label>
+            <input id="gql-author" type="text" [(ngModel)]="newAuthor"
+                   placeholder="Your name" maxlength="100">
+          </div>
+          <div class="field">
+            <label for="gql-content">Content</label>
+            <textarea id="gql-content" [(ngModel)]="newContent"
+                      placeholder="Post content" rows="3" maxlength="500"></textarea>
+          </div>
+        </div>
+      }
+
+      @if (datasource === 'memory' && activeTab === 'update') {
+        <div class="form-fields">
+          <div class="field">
+            <label for="gql-update-id">Post ID <span class="required">*</span></label>
+            <input id="gql-update-id" type="text" [(ngModel)]="updateId" placeholder="e.g. 1">
+            <span class="hint">Run the Query tab first to see available IDs.</span>
+          </div>
+          <div class="field">
+            <label for="gql-update-author">Author <span class="optional">(leave blank to keep)</span></label>
+            <input id="gql-update-author" type="text" [(ngModel)]="updateAuthor" placeholder="New author name" maxlength="100">
+          </div>
+          <div class="field">
+            <label for="gql-update-content">Content <span class="optional">(leave blank to keep)</span></label>
+            <textarea id="gql-update-content" [(ngModel)]="updateContent" placeholder="New content" rows="3" maxlength="500"></textarea>
+          </div>
+        </div>
+      }
+
+      @if (datasource === 'memory' && activeTab === 'delete') {
+        <div class="form-fields">
+          <div class="field">
+            <label for="gql-id">Post ID</label>
+            <input id="gql-id" type="text" [(ngModel)]="deleteId" placeholder="e.g. 1">
+            <span class="hint">Run the Query tab first to see available IDs.</span>
+          </div>
+        </div>
+      }
+
+      <!-- ── DynamoDB mutation form ── -->
+      @if (datasource === 'dynamo' && activeTab === 'mutation') {
+        <div class="form-fields">
+          <div class="field">
+            <label for="dyn-title">Title <span class="required">*</span></label>
+            <input id="dyn-title" type="text" [(ngModel)]="dynamoTitle"
+                   placeholder="Item title" maxlength="200">
+          </div>
+          <div class="field">
+            <label for="dyn-notes">Notes <span class="optional">(optional)</span></label>
+            <textarea id="dyn-notes" [(ngModel)]="dynamoNotes"
+                      placeholder="Additional notes" rows="3" maxlength="1000"></textarea>
+          </div>
+        </div>
+      }
+
+      @if (datasource === 'dynamo' && activeTab === 'update') {
+        <div class="form-fields">
+          <div class="field">
+            <label for="dyn-update-id">Item ID <span class="required">*</span></label>
+            <input id="dyn-update-id" type="text" [(ngModel)]="dynamoUpdateId" placeholder="itemId from DynamoDB">
+            <span class="hint">Run the Query tab first to copy an itemId.</span>
+          </div>
+          <div class="field">
+            <label for="dyn-update-title">Title <span class="optional">(leave blank to keep)</span></label>
+            <input id="dyn-update-title" type="text" [(ngModel)]="dynamoUpdateTitle" placeholder="New title" maxlength="200">
+          </div>
+          <div class="field">
+            <label for="dyn-update-notes">Notes <span class="optional">(leave blank to keep)</span></label>
+            <textarea id="dyn-update-notes" [(ngModel)]="dynamoUpdateNotes" placeholder="New notes" rows="3" maxlength="1000"></textarea>
+          </div>
+        </div>
+      }
+
+      @if (datasource === 'dynamo' && activeTab === 'delete') {
+        <div class="form-fields">
+          <div class="field">
+            <label for="dyn-id">Item ID</label>
+            <input id="dyn-id" type="text" [(ngModel)]="dynamoDeleteId"
+                   placeholder="itemId from DynamoDB">
+            <span class="hint">Run the Query tab first to copy an itemId.</span>
+          </div>
+        </div>
+      }
+
+      <!-- Variables preview -->
+      @if (activeTab !== 'query') {
+        <div class="code-label">Variables</div>
+        <pre class="code-block request-block">{{ variablesPreview }}</pre>
+      }
+
+      <button class="run-btn" (click)="run()" [disabled]="activePanel.loading || !activePanel.query.trim()">
+        @if (activePanel.loading) { Running… } @else { ▶ Run }
+      </button>
+
+    </div>
+
+    <!-- ── Right: response ── -->
+    <div class="right-panel">
+      <div class="code-label">Response</div>
+
+      @if (activePanel.loading) {
+        <div class="result-loading">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Sending request…</p>
+        </div>
+      } @else if (activePanel.error) {
+        <div class="result-error" role="alert">
+          <div class="result-badge error">✗ Error</div>
+          <p>{{ activePanel.error }}</p>
+        </div>
+      } @else if (activePanel.result) {
+        <pre class="code-block result-block">{{ formatJson(activePanel.result) }}</pre>
+      } @else {
+        <div class="result-idle">
+          <p>Hit <strong>▶ Run</strong> to send the request.</p>
+        </div>
+      }
+
+      <!-- Concept explainer -->
+      <div class="concepts">
+        <h2>Key concepts</h2>
+        <div class="concept">
+          <span class="concept-badge query-badge">query</span>
+          <span>Read-only. Equivalent to GET in REST. Can fetch multiple resources in one request.</span>
+        </div>
+        <div class="concept">
+          <span class="concept-badge mutation-badge">mutation</span>
+          <span>Write operation. Equivalent to POST/PUT/DELETE. Always declared explicitly.</span>
+        </div>
+        <div class="concept">
+          <span class="concept-badge schema-badge">schema</span>
+          <span>Strongly-typed contract between client and server. Self-documenting via introspection.</span>
+        </div>
+        <div class="concept">
+          <span class="concept-badge var-badge">variables</span>
+          <span>Inputs passed separately from the query string — safe, reusable, no string interpolation.</span>
+        </div>
+        @if (datasource === 'dynamo') {
+          <div class="concept">
+            <span class="concept-badge dynamo-badge">DynamoDB</span>
+            <span>Resolver calls AWS SDK under the hood — same GraphQL query, real persistent storage.</span>
+          </div>
+        }
+      </div>
+    </div>
+
+  </div>
+</div>

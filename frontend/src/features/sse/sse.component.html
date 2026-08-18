@@ -1,0 +1,272 @@
+<div class="sse-page">
+
+  <app-page-header
+    [breadcrumbs]="['Networking', 'Server-Sent Events']"
+    title="📡 Server-Sent Events">
+    <p>One-way real-time streaming from server to browser over HTTP.
+       The browser opens a single long-lived connection; the server pushes events whenever it wants.</p>
+  </app-page-header>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Main layout                                               -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div class="layout">
+
+    <!-- Left — demos -->
+    <div class="demos-column">
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab-btn" [class.active]="activeTab() === 'stats'"     (click)="setTab('stats')">📊 Live Stats</button>
+        <button class="tab-btn" [class.active]="activeTab() === 'logs'"      (click)="setTab('logs')">📜 Log Stream</button>
+        <button class="tab-btn" [class.active]="activeTab() === 'countdown'" (click)="setTab('countdown')">⏱ Countdown</button>
+      </div>
+
+      <!-- ── Tab: Live Stats ─────────────────────────────────── -->
+      @if (activeTab() === 'stats') {
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Live Server Metrics</h2>
+            <div class="connection-status" [class.connected]="statsConnected()">
+              @if (statsConnected()) {
+                <span class="connected-dot"></span>
+                <span>Connected — EventSource open</span>
+              } @else {
+                <span class="disconnected-dot">○</span>
+                <span>Disconnected</span>
+              }
+            </div>
+          </div>
+
+          <p class="card-desc">
+            Streams <code>CPU %</code>, <code>Memory %</code>, and <code>request count</code> every second.
+            Uses a default <code>message</code> event with JSON data.
+          </p>
+
+          <div class="btn-row">
+            @if (!statsConnected()) {
+              <button class="btn btn-connect" (click)="connectStats()">▶ Connect</button>
+            } @else {
+              <button class="btn btn-disconnect" (click)="disconnectStats()">■ Disconnect</button>
+            }
+          </div>
+
+          @if (statsConnected() || latestStats()) {
+            <div class="metric-grid">
+              <!-- CPU -->
+              <div class="metric-card">
+                <div class="metric-label">CPU</div>
+                <div class="metric-value">{{ latestStats()?.cpu ?? '—' }}<span class="metric-unit">%</span></div>
+                <div class="progress-track">
+                  <div class="progress-fill cpu" [style.width.%]="latestStats()?.cpu ?? 0"></div>
+                </div>
+              </div>
+
+              <!-- Memory -->
+              <div class="metric-card">
+                <div class="metric-label">Memory</div>
+                <div class="metric-value">{{ latestStats()?.memory ?? '—' }}<span class="metric-unit">%</span></div>
+                <div class="progress-track">
+                  <div class="progress-fill memory" [style.width.%]="latestStats()?.memory ?? 0"></div>
+                </div>
+              </div>
+
+              <!-- Requests -->
+              <div class="metric-card">
+                <div class="metric-label">Total Requests</div>
+                <div class="metric-value requests-val">{{ latestStats()?.requests ?? '—' }}</div>
+                <div class="metric-ts">{{ latestStats()?.timestamp | date:'HH:mm:ss' }}</div>
+              </div>
+            </div>
+          }
+
+          <div class="info-note">
+            💡 <strong>EventSource auto-reconnects</strong> if the connection drops — the server sends
+            <code>retry: 3000</code> to tell the browser to wait 3 s before retrying.
+          </div>
+        </div>
+      }
+
+      <!-- ── Tab: Log Stream ─────────────────────────────────── -->
+      @if (activeTab() === 'logs') {
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Real-time Log Tail</h2>
+            <div class="connection-status" [class.connected]="logsConnected()">
+              @if (logsConnected()) {
+                <span class="connected-dot"></span>
+                <span>Connected</span>
+              } @else {
+                <span class="disconnected-dot">○</span>
+                <span>Disconnected</span>
+              }
+            </div>
+          </div>
+
+          <p class="card-desc">
+            Streams <strong>named events</strong> (<code>event: log</code>) every 800 ms.
+            Newest entries appear at the top. Last 50 kept in memory.
+          </p>
+
+          <div class="btn-row">
+            @if (!logsConnected()) {
+              <button class="btn btn-connect" (click)="connectLogs()">▶ Connect</button>
+            } @else {
+              <button class="btn btn-disconnect" (click)="disconnectLogs()">■ Disconnect</button>
+            }
+            <button class="btn btn-secondary" (click)="clearLogs()" [disabled]="logs().length === 0">
+              🗑 Clear
+            </button>
+            @if (logs().length > 0) {
+              <span class="badge">{{ logs().length }} entries</span>
+            }
+          </div>
+
+          <div class="log-panel">
+            @if (logs().length === 0) {
+              <span class="log-empty">Connect to start streaming logs…</span>
+            }
+            @for (entry of logs(); track entry.ts) {
+              <div class="log-line">
+                <span class="log-ts">{{ entry.ts | date:'HH:mm:ss.SSS' }}</span>
+                <span class="log-level" [class]="'log-level-' + entry.level">{{ entry.level }}</span>
+                <span class="log-msg">{{ entry.message }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ── Tab: Countdown ─────────────────────────────────── -->
+      @if (activeTab() === 'countdown') {
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">One-Shot Countdown</h2>
+          </div>
+
+          <p class="card-desc">
+            A one-time stream: server sends 10 <code>tick</code> events then a <code>done</code> event
+            and closes the connection. Demonstrates named events and stream termination.
+          </p>
+
+          <div class="btn-row">
+            <button class="btn btn-connect"
+                    (click)="startCountdown()"
+                    [disabled]="countdownRunning()">
+              ▶ Start Countdown
+            </button>
+            @if (countdownDone() || countdownValue() !== null) {
+              <button class="btn btn-secondary" (click)="resetCountdown()">↺ Reset</button>
+            }
+          </div>
+
+          <div class="countdown-area">
+            @if (countdownValue() !== null && !countdownDone()) {
+              <div class="countdown-number" [class.tick-anim]="true">
+                {{ countdownValue() }}
+              </div>
+            }
+
+            @if (countdownDone()) {
+              <div class="countdown-done">🎉 Done!</div>
+            }
+
+            @if (countdownValue() === null && !countdownRunning()) {
+              <div class="countdown-idle">Press Start to begin a 10-second countdown</div>
+            }
+
+            @if (countdownValue() !== null || countdownRunning()) {
+              <div class="progress-track countdown-track">
+                <div class="progress-fill countdown-fill" [style.width.%]="countdownProgress()"></div>
+              </div>
+              <div class="countdown-label">{{ countdownDone() ? '10 / 10' : (10 - (countdownValue() ?? 10)) + ' / 10' }} ticks received</div>
+            }
+          </div>
+        </div>
+      }
+
+    </div><!-- /demos-column -->
+
+    <!-- Right — explanation cards -->
+    <aside class="info-column">
+
+      <!-- SSE vs WebSockets -->
+      <div class="info-card">
+        <h3 class="info-title">SSE vs WebSockets</h3>
+        <table class="compare-table">
+          <thead>
+            <tr><th></th><th>SSE</th><th>WebSockets</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Protocol</td><td>Plain HTTP</td><td>ws:// upgrade</td></tr>
+            <tr><td>Direction</td><td>Server → Client</td><td>Bidirectional</td></tr>
+            <tr><td>Auto-reconnect</td><td>✅ Built-in</td><td>❌ Manual</td></tr>
+            <tr><td>Data format</td><td>Text only</td><td>Text or binary</td></tr>
+            <tr><td>HTTP/2</td><td>✅ Multiplexed</td><td>N/A</td></tr>
+            <tr><td>Custom headers</td><td>❌ No</td><td>✅ On upgrade</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- EventSource API -->
+      <div class="info-card">
+        <h3 class="info-title">EventSource API</h3>
+        <pre class="code-block">// Open a stream
+const es = new EventSource('/sse/live-stats');
+
+// Default 'message' event
+es.onmessage = (evt) =&gt; &#123;
+  console.log(JSON.parse(evt.data));
+&#125;;
+
+// Named event
+es.addEventListener('log', (evt) =&gt; &#123;
+  console.log(JSON.parse(evt.data));
+&#125;);
+
+// Close the connection
+es.close();</pre>
+        <p class="info-note">
+          ⚠️ <strong>Cannot send custom headers.</strong>
+          <code>EventSource</code> does not support an <code>Authorization</code> header —
+          that's why SSE endpoints must be public (or use cookies/query-param tokens).
+        </p>
+      </div>
+
+      <!-- Named events -->
+      <div class="info-card">
+        <h3 class="info-title">Named Events (SSE wire format)</h3>
+        <pre class="code-block">// Default event — caught by onmessage
+data: &#123;"cpu":34,"memory":62&#125;
+
+// Named event — caught by addEventListener
+event: log
+data: &#123;"level":"INFO","message":"..."&#125;
+
+// One-shot done signal
+event: done
+data: &#123;"message":"Countdown complete"&#125;
+
+// Blank line separates events</pre>
+      </div>
+
+      <!-- When to use SSE -->
+      <div class="info-card">
+        <h3 class="info-title">When to use SSE</h3>
+        <ul class="use-list">
+          <li>✅ Live dashboards &amp; metrics</li>
+          <li>✅ Log tailing</li>
+          <li>✅ Notifications &amp; alerts</li>
+          <li>✅ Progress reporting (uploads, jobs)</li>
+          <li>✅ Stock / sports tickers</li>
+          <li>❌ Chat (needs bidirectional)</li>
+          <li>❌ Binary data streaming</li>
+          <li>❌ When you need to send auth headers</li>
+        </ul>
+        <p class="info-note">Use WebSockets when the client also needs to send real-time messages to the server.</p>
+      </div>
+
+    </aside>
+
+  </div><!-- /layout -->
+</div>

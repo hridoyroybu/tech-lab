@@ -1,0 +1,562 @@
+.postgres-page {
+  display: flex;
+  flex-direction: column;
+  padding: 28px;
+  color: #172033;
+}
+
+.scenario-band {
+  display: none !important;
+}
+
+.stats-grid { order: 1; }
+.orders-section { order: 2; }
+.inventory-section { order: 3; }
+.schema-section { order: 4; }
+.sql-section { order: 5; }
+.result-grid { display: none !important; }
+
+.scenario-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+  gap: 24px;
+  align-items: start;
+  padding: 24px;
+  margin-bottom: 24px;
+  border: 1px solid #d7e2ee;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f7fbff 0%, #f4f8f6 100%);
+}
+
+.scenario-band h2,
+.section-header h2,
+.result-panel h2 {
+  margin: 4px 0 8px;
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.scenario-band p,
+.relationship-card p,
+.stat-card p,
+.empty-text {
+  color: #56647a;
+  line-height: 1.55;
+}
+
+.eyebrow {
+  color: #0f766e;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.goal-list {
+  display: grid;
+  gap: 10px;
+}
+
+.goal-item {
+  padding: 10px 12px;
+  border-left: 4px solid #0f766e;
+  background: #ffffff;
+  border-radius: 6px;
+  color: #243247;
+  font-weight: 600;
+}
+
+.loading-panel {
+  padding: 20px;
+  border: 1px dashed #91a3b8;
+  border-radius: 8px;
+  color: #475569;
+  background: #f8fafc;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stat-card,
+.relationship-card,
+.order-card,
+.result-panel,
+.sql-section,
+.inventory-section,
+.schema-section,
+.orders-section {
+  border: 1px solid #dbe5ef;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.stat-card {
+  padding: 10px 12px;
+}
+
+.stat-value {
+  display: block;
+  color: #0f766e;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.stat-label {
+  display: block;
+  color: #1f2937;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.stat-card p {
+  display: none;
+}
+
+.schema-section,
+.orders-section,
+.inventory-section,
+.sql-section {
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.schema-section {
+  opacity: 0.95;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.section-header h2 {
+  margin-bottom: 0;
+  font-size: 1.05rem;
+}
+
+.relationship-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.relationship-card {
+  padding: 10px;
+}
+
+.rel-type {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #075985;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.rel-path {
+  display: grid;
+  gap: 6px;
+  color: #64748b;
+}
+
+.relationship-card p {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(360px, 0.8fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.live-panel {
+  position: sticky;
+  top: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.live-card {
+  border: 1px solid #dbe5ef;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 12px;
+}
+
+.live-card h3 {
+  margin: 0 0 8px;
+  color: #1f2937;
+  font-size: 0.95rem;
+}
+
+.split-live {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #075985;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.count-pill.danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.mini-list,
+.compact-log {
+  display: grid;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.mini-item {
+  padding: 8px;
+  border: 1px solid #e5edf5;
+  border-radius: 6px;
+  background: #fbfdff;
+}
+
+.mini-item span {
+  display: block;
+  margin-top: 3px;
+  color: #475569;
+  font-size: 0.82rem;
+}
+
+.danger-item {
+  background: #fff7ed;
+}
+
+.done-cell {
+  color: #166534;
+  font-weight: 800;
+}
+
+code {
+  color: #0f172a;
+  font-family: "Consolas", "Menlo", monospace;
+}
+
+.orders-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  max-height: 72vh;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.order-card {
+  padding: 16px;
+}
+
+.order-top,
+.order-footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.order-top h3 {
+  margin: 0;
+}
+
+.order-top p {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.badge {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.status-pending { background: #eef2ff; color: #3730a3; }
+.status-allocated { background: #dcfce7; color: #166534; }
+.status-backordered { background: #fee2e2; color: #991b1b; }
+.status-shipped { background: #e0f2fe; color: #075985; }
+.priority-standard { background: #f1f5f9; color: #475569; }
+.priority-expedite { background: #fef3c7; color: #92400e; }
+.priority-vip { background: #fae8ff; color: #86198f; }
+
+.line-table {
+  margin: 14px 0;
+  border: 1px solid #e5edf5;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.line-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 48px 72px;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 10px;
+  border-top: 1px solid #edf2f7;
+  font-size: 0.9rem;
+}
+
+.line-row:first-child {
+  border-top: 0;
+}
+
+.line-head {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 800;
+}
+
+.line-row small,
+.inventory-row small {
+  display: block;
+  margin-top: 2px;
+  color: #64748b;
+}
+
+.primary-btn,
+.secondary-btn,
+.sql-tabs button {
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.primary-btn {
+  background: #0f766e;
+  color: #ffffff;
+}
+
+.primary-btn:disabled,
+.secondary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.secondary-btn {
+  border-color: #cbd5e1;
+  background: #ffffff;
+  color: #243247;
+}
+
+.inventory-table {
+  border: 1px solid #e5edf5;
+  border-radius: 6px;
+  max-height: calc(42vh - 54px);
+  overflow: auto;
+}
+
+.inventory-section {
+  max-height: 42vh;
+  overflow: hidden;
+}
+
+.sql-section {
+  display: none;
+}
+
+.inventory-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.1fr) minmax(170px, 1.2fr) 80px 80px 86px 80px;
+  gap: 10px;
+  align-items: center;
+  min-width: 760px;
+  padding: 10px 12px;
+  border-top: 1px solid #edf2f7;
+}
+
+.inventory-row:first-child {
+  border-top: 0;
+}
+
+.inventory-head {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 800;
+}
+
+.low-stock {
+  background: #fff7ed;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.result-panel {
+  padding: 18px;
+}
+
+.result-status {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-weight: 800;
+}
+
+.result-status.success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.log-list,
+.backorder-list,
+.reservation-list {
+  display: grid;
+  gap: 10px;
+}
+
+.log-item,
+.backorder-item,
+.reservation-item {
+  padding: 10px;
+  border: 1px solid #e5edf5;
+  border-radius: 6px;
+  background: #fbfdff;
+}
+
+.log-item span {
+  display: inline-block;
+  min-width: 92px;
+  color: #0f766e;
+  font-weight: 800;
+}
+
+.log-item p,
+.backorder-item span,
+.reservation-item span {
+  margin: 4px 0;
+  color: #475569;
+}
+
+.log-item code {
+  display: block;
+  margin-top: 6px;
+  color: #334155;
+}
+
+.reservation-item {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 150px;
+  gap: 10px;
+}
+
+.subhead {
+  margin-top: 22px !important;
+}
+
+.sql-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sql-tabs button {
+  border-color: #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+}
+
+.sql-tabs button.active {
+  border-color: #0f766e;
+  background: #ccfbf1;
+  color: #115e59;
+}
+
+.code-block {
+  max-height: 300px;
+  margin: 0;
+  overflow: auto;
+  padding: 16px;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #dbeafe;
+}
+
+.code-block code {
+  color: inherit;
+}
+
+@media (max-width: 900px) {
+  .postgres-page {
+    padding: 18px;
+  }
+
+  .scenario-band,
+  .result-grid,
+  .workbench,
+  .split-live {
+    grid-template-columns: 1fr;
+  }
+
+  .orders-grid,
+  .inventory-section,
+  .inventory-table {
+    max-height: none;
+  }
+
+  .live-panel {
+    position: static;
+  }
+
+  .section-header,
+  .order-top,
+  .order-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .badges {
+    justify-content: flex-start;
+  }
+
+  .reservation-item {
+    grid-template-columns: 1fr;
+  }
+}

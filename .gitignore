@@ -1,0 +1,67 @@
+# ============================================
+# Directories that should NOT be committed
+# ============================================
+
+Documentations/
+.agents/
+tools/
+
+
+# ============================================
+# Frontend environment files
+# ============================================
+
+frontend/src/environment/environment.ts
+frontend/src/environment/environment.prod.ts
+
+
+# ============================================
+# Backend environment/config files
+# ============================================
+
+backend/.env.ts
+
+
+# ============================================
+# Dependencies
+# ============================================
+
+frontend/node_modules/
+backend/node_modules/
+node_modules/
+
+
+# ============================================
+# Build / generated files
+# ============================================
+
+frontend/dist/
+backend/dist/
+frontend/build/
+backend/build/
+
+
+# ============================================
+# Environment / secrets
+# ============================================
+
+.env
+.env.*
+!.env.example
+
+
+# ============================================
+# Logs
+# ============================================
+
+*.log
+
+
+# ============================================
+# IDE / OS files
+# ============================================
+
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

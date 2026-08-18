@@ -1,0 +1,294 @@
+<div class="postgres-page">
+  <app-page-header
+    [breadcrumbs]="['Database', 'PostgreSQL']"
+    title="PostgreSQL Fulfillment Lab">
+    <p>
+      A real database scenario for learning PostgreSQL beyond CRUD: orders, products,
+      warehouses, inventory, composite keys, foreign keys, row locks, transactions,
+      reservations, and backorder analysis. Data is stored in the Docker PostgreSQL
+      container through the persistent <code>postgres_data</code> volume.
+    </p>
+  </app-page-header>
+
+  <section class="scenario-band">
+    <div>
+      <span class="eyebrow">Scenario</span>
+      <h2>Can we promise these customer orders without overselling inventory?</h2>
+      <p>
+        The system receives multi-line customer orders. Stock is split across warehouses.
+        Allocation must reserve inventory from one or more warehouses, create shipment
+        records, and keep all tables consistent. If there is not enough network-wide stock,
+        the order becomes backordered.
+      </p>
+    </div>
+    <div class="goal-list">
+      @for (goal of learningGoals; track goal) {
+        <div class="goal-item">{{ goal }}</div>
+      }
+    </div>
+  </section>
+
+  @if (loading && !summary) {
+    <div class="loading-panel">Preparing PostgreSQL lab schema...</div>
+  }
+
+  @if (summary) {
+    <section class="stats-grid">
+      @for (c of summary.counts; track c.table) {
+        <div class="stat-card">
+          <span class="stat-value">{{ c.rows }}</span>
+          <span class="stat-label">{{ c.table }}</span>
+          <p>{{ tableNotes[c.table] }}</p>
+        </div>
+      }
+    </section>
+
+    <section class="schema-section">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">Schema</span>
+          <h2>Relations that matter</h2>
+        </div>
+        <button class="secondary-btn" (click)="reset()" [disabled]="loading">
+          Reset seed data
+        </button>
+      </div>
+
+      <div class="relationship-grid">
+        @for (rel of summary.relationships; track rel.from) {
+          <div class="relationship-card">
+            <span class="rel-type">{{ rel.type }}</span>
+            <div class="rel-path">
+              <code>{{ rel.from }}</code>
+              <span>-></span>
+              <code>{{ rel.to }}</code>
+            </div>
+            <p>{{ rel.note }}</p>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="orders-section">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">Live workflow</span>
+          <h2>Orders and live transaction result</h2>
+        </div>
+        <button class="secondary-btn" (click)="reset()" [disabled]="loading">
+          Reset data
+        </button>
+      </div>
+
+      <div class="workbench">
+      <div class="orders-grid">
+        @for (order of summary.orders; track order.orderId) {
+          <article class="order-card">
+            <div class="order-top">
+              <div>
+                <h3>{{ order.orderId }}</h3>
+                <p>{{ order.customer }} · {{ order.segment }} · {{ order.orderDate }}</p>
+              </div>
+              <div class="badges">
+                <span class="badge" [class]="statusClass(order.status)">{{ order.status }}</span>
+                <span class="badge" [class]="priorityClass(order.priority)">{{ order.priority }}</span>
+              </div>
+            </div>
+
+            <div class="line-table">
+              <div class="line-row line-head">
+                <span>Line</span>
+                <span>SKU</span>
+                <span>Qty</span>
+                <span>Reserved</span>
+              </div>
+              @for (line of order.lines; track line.lineNo) {
+                <div class="line-row">
+                  <span>#{{ line.lineNo }}</span>
+                  <span>
+                    <strong>{{ line.sku }}</strong>
+                    <small>{{ line.productName }}</small>
+                  </span>
+                  <span>{{ line.quantity }}</span>
+                  <span [class.done-cell]="line.reserved >= line.quantity">{{ line.reserved }}</span>
+                </div>
+              }
+            </div>
+
+            <div class="order-footer">
+              <strong>{{ money(order.totalAmount) }}</strong>
+              <button
+                class="primary-btn"
+                (click)="allocate(order.orderId)"
+                [disabled]="actionOrderId === order.orderId || order.status === 'allocated'">
+                {{ actionOrderId === order.orderId ? 'Allocating...' : 'Allocate' }}
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+
+      <aside class="live-panel">
+        <div class="live-card">
+          <h3>Last transaction</h3>
+          @if (allocation) {
+            <div class="result-status" [class.success]="allocation.success">
+              {{ allocation.orderId }} -> {{ allocation.status }}
+            </div>
+            <div class="log-list compact-log">
+              @for (log of allocation.logs; track $index) {
+                <div class="log-item">
+                  <span>{{ log.step }}</span>
+                  <p>{{ log.detail }}</p>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="empty-text">Allocate an order to see locks, reservations, shipment creation, and commit/backorder result.</p>
+          }
+        </div>
+
+        <div class="live-card split-live">
+          <div>
+            <h3>Reservations <span class="count-pill">{{ summary.reservations.length }}</span></h3>
+            @if (summary.reservations.length) {
+              <div class="mini-list">
+                @for (r of summary.reservations; track r.order_id + r.line_no + r.warehouse_id) {
+                  <div class="mini-item">
+                    <code>{{ r.order_id }} #{{ r.line_no }}</code>
+                    <span>{{ r.quantity }} x {{ r.sku }} · {{ r.warehouse_id }}</span>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="empty-text">None yet.</p>
+            }
+          </div>
+
+          <div>
+            <h3>Backorders <span class="count-pill danger">{{ summary.backorders.length }}</span></h3>
+            @if (summary.backorders.length) {
+              <div class="mini-list">
+                @for (row of summary.backorders; track row.order_id + row.line_no) {
+                  <div class="mini-item danger-item">
+                    <code>{{ row.order_id }} #{{ row.line_no }}</code>
+                    <span>{{ row.sku }} needs {{ row.requested }}, has {{ row.available_network_wide }}</span>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="empty-text">No shortage.</p>
+            }
+          </div>
+        </div>
+      </aside>
+      </div>
+    </section>
+
+    <section class="inventory-section">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">Inventory</span>
+          <h2>Warehouse stock after reservations</h2>
+        </div>
+      </div>
+
+      <div class="inventory-table">
+        <div class="inventory-row inventory-head">
+          <span>Warehouse</span>
+          <span>SKU</span>
+          <span>On hand</span>
+          <span>Reserved</span>
+          <span>Available</span>
+          <span>Reorder</span>
+        </div>
+        @for (item of summary.inventory; track item.warehouseId + item.sku) {
+          <div class="inventory-row" [class.low-stock]="item.available <= item.reorderPoint">
+            <span>
+              <strong>{{ item.warehouseId }}</strong>
+              <small>{{ item.warehouseName }}</small>
+            </span>
+            <span>
+              <strong>{{ item.sku }}</strong>
+              <small>{{ item.productName }}</small>
+            </span>
+            <span>{{ item.onHand }}</span>
+            <span>{{ item.reserved }}</span>
+            <span>{{ item.available }}</span>
+            <span>{{ item.reorderPoint }}</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="result-grid">
+      <div class="result-panel">
+        <h2>Last transaction</h2>
+        @if (allocation) {
+          <div class="result-status" [class.success]="allocation.success">
+            {{ allocation.orderId }} -> {{ allocation.status }}
+          </div>
+          <div class="log-list">
+            @for (log of allocation.logs; track $index) {
+              <div class="log-item">
+                <span>{{ log.step }}</span>
+                <p>{{ log.detail }}</p>
+                @if (log.sql) {
+                  <code>{{ log.sql }}</code>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="empty-text">Allocate an order to see BEGIN, row locks, reservations, shipments, COMMIT, or backorder handling.</p>
+        }
+      </div>
+
+      <div class="result-panel">
+        <h2>Backorder risk query</h2>
+        @if (summary.backorders.length) {
+          <div class="backorder-list">
+            @for (row of summary.backorders; track row.order_id + row.line_no) {
+              <div class="backorder-item">
+                <strong>{{ row.order_id }} line {{ row.line_no }}</strong>
+                <span>{{ row.sku }} needs {{ row.requested }}, available {{ row.available_network_wide }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="empty-text">No pending order line is currently short network-wide.</p>
+        }
+
+        <h2 class="subhead">Reservations</h2>
+        @if (summary.reservations.length) {
+          <div class="reservation-list">
+            @for (r of summary.reservations; track r.order_id + r.line_no + r.warehouse_id) {
+              <div class="reservation-item">
+                <code>{{ r.order_id }} #{{ r.line_no }}</code>
+                <span>{{ r.quantity }} x {{ r.sku }} from {{ r.warehouse_id }}</span>
+                <small>{{ r.shipment_id || 'shipment pending' }}</small>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="empty-text">No reservations yet. Try allocating ORD-9001 or ORD-9002.</p>
+        }
+      </div>
+    </section>
+
+    <section class="sql-section">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">SQL</span>
+          <h2>The important pieces</h2>
+        </div>
+        <div class="sql-tabs">
+          <button [class.active]="activeSql === 'schema'" (click)="activeSql = 'schema'">Schema</button>
+          <button [class.active]="activeSql === 'allocation'" (click)="activeSql = 'allocation'">Transaction</button>
+          <button [class.active]="activeSql === 'analytics'" (click)="activeSql = 'analytics'">Analytics</button>
+        </div>
+      </div>
+      <pre class="code-block"><code [textContent]="sqlText()"></code></pre>
+    </section>
+  }
+</div>

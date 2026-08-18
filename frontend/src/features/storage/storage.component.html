@@ -1,0 +1,159 @@
+<div class="storage-page">
+  <!-- ── Header ─────────────────────────────────────────── -->
+  <app-page-header [breadcrumbs]="['Frontend', 'Browser Storage']" title="💾 Browser Storage">
+    <p>
+      Compare localStorage, sessionStorage, and cookies side by side.
+      Add and delete entries in real time and observe the key differences.
+    </p>
+  </app-page-header>
+
+  <!-- ── Comparison table ───────────────────────────────── -->
+  <div class="compare-table-wrap">
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th class="col-local">localStorage</th>
+          <th class="col-session">sessionStorage</th>
+          <th class="col-cookie">Cookie</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="row-label">Persists after tab close</td>
+          <td class="yes">✓ Yes</td>
+          <td class="no">✗ No</td>
+          <td class="yes">✓ Yes (if max-age/expires set)</td>
+        </tr>
+        <tr>
+          <td class="row-label">Shared across tabs</td>
+          <td class="yes">✓ Same origin</td>
+          <td class="no">✗ Tab only</td>
+          <td class="yes">✓ Same origin</td>
+        </tr>
+        <tr>
+          <td class="row-label">Sent with HTTP requests</td>
+          <td class="no">✗ Never</td>
+          <td class="no">✗ Never</td>
+          <td class="yes">✓ Automatically</td>
+        </tr>
+        <tr>
+          <td class="row-label">Expiry control</td>
+          <td class="no">✗ Manual only</td>
+          <td class="auto">⬤ Auto (tab close)</td>
+          <td class="yes">✓ max-age / expires</td>
+        </tr>
+        <tr>
+          <td class="row-label">Typical capacity</td>
+          <td>~5 MB</td>
+          <td>~5 MB</td>
+          <td>~4 KB</td>
+        </tr>
+        <tr>
+          <td class="row-label">HttpOnly option</td>
+          <td class="no">✗ No</td>
+          <td class="no">✗ No</td>
+          <td class="yes">✓ Server-set only</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Live demo ──────────────────────────────────────── -->
+  <div class="demo-card">
+    <div class="demo-tabs">
+      <button class="demo-tab tab-local"   [class.active]="activeTab() === 'local'"   (click)="activeTab.set('local')">
+        📦 localStorage
+        <span class="count-badge">{{ localEntries().length }}</span>
+      </button>
+      <button class="demo-tab tab-session" [class.active]="activeTab() === 'session'" (click)="activeTab.set('session')">
+        🪟 sessionStorage
+        <span class="count-badge">{{ sessionEntries().length }}</span>
+      </button>
+      <button class="demo-tab tab-cookie"  [class.active]="activeTab() === 'cookie'"  (click)="activeTab.set('cookie')">
+        🍪 Cookies
+        <span class="count-badge">{{ cookieEntries().length }}</span>
+      </button>
+    </div>
+
+    <!-- Add form -->
+    <div class="add-form">
+      <input class="form-input" [(ngModel)]="newKey"   placeholder="key"   (keydown.enter)="set()" />
+      <input class="form-input" [(ngModel)]="newValue" placeholder="value" (keydown.enter)="set()" />
+      @if (activeTab() === 'cookie') {
+        <div class="cookie-ttl">
+          <label>max-age</label>
+          <input class="form-input ttl-input" type="number" [(ngModel)]="cookieMaxAge" min="1" />
+          <span class="ttl-unit">s</span>
+        </div>
+      }
+      <button class="btn btn-primary" (click)="set()" [disabled]="!newKey.trim() || !newValue.trim()">Set</button>
+    </div>
+
+    <!-- Entries list -->
+    <div class="entries-wrap">
+      @if (entries.length === 0) {
+        <div class="empty-state">No entries yet — add one above.</div>
+      } @else {
+        <div class="entries-header">
+          <span>{{ entries.length }} {{ entries.length === 1 ? 'entry' : 'entries' }}</span>
+          <span class="byte-count">{{ totalBytes }} bytes</span>
+          <button class="btn-link-danger" (click)="clearAll()">Clear all</button>
+        </div>
+        <div class="entries-list">
+          @for (entry of entries; track entry.key) {
+            <div class="entry-row">
+              <span class="entry-key">{{ entry.key }}</span>
+              <span class="entry-val">{{ entry.value }}</span>
+              <span class="entry-size">{{ entry.size }}B</span>
+              <button class="delete-btn" (click)="delete(entry.key)" title="Delete">✕</button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- ── Info cards ────────────────────────────────────────── -->
+  <div class="info-grid">
+    <div class="info-card">
+      <h3>📦 localStorage</h3>
+      <p>
+        Persists until explicitly cleared. Shared across all tabs with the same origin.
+        Good for user preferences, cached data, and non-sensitive app state.
+        <strong>Never store tokens here</strong> — XSS attacks can read it.
+      </p>
+    </div>
+    <div class="info-card">
+      <h3>🪟 sessionStorage</h3>
+      <p>
+        Lives for the lifetime of the tab (including page refreshes, but not across tabs).
+        Each tab gets its own isolated store. Good for transient form state
+        and wizard flows that should reset on close.
+      </p>
+    </div>
+    <div class="info-card">
+      <h3>🍪 Cookies</h3>
+      <p>
+        Automatically sent with every matching HTTP request — no JS needed.
+        Server-set <code>HttpOnly</code> cookies are invisible to JavaScript,
+        making them much safer for auth tokens. <code>SameSite=Strict/Lax</code>
+        mitigates CSRF.
+      </p>
+    </div>
+    <div class="info-card">
+      <h3>🛡 Auth token guidance</h3>
+      <ul>
+        <li>HttpOnly cookie → safest (no XSS access)</li>
+        <li>Memory (JS variable) → safe, lost on page refresh</li>
+        <li>sessionStorage → moderate risk</li>
+        <li>localStorage → avoid for tokens entirely</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  @if (toast()) {
+    <div class="toast">{{ toast() }}</div>
+  }
+</div>

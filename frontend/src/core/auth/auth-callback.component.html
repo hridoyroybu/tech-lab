@@ -1,0 +1,14 @@
+<div class="callback-container">
+  @if (error) {
+    <div class="error-box" role="alert">
+      <h2>Authentication failed</h2>
+      <p>{{ error }}</p>
+      <button (click)="retry()">Try again</button>
+    </div>
+  } @else {
+    <div class="loading-box" aria-live="polite" aria-label="Signing you in, please wait">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Signing you in…</p>
+    </div>
+  }
+</div>

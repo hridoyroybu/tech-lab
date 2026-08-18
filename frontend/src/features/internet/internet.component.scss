@@ -1,0 +1,231 @@
+$accent: #0ea5e9;
+$accent-light: #e0f2fe;
+$accent-dark: #0369a1;
+
+.internet-page {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+// ── Page header ────────────────────────────────────────────────
+.page-header {
+  .breadcrumbs {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    margin-bottom: 0.4rem;
+  }
+  h1 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    margin: 0 0 0.5rem;
+  }
+  p {
+    color: #475569;
+    margin: 0;
+    line-height: 1.6;
+  }
+}
+
+// ── Network diagram ────────────────────────────────────────────
+.network-diagram {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1.5rem 2rem;
+  flex-wrap: wrap;
+}
+
+.net-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 12px;
+  border: 2px solid #e2e8f0;
+  background: #f8fafc;
+  transition: all 0.25s ease;
+  min-width: 90px;
+
+  .node-icon { font-size: 1.75rem; line-height: 1; }
+  .node-label { font-size: 0.75rem; font-weight: 600; color: #64748b; text-align: center; }
+
+  &.active {
+    border-color: $accent;
+    background: $accent-light;
+    box-shadow: 0 0 0 3px rgba($accent, 0.2);
+
+    .node-label { color: $accent-dark; }
+  }
+}
+
+.net-arrow {
+  font-size: 1.5rem;
+  color: #cbd5e1;
+  padding: 0 0.5rem;
+  transition: color 0.25s;
+
+  &.active { color: $accent; }
+}
+
+// ── Facts strip ────────────────────────────────────────────────
+.facts-strip {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid $accent;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+}
+
+.fact-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+
+  .fact-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #94a3b8;
+  }
+  .fact-value {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: $accent-dark;
+  }
+  .fact-code {
+    font-family: 'Fira Code', monospace;
+    font-size: 0.8rem;
+    color: #1e293b;
+    white-space: pre-wrap;
+    background: #f1f5f9;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+  }
+}
+
+// ── Step dots ──────────────────────────────────────────────────
+.step-dots {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid #e2e8f0;
+  background: #fff;
+  color: #64748b;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &:hover { border-color: $accent; color: $accent; }
+
+  &.active {
+    background: $accent;
+    border-color: $accent;
+    color: #fff;
+  }
+}
+
+// ── Step panel ─────────────────────────────────────────────────
+.step-panel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-top: 4px solid $accent;
+  border-radius: 14px;
+  padding: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.step-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+
+  .step-emoji {
+    font-size: 2.5rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .step-num {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: $accent;
+  }
+
+  .step-title {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 800;
+  }
+}
+
+.step-what {
+  font-size: 1rem;
+  font-weight: 500;
+  color: #1e293b;
+  line-height: 1.65;
+  margin: 0;
+}
+
+.step-detail {
+  font-size: 0.9rem;
+  color: #475569;
+  line-height: 1.7;
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid #f1f5f9;
+}
+
+// ── Nav buttons ────────────────────────────────────────────────
+.nav-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.nav-btn {
+  padding: 0.6rem 1.4rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  border: 2px solid $accent;
+  background: $accent;
+  color: #fff;
+  transition: all 0.15s;
+
+  &:hover:not(:disabled) { background: $accent-dark; border-color: $accent-dark; }
+  &:disabled { opacity: 0.35; cursor: not-allowed; }
+}
+
+.nav-counter {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #64748b;
+  min-width: 50px;
+  text-align: center;
+}

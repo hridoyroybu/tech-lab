@@ -1,0 +1,82 @@
+﻿<div class="orm-page">
+  <app-page-header
+    [breadcrumbs]="['Database', 'ORM']"
+    title="ORM With Prisma Concepts">
+    <p>
+      A simple side-by-side explanation of the same database problem solved with raw SQL
+      and with an ORM-style Prisma query.
+    </p>
+  </app-page-header>
+
+  <section class="orm-layout">
+    <article class="problem-card">
+      <span class="eyebrow">Problems</span>
+      <h2>Common database tasks developers solve every day</h2>
+
+      <p>
+        Imagine the app has one table named <code>users</code>. Pick a small problem
+        and compare how it looks in direct SQL versus Prisma ORM.
+      </p>
+
+      <div class="problem-list">
+        @for (problem of problems; track problem.title) {
+          <button
+            type="button"
+            class="problem-item"
+            [class.active]="selected.title === problem.title"
+            (click)="selectProblem(problem)">
+            <strong>{{ problem.title }}</strong>
+            <span>{{ problem.description }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="takeaway-box">
+        <strong>The core idea:</strong>
+        <span>
+          SQL talks directly to the database. An ORM lets application code describe the
+          same query using objects and methods. The ORM still becomes SQL under the hood.
+        </span>
+      </div>
+    </article>
+
+    <article class="compare-card">
+      <div class="compare-head">
+        <div>
+          <span class="eyebrow">Same problem</span>
+          <h2>{{ selected.title }}</h2>
+          <p>{{ selected.description }}</p>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="SQL and ORM code">
+          <button
+            type="button"
+            role="tab"
+            [class.active]="activeTab === 'sql'"
+            (click)="setTab('sql')">
+            SQL
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [class.active]="activeTab === 'orm'"
+            (click)="setTab('orm')">
+            ORM
+          </button>
+        </div>
+      </div>
+
+      @if (activeTab === 'sql') {
+        <div class="code-intro">
+          Raw SQL is explicit. You control exactly what the database receives.
+        </div>
+        <pre><code [textContent]="selected.sql"></code></pre>
+      } @else {
+        <div class="code-intro">
+          ORM code is application-friendly. Prisma converts this shape into SQL.
+        </div>
+        <pre><code [textContent]="selected.orm"></code></pre>
+      }
+    </article>
+  </section>
+</div>

@@ -1,0 +1,173 @@
+# ── Production compose ────────────────────────────────────────
+# Builds and runs all three services: frontend (nginx) + backend + redis.
+# Only port 80 is public; backend and redis communicate over the internal network.
+#
+# Usage:
+#   docker compose -f docker-compose.prod.yml up --build -d
+#   docker compose -f docker-compose.prod.yml ps       # verify all healthy
+#   docker compose -f docker-compose.prod.yml logs -f
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      target: production
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 128M
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      target: production
+    expose:
+      - "3000"   # internal only — nginx proxies to it
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      REDIS_URL: redis://redis:6379
+      DATAFLOW_HUB_URL: http://dataflow-hub:3100
+      POSTGRES_LAB_DATABASE_URL: postgresql://dataflow:dataflow_secret@postgres:5432/dataflow_hub
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          cpus: '1.00'
+          memory: 512M
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    expose:
+      - "6379"   # internal only
+    volumes:
+      - redis_data:/data
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 256M
+  postgres:
+    image: postgres:15-alpine
+    expose:
+      - "5432"
+    environment:
+      POSTGRES_USER: dataflow
+      POSTGRES_PASSWORD: dataflow_secret
+      POSTGRES_DB: dataflow_hub
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dataflow -d dataflow_hub"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 512M
+    restart: unless-stopped
+
+  dataflow-hub:
+    build:
+      context: ./dataflow-hub
+      target: production
+    expose:
+      - "3100"
+    env_file: ./dataflow-hub/.env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://dataflow:dataflow_secret@postgres:5432/dataflow_hub
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - dataflow_uploads:/app/uploads
+      - dataflow_processed:/app/processed
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3100/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          cpus: '1.00'
+          memory: 512M
+    restart: unless-stopped
+
+  dataflow-hub-worker:
+    build:
+      context: ./dataflow-hub
+      target: production
+    command: ["npm", "run", "start:worker"]
+    env_file: ./dataflow-hub/.env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://dataflow:dataflow_secret@postgres:5432/dataflow_hub
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - dataflow_uploads:/app/uploads
+      - dataflow_processed:/app/processed
+    depends_on:
+      dataflow-hub:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          cpus: '1.00'
+          memory: 1G
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+  postgres_data:
+  dataflow_uploads:
+  dataflow_processed:
+
+networks:
+  techlab:
+    driver: bridge

@@ -1,0 +1,300 @@
+<div class="sqli-page">
+
+  <app-page-header
+    [breadcrumbs]="['Web Security', 'SQL Injection']"
+    title="💉 SQL Injection">
+    <p>
+      Type a real SQL payload into the search box and fire it at a
+      <strong>vulnerable endpoint</strong> (string concatenation) vs a
+      <strong>safe endpoint</strong> (parameterized query). Watch the injected
+      query dump every row or bypass auth — then see the same input rendered
+      harmless by a prepared statement.
+    </p>
+  </app-page-header>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- Two-column layout: demo (left) + explanation (right)       -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="main-grid">
+
+    <!-- ── LEFT: Interactive demo ─────────────────────────────── -->
+    <section class="demo-col">
+
+      <!-- Payload pills -->
+      <div class="card">
+        <h2 class="card-title">Try a payload</h2>
+        <p class="card-desc">Click a preset to load it, or type your own below.</p>
+
+        <div class="pill-row">
+          @for (p of payloads; track p.label) {
+            <button
+              class="pill"
+              [class.pill-active]="searchTerm() === p.value"
+              (click)="usePayload(p.value)">
+              {{ p.label }}
+            </button>
+          }
+        </div>
+
+        <!-- Input -->
+        <div class="input-row">
+          <label class="input-label" for="searchInput">Search term</label>
+          <input
+            id="searchInput"
+            class="search-input"
+            type="text"
+            placeholder="e.g. alice"
+            [value]="searchTerm()"
+            (input)="onSearchInput($event)" />
+        </div>
+
+        <!-- Action buttons -->
+        <div class="action-row">
+          <button
+            class="action-btn btn-vuln"
+            [disabled]="loading() === 'vulnerable'"
+            (click)="runVulnerable()">
+            @if (loading() === 'vulnerable') {
+              <span class="spinner"></span> Running…
+            } @else {
+              &#9654; Run Vulnerable Query
+            }
+          </button>
+
+          <button
+            class="action-btn btn-safe"
+            [disabled]="loading() === 'safe'"
+            (click)="runSafe()">
+            @if (loading() === 'safe') {
+              <span class="spinner"></span> Running…
+            } @else {
+              &#9654; Run Safe Query
+            }
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Result panels ───────────────────────────────────── -->
+      <div class="results-grid">
+
+        <!-- Vulnerable result -->
+        <div class="result-panel panel-vuln">
+          <div class="panel-header">
+            <span class="panel-title">Vulnerable (string concat)</span>
+            @if (vulnerableResult()) {
+              @if (vulnerableResult()!.error && !vulnerableResult()!.injected) {
+                <span class="badge badge-error">Error</span>
+              } @else if (vulnerableResult()!.injected) {
+                <span class="badge badge-injected">INJECTED 💉</span>
+              } @else if (vulnerableResult()!.rowCount === 0) {
+                <span class="badge badge-empty">No results</span>
+              } @else {
+                <span class="badge badge-safe-result">SAFE ✅</span>
+              }
+            }
+          </div>
+
+          @if (vulnerableResult()) {
+            <!-- SQL query -->
+            <div class="query-block">
+              <div class="query-label">Executed SQL</div>
+              <pre class="query-pre"><code>{{ vulnerableResult()!.sql }}</code></pre>
+            </div>
+
+            <!-- Error message -->
+            @if (vulnerableResult()!.error) {
+              <div class="error-msg">{{ vulnerableResult()!.error }}</div>
+            }
+
+            <!-- Results table -->
+            @if (vulnerableResult()!.results.length > 0) {
+              <div class="table-wrap">
+                <table class="results-table">
+                  <thead>
+                    <tr>
+                      <th>id</th>
+                      <th>username</th>
+                      <th>email</th>
+                      <th>role</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of vulnerableResult()!.results; track row.id) {
+                      <tr>
+                        <td>{{ row.id }}</td>
+                        <td>{{ row.username }}</td>
+                        <td>{{ row.email }}</td>
+                        <td>
+                          <span class="role-badge" [class.role-admin]="row.role === 'admin'">
+                            {{ row.role }}
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <div class="row-count">{{ vulnerableResult()!.rowCount }} row(s) returned</div>
+            } @else if (!vulnerableResult()!.error) {
+              <div class="no-rows">No rows returned</div>
+            }
+          } @else {
+            <div class="panel-empty">Run the vulnerable query to see results here.</div>
+          }
+        </div>
+
+        <!-- Safe result -->
+        <div class="result-panel panel-safe">
+          <div class="panel-header">
+            <span class="panel-title">Safe (parameterized)</span>
+            @if (safeResult()) {
+              @if (safeResult()!.rowCount === 0) {
+                <span class="badge badge-empty">No results</span>
+              } @else {
+                <span class="badge badge-safe-result">SAFE ✅</span>
+              }
+            }
+          </div>
+
+          @if (safeResult()) {
+            <!-- SQL query -->
+            <div class="query-block">
+              <div class="query-label">Executed SQL</div>
+              <pre class="query-pre"><code>{{ safeResult()!.sql }}</code></pre>
+            </div>
+
+            <!-- Error message -->
+            @if (safeResult()!.error) {
+              <div class="error-msg">{{ safeResult()!.error }}</div>
+            }
+
+            <!-- Results table -->
+            @if (safeResult()!.results.length > 0) {
+              <div class="table-wrap">
+                <table class="results-table">
+                  <thead>
+                    <tr>
+                      <th>id</th>
+                      <th>username</th>
+                      <th>email</th>
+                      <th>role</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of safeResult()!.results; track row.id) {
+                      <tr>
+                        <td>{{ row.id }}</td>
+                        <td>{{ row.username }}</td>
+                        <td>{{ row.email }}</td>
+                        <td>
+                          <span class="role-badge" [class.role-admin]="row.role === 'admin'">
+                            {{ row.role }}
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <div class="row-count">{{ safeResult()!.rowCount }} row(s) returned</div>
+            } @else if (!safeResult()!.error) {
+              <div class="no-rows">No rows returned — input treated as a literal string, not SQL</div>
+            }
+          } @else {
+            <div class="panel-empty">Run the safe query to see results here.</div>
+          }
+        </div>
+
+      </div><!-- /results-grid -->
+
+    </section><!-- /demo-col -->
+
+    <!-- ── RIGHT: Concept explanation cards ───────────────────── -->
+    <aside class="explain-col">
+
+      <div class="concept-card">
+        <div class="concept-icon">🔍</div>
+        <h3 class="concept-title">What is SQL Injection?</h3>
+        <p class="concept-body">
+          SQL Injection happens when user-supplied data is embedded directly into a
+          SQL query via string concatenation. The database cannot distinguish between
+          the developer's intended SQL structure and the attacker's injected commands
+          — because they arrive as one combined string.
+        </p>
+        <pre class="concept-pre"><code>-- Vulnerable: user controls what goes here ↓
+SELECT * FROM users WHERE username = '<span class="highlight">' OR '1'='1</span>'
+
+-- Result: entire table dumped</code></pre>
+      </div>
+
+      <div class="concept-card">
+        <div class="concept-icon">⚠️</div>
+        <h3 class="concept-title">Why it's dangerous</h3>
+        <ul class="concept-list">
+          <li>
+            <strong>Auth bypass</strong> — <code>admin'--</code> comments out the
+            password check, granting access without credentials.
+          </li>
+          <li>
+            <strong>Data dump</strong> — <code>' OR '1'='1</code> evaluates to TRUE
+            for every row, returning the entire table.
+          </li>
+          <li>
+            <strong>Data destruction</strong> — <code>'; DROP TABLE users; --</code>
+            can delete entire tables in a single request.
+          </li>
+          <li>
+            <strong>Privilege escalation</strong> — attackers may chain
+            <code>UNION SELECT</code> to read from other tables in the same database.
+          </li>
+        </ul>
+      </div>
+
+      <div class="concept-card">
+        <div class="concept-icon">🛡️</div>
+        <h3 class="concept-title">Parameterized Queries</h3>
+        <p class="concept-body">
+          A parameterized (prepared) statement sends the SQL structure and the data
+          separately. The <code>?</code> placeholder is never interpreted as SQL — the
+          database driver escapes it and treats it as a plain string value.
+        </p>
+        <pre class="concept-pre"><code>-- Safe: structure fixed, data sent separately
+const stmt = db.prepare(
+  "SELECT * FROM users WHERE username = ?"
+);
+stmt.all(searchTerm);  // searchTerm is data, not SQL
+
+-- ' OR '1'='1  →  treated as a literal username string
+--                  matches zero rows, no injection</code></pre>
+      </div>
+
+      <div class="concept-card">
+        <div class="concept-icon">🌍</div>
+        <h3 class="concept-title">Real-world impact</h3>
+        <p class="concept-body">
+          SQL Injection consistently ranks <strong>#3 in the OWASP Top 10</strong>
+          (Injection category) and has been behind some of the most damaging breaches
+          in history:
+        </p>
+        <ul class="concept-list">
+          <li>
+            <strong>Heartland Payment Systems (2008)</strong> — 130 million card
+            numbers stolen via SQL injection into a payment processor.
+          </li>
+          <li>
+            <strong>Sony Pictures (2011)</strong> — 1 million accounts exposed;
+            described by attackers as requiring "the most basic hack".
+          </li>
+          <li>
+            <strong>Yahoo (2012)</strong> — 450,000 plaintext credentials published
+            from a single injectable endpoint.
+          </li>
+        </ul>
+        <div class="owasp-badge">OWASP Top 10 — A03:2021 Injection</div>
+      </div>
+
+    </aside><!-- /explain-col -->
+
+  </div><!-- /main-grid -->
+
+</div>

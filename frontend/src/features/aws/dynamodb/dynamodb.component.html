@@ -1,0 +1,141 @@
+<div class="page">
+  <app-page-header [breadcrumbs]="['Cloud', 'DynamoDB']" title="DynamoDB Demo">
+    <p>
+      Submit an item using two different approaches and see exactly what lands in the table.
+      Table: <code>{{ tableName }}</code> · Region: <code>{{ region }}</code>
+    </p>
+  </app-page-header>
+
+  <div class="layout">
+
+    <!-- ── Form ── -->
+    <section class="form-card" aria-label="Add item form">
+      <h2>New item</h2>
+
+      <form (ngSubmit)="noop()" novalidate>
+        <div class="field">
+          <label for="itemId">Item ID <span class="required" aria-hidden="true">*</span></label>
+          <div class="input-with-action">
+            <input id="itemId" type="text" [(ngModel)]="form.itemId" name="itemId"
+                   placeholder="e.g. user-001" maxlength="100" aria-required="true">
+            <button type="button" class="btn-generate" (click)="generateId()" title="Generate a random UUID">
+              ↻ Generate
+            </button>
+          </div>
+          <span class="hint">Partition key — must be unique per item. Click Generate for a UUID.</span>
+        </div>
+
+        <div class="field">
+          <label for="title">Title <span class="required" aria-hidden="true">*</span></label>
+          <input id="title" type="text" [(ngModel)]="form.title" name="title"
+                 placeholder="Short title" maxlength="200" aria-required="true">
+        </div>
+
+        <div class="field">
+          <label for="notes">Notes</label>
+          <textarea id="notes" [(ngModel)]="form.notes" name="notes"
+                    placeholder="Optional notes" rows="3" maxlength="1000"></textarea>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn--frontend"
+                  [disabled]="!canSubmit || isLoading"
+                  (click)="saveViaFrontend()"
+                  aria-describedby="frontend-info">
+            @if (result.status === 'loading' && result.method === 'frontend') {
+              Saving…
+            } @else {
+              ⚡ Save via Frontend SDK
+            }
+          </button>
+
+          <button type="button" class="btn btn--backend"
+                  [disabled]="!canSubmit || isLoading"
+                  (click)="saveViaBackend()"
+                  aria-describedby="backend-info">
+            @if (result.status === 'loading' && result.method === 'backend') {
+              Saving…
+            } @else {
+              🔒 Save via Backend API
+            }
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ── Result ── -->
+    <section class="result-card" aria-label="Result" aria-live="polite" aria-atomic="true">
+      @if (result.status === 'idle') {
+        <div class="result-idle">
+          <span aria-hidden="true">📋</span>
+          <p>Submit the form to see the result here.</p>
+        </div>
+      }
+
+      @if (result.status === 'loading') {
+        <div class="result-loading">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Saving via {{ result.method === 'frontend' ? 'Frontend SDK' : 'Backend API' }}…</p>
+        </div>
+      }
+
+      @if (result.status === 'success') {
+        <div class="result-success">
+          <div class="result-badge success">✓ Saved via {{ result.method === 'frontend' ? 'Frontend SDK' : 'Backend API' }}</div>
+          <p class="result-label">Item written to DynamoDB:</p>
+          <pre class="result-json">{{ result.item | json }}</pre>
+        </div>
+      }
+
+      @if (result.status === 'error') {
+        <div class="result-error" role="alert">
+          <div class="result-badge error">✗ Failed ({{ result.method === 'frontend' ? 'Frontend SDK' : 'Backend API' }})</div>
+          <p>{{ result.message }}</p>
+        </div>
+      }
+    </section>
+
+    <!-- ── Explainer ── -->
+    <section class="explainer" aria-label="How each method works">
+      <div class="method-card" id="frontend-info">
+        <div class="method-header frontend">
+          <span aria-hidden="true">⚡</span> Frontend SDK
+        </div>
+        <div class="method-body">
+          <p>The Angular app uses <code>&#64;aws-sdk/client-dynamodb</code> directly in the browser.
+          Your Cognito <strong>ID token</strong> is exchanged for temporary AWS credentials
+          via <strong>Cognito Identity Pools</strong>, then used to sign requests directly to
+          <code>dynamodb.{{ region }}.amazonaws.com</code> — no backend involved.</p>
+          <div class="method-safe">
+            ✓ <strong>No static keys.</strong> Credentials are issued per-session, scoped to
+            the Identity Pool's IAM role, and expire after ~1 hour. Logging out or disabling
+            the Cognito user immediately blocks access.
+          </div>
+          <p class="method-flow">
+            Browser → AWS DynamoDB API (direct)
+          </p>
+        </div>
+      </div>
+
+      <div class="method-card" id="backend-info">
+        <div class="method-header backend">
+          <span aria-hidden="true">🔒</span> Backend API
+        </div>
+        <div class="method-body">
+          <p>The Angular app calls <code>POST /api/dynamodb/item</code> on the Express server,
+          passing the Cognito <strong>access token</strong> as a Bearer header.
+          The server verifies the JWT, then uses server-side AWS credentials from
+          <code>.env.example</code> to write to DynamoDB.</p>
+          <div class="method-safe">
+            ✓ <strong>Production pattern.</strong> AWS credentials never leave the server.
+            The caller is authenticated and their email is stored with the item.
+          </div>
+          <p class="method-flow">
+            Browser → Express (JWT check) → AWS DynamoDB API
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>

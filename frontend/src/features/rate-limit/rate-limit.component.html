@@ -1,0 +1,209 @@
+<div class="rl-page">
+
+  <app-page-header
+    [breadcrumbs]="['Web Security', 'Rate Limiting']"
+    title="🚦 Rate Limiting">
+    <p>Fire real HTTP requests against three rate-limiting algorithms running on the backend.
+       Watch the bucket drain, hit 429, and see the difference between strategies.</p>
+  </app-page-header>
+
+  <!-- ── Algorithm selector ────────────────────────────────────── -->
+  <div class="algo-tabs">
+    @for (a of algorithms; track a) {
+      <button class="algo-tab" [class.active]="activeAlgo === a" (click)="switchAlgo(a)">
+        <span class="algo-icon">{{ algoIcon(a) }}</span>
+        <span class="algo-name">{{ algoLabel(a) }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- ── Main layout ───────────────────────────────────────────── -->
+  <div class="main-layout">
+
+    <!-- Left: controls + log -->
+    <div class="left-panel">
+
+      <!-- Live meter -->
+      @if (activeAlgo === 'token-bucket') {
+        <div class="meter-card">
+          <div class="meter-header">
+            <span class="meter-title">🪣 Token Bucket</span>
+            <span class="meter-stat">{{ bucketStatus.tokens }} / {{ bucketStatus.capacity }} tokens</span>
+          </div>
+          <div class="bucket-visual">
+            <div class="bucket-shell">
+              <div class="bucket-fill" [style.height.%]="bucketFillPercent()"
+                   [class.bucket-low]="bucketStatus.tokens <= 2"
+                   [class.bucket-empty]="bucketStatus.tokens === 0">
+              </div>
+              <div class="bucket-level-label">{{ bucketStatus.tokens }}</div>
+            </div>
+            <div class="bucket-meta">
+              <div class="meta-row"><span>Capacity</span><strong>{{ bucketStatus.capacity }} tokens</strong></div>
+              <div class="meta-row"><span>Refill rate</span><strong>{{ bucketStatus.refillRate }} tokens/sec</strong></div>
+              <div class="meta-row"><span>Cost per request</span><strong>1 token</strong></div>
+            </div>
+          </div>
+          <div class="refill-note">Tokens refill at {{ bucketStatus.refillRate }}/s automatically — wait and the bucket fills back up.</div>
+        </div>
+      }
+
+      @if (activeAlgo === 'fixed-window' || activeAlgo === 'sliding-window') {
+        <div class="meter-card">
+          <div class="meter-header">
+            <span class="meter-title">{{ algoIcon(activeAlgo) }} {{ algoLabel(activeAlgo) }}</span>
+            <span class="meter-stat">{{ windowStatus.count }} / {{ windowStatus.limit }} requests</span>
+          </div>
+          <div class="window-bar-wrap">
+            <div class="window-bar">
+              <div class="window-fill"
+                   [style.width.%]="windowFillPercent()"
+                   [class.window-full]="windowStatus.count >= windowStatus.limit">
+              </div>
+            </div>
+            <span class="window-fraction">{{ windowStatus.count }}/{{ windowStatus.limit }}</span>
+          </div>
+          <div class="meta-row">
+            <span>Window</span><strong>{{ windowStatus.windowMs / 1000 }}s</strong>
+          </div>
+          @if (activeAlgo === 'fixed-window') {
+            <div class="meta-row">
+              <span>Resets in</span><strong>{{ windowResetsIn() }}s</strong>
+            </div>
+          }
+          @if (activeAlgo === 'sliding-window') {
+            <div class="refill-note">Rolling window: each request expires {{ windowStatus.windowMs / 1000 }}s after it was made.</div>
+          }
+        </div>
+      }
+
+      <!-- Fire controls -->
+      <div class="fire-card">
+        <div class="fire-row">
+          <button class="fire-btn" (click)="fireRequest()" [disabled]="loading">
+            🔥 Fire 1 request
+          </button>
+          <div class="burst-group">
+            <input type="number" class="burst-input" [(ngModel)]="burstCount" min="1" max="20" />
+            <button class="burst-btn" (click)="fireBurst()">Fire {{ burstCount }} in burst</button>
+          </div>
+        </div>
+        <button class="reset-btn" (click)="reset()">↺ Reset state</button>
+      </div>
+
+      <!-- Request log -->
+      <div class="log-card">
+        <div class="log-header">
+          <span class="log-title">Request log</span>
+          <div class="log-stats">
+            <span class="stat-allowed">✓ {{ allowedCount }}</span>
+            <span class="stat-blocked">✗ {{ blockedCount }}</span>
+          </div>
+        </div>
+        <div class="log-body">
+          @if (currentLogs.length === 0) {
+            <div class="log-empty">Fire a request to see results…</div>
+          }
+          @for (log of currentLogs; track log.id) {
+            <div class="log-row" [class.log-allowed]="log.allowed" [class.log-blocked]="!log.allowed">
+              <span class="log-badge">{{ log.allowed ? '200' : '429' }}</span>
+              <span class="log-msg">{{ log.message }}</span>
+              <span class="log-time">{{ log.timestamp | date:'HH:mm:ss.SSS' }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: explainer -->
+    <div class="right-panel">
+
+      @if (activeAlgo === 'token-bucket') {
+        <div class="explainer-card">
+          <h3>🪣 Token Bucket</h3>
+          <p>A bucket holds <strong>N tokens</strong>. Each request costs 1 token.
+             Tokens refill at a fixed rate. Burst traffic is absorbed as long as
+             the bucket has tokens.</p>
+          <hr/>
+          <h4>Why it's popular</h4>
+          <ul>
+            <li>Naturally handles bursts — a full bucket = free burst capacity</li>
+            <li>Smooth average rate enforced by the refill rate</li>
+            <li>Used by AWS API Gateway, Stripe, and most CDNs</li>
+          </ul>
+          <hr/>
+          <h4>Algorithm</h4>
+          <pre class="algo-code">tokens = min(capacity, tokens + elapsed × rate)
+if tokens >= 1:
+    tokens -= 1
+    allow()
+else:
+    reject(429)</pre>
+        </div>
+      }
+
+      @if (activeAlgo === 'fixed-window') {
+        <div class="explainer-card">
+          <h3>🪟 Fixed Window</h3>
+          <p>Time is divided into fixed buckets (e.g. 10-second windows).
+             A counter resets at the start of each window. Simple but has
+             a known edge-case — the <em>boundary burst problem</em>.</p>
+          <hr/>
+          <h4>The boundary burst problem</h4>
+          <p>A client can send N requests at 09:59:59 and another N at 10:00:00 —
+             2× the intended limit in a 1-second span. Sliding window fixes this.</p>
+          <hr/>
+          <h4>Algorithm</h4>
+          <pre class="algo-code">window = floor(now / windowMs) * windowMs
+count = requests this window
+if count < limit:
+    count++; allow()
+else:
+    reject(429, retryAfter: windowEnd)</pre>
+        </div>
+      }
+
+      @if (activeAlgo === 'sliding-window') {
+        <div class="explainer-card">
+          <h3>🌊 Sliding Window</h3>
+          <p>Instead of fixed time buckets, a rolling window of the last N
+             milliseconds is checked. Timestamps of recent requests are stored and
+             expired continuously — no boundary burst problem.</p>
+          <hr/>
+          <h4>Trade-offs vs Fixed Window</h4>
+          <ul>
+            <li>More accurate — no cliff at window boundary</li>
+            <li>Slightly more memory (timestamps per client)</li>
+            <li>Retry-After is dynamic: oldest hit's expiry, not window reset</li>
+          </ul>
+          <hr/>
+          <h4>Algorithm</h4>
+          <pre class="algo-code">hits = timestamps where now - t < windowMs
+if hits.length < limit:
+    hits.push(now); allow()
+else:
+    retryAfter = windowMs - (now - hits[0])
+    reject(429)</pre>
+        </div>
+      }
+
+      <div class="comparison-card">
+        <h4>Quick comparison</h4>
+        <div class="cmp-table">
+          <div class="cmp-header"><span>Strategy</span><span>Burst</span><span>Accuracy</span><span>Memory</span></div>
+          <div class="cmp-row" [class.cmp-active]="activeAlgo === 'token-bucket'">
+            <span>🪣 Token Bucket</span><span class="good">✓ Yes</span><span class="good">High</span><span class="good">Low</span>
+          </div>
+          <div class="cmp-row" [class.cmp-active]="activeAlgo === 'fixed-window'">
+            <span>🪟 Fixed Window</span><span class="warn">⚠ Edge</span><span class="bad">Medium</span><span class="good">Low</span>
+          </div>
+          <div class="cmp-row" [class.cmp-active]="activeAlgo === 'sliding-window'">
+            <span>🌊 Sliding Window</span><span class="bad">✗ No</span><span class="good">High</span><span class="warn">Medium</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

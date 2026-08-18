@@ -1,0 +1,101 @@
+<div class="solid-page">
+
+  <app-page-header
+    [breadcrumbs]="['Architecture', 'SOLID Principles']"
+    title="🏗️ SOLID Principles">
+    <p>Five object-oriented design principles that make code easier to maintain, extend, and test.
+       Each card shows a <strong>bad example</strong> and a <strong>good example</strong> —
+       click the toggle to switch between them.</p>
+  </app-page-header>
+
+  <!-- ── Principle selector ────────────────────────────────────── -->
+  <div class="principle-nav">
+    @for (p of principles; track p.id) {
+      <button class="nav-btn" [class.active]="activeId === p.id" (click)="activeId = p.id">
+        <span class="nav-letter">{{ p.letter }}</span>
+        <span class="nav-name">{{ p.name }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- ── Active principle ───────────────────────────────────────── -->
+  @for (p of principles; track p.id) {
+    @if (activeId === p.id) {
+
+      <div class="principle-card" [class]="'card-' + p.id.toLowerCase()">
+
+        <!-- Header -->
+        <div class="p-header">
+          <div class="p-letter-badge">{{ p.letter }}</div>
+          <div class="p-title-group">
+            <h2 class="p-name">{{ p.name }} Principle</h2>
+            <p class="p-tagline">"{{ p.tagline }}"</p>
+          </div>
+        </div>
+
+        <!-- Definition -->
+        <div class="p-definition">
+          <p>{{ p.definition }}</p>
+        </div>
+
+        <!-- Symptom + Benefit -->
+        <div class="sb-grid">
+          <div class="symptom-box">
+            <span class="sb-label">🚨 Symptom of violation</span>
+            <p>{{ p.symptom }}</p>
+          </div>
+          <div class="benefit-box">
+            <span class="sb-label">✅ Benefit of following it</span>
+            <p>{{ p.benefit }}</p>
+          </div>
+        </div>
+
+        <!-- Code toggle -->
+        <div class="code-section">
+          <div class="code-toggle-bar">
+            <button class="toggle-btn" [class.bad-active]="!showGood[p.id]"  (click)="showGood[p.id] = false">
+              ❌ {{ p.badLabel }}
+            </button>
+            <button class="toggle-btn" [class.good-active]="showGood[p.id]"  (click)="showGood[p.id] = true">
+              ✅ {{ p.goodLabel }}
+            </button>
+          </div>
+
+          @if (!showGood[p.id]) {
+            <pre class="code-block code-bad"><code [textContent]="codes[p.badCodeKey]"></code></pre>
+          } @else {
+            <pre class="code-block code-good"><code [textContent]="codes[p.goodCodeKey]"></code></pre>
+          }
+        </div>
+
+        <!-- Real-world examples -->
+        <div class="real-world-section">
+          <span class="rw-label">Real-world examples</span>
+          <div class="rw-chips">
+            @for (rw of p.realWorld; track $index) {
+              <span class="rw-chip">{{ rw }}</span>
+            }
+          </div>
+        </div>
+
+      </div>
+    }
+  }
+
+  <!-- ── Quick reference ────────────────────────────────────────── -->
+  <section class="ref-section">
+    <h2 class="ref-heading">All five principles at a glance</h2>
+    <div class="ref-grid">
+      @for (p of principles; track p.id) {
+        <div class="ref-card" [class]="'ref-' + p.id.toLowerCase()" (click)="activeId = p.id" role="button">
+          <div class="ref-letter">{{ p.letter }}</div>
+          <div class="ref-body">
+            <strong>{{ p.name }}</strong>
+            <p>{{ p.tagline }}</p>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+</div>

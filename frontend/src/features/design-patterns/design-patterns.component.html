@@ -1,0 +1,481 @@
+<div class="dp-page">
+
+  <app-page-header
+    [breadcrumbs]="['Architecture', 'Design Patterns']"
+    title="🧩 Design Patterns">
+    <p>The 12 most practical software design patterns, each with a visual class diagram,
+       TypeScript implementation, and real-world usage. Three patterns include a
+       <strong>live interactive demo</strong>.</p>
+  </app-page-header>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Category tabs                                             -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div class="cat-tabs">
+    @for (cat of categories; track cat) {
+      <button class="cat-tab" [class.active]="activeCategory === cat" (click)="activeCategory = cat">
+        <span class="cat-icon">{{ categoryIcon(cat) }}</span>
+        <span class="cat-name">{{ cat }}</span>
+        <span class="cat-count">{{ categoryCount(cat) }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- Category description -->
+  @if (activeCategory === 'Creational') {
+    <p class="cat-desc">Creational patterns deal with <strong>object creation</strong> — abstracting the instantiation process to make a system independent of how objects are created and composed.</p>
+  }
+  @if (activeCategory === 'Structural') {
+    <p class="cat-desc">Structural patterns deal with <strong>object composition</strong> — creating relationships between objects to form larger, more flexible structures.</p>
+  }
+  @if (activeCategory === 'Behavioral') {
+    <p class="cat-desc">Behavioral patterns deal with <strong>object communication</strong> — defining how objects interact and distribute responsibility.</p>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Pattern cards                                             -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div class="patterns-grid">
+    @for (p of visiblePatterns; track p.id) {
+      <div class="pattern-card" [class]="'card-' + p.category.toLowerCase()">
+
+        <!-- Card header -->
+        <div class="card-header">
+          <span class="p-icon">{{ p.icon }}</span>
+          <div class="p-title-group">
+            <h2 class="p-name">{{ p.name }}</h2>
+            <span class="p-badge" [class]="'badge-' + p.category.toLowerCase()">{{ p.category }}</span>
+          </div>
+          @if (p.interactive) {
+            <span class="interactive-tag">⚡ Interactive</span>
+          }
+        </div>
+
+        <!-- Intent -->
+        <p class="p-intent">{{ p.intent }}</p>
+
+        <!-- Visual diagram -->
+        <div class="diagram-area">
+          <!-- Singleton diagram -->
+          @if (p.id === 'singleton') {
+            <div class="diagram">
+              <div class="uml-box uml-concrete">
+                <div class="uml-title">DatabasePool</div>
+                <div class="uml-divider"></div>
+                <div class="uml-field">- instance: DatabasePool</div>
+                <div class="uml-divider"></div>
+                <div class="uml-method uml-static">+ getInstance(): DatabasePool</div>
+                <div class="uml-method">+ query(sql): Result</div>
+              </div>
+              <div class="self-arrow">⟲ returns same instance</div>
+            </div>
+          }
+
+          <!-- Factory diagram -->
+          @if (p.id === 'factory') {
+            <div class="diagram">
+              <div class="uml-row">
+                <div class="uml-box uml-interface">
+                  <div class="uml-stereotype">«interface»</div>
+                  <div class="uml-title">Notifier</div>
+                  <div class="uml-divider"></div>
+                  <div class="uml-method">+ send(msg): void</div>
+                </div>
+              </div>
+              <div class="uml-arrow-down">▲</div>
+              <div class="uml-arrow-line"></div>
+              <div class="uml-row gap">
+                <div class="uml-box uml-concrete uml-small">EmailNotifier</div>
+                <div class="uml-box uml-concrete uml-small">SmsNotifier</div>
+                <div class="uml-box uml-concrete uml-small">PushNotifier</div>
+              </div>
+              <div class="diagram-note">createNotifier(type) → concrete</div>
+            </div>
+          }
+
+          <!-- Builder diagram -->
+          @if (p.id === 'builder') {
+            <div class="diagram">
+              <div class="uml-row">
+                <div class="uml-box uml-concrete">
+                  <div class="uml-title">QueryBuilder</div>
+                  <div class="uml-divider"></div>
+                  <div class="uml-method">.from(table): this</div>
+                  <div class="uml-method">.where(cond): this</div>
+                  <div class="uml-method">.limit(n): this</div>
+                  <div class="uml-method uml-highlight">.build(): string</div>
+                </div>
+              </div>
+              <div class="chain-label">Method chaining — returns <code>this</code></div>
+            </div>
+          }
+
+          <!-- Prototype diagram -->
+          @if (p.id === 'prototype') {
+            <div class="diagram">
+              <div class="uml-row gap">
+                <div class="uml-box uml-concrete">
+                  <div class="uml-title">defaults</div>
+                  <div class="uml-divider"></div>
+                  <div class="uml-field">theme: "dark"</div>
+                  <div class="uml-method uml-highlight">clone(): this</div>
+                </div>
+                <div class="clone-arrow">clone() →</div>
+                <div class="uml-box uml-concrete">
+                  <div class="uml-title">alice</div>
+                  <div class="uml-divider"></div>
+                  <div class="uml-field">theme: "light"</div>
+                  <div class="uml-note">deep copy</div>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- Adapter diagram -->
+          @if (p.id === 'adapter') {
+            <div class="diagram">
+              <div class="uml-row gap-wide">
+                <div class="uml-box uml-client uml-small">Client</div>
+                <div class="uml-arrow-h">→</div>
+                <div class="uml-box uml-interface uml-small">
+                  <div class="uml-stereotype">«interface»</div>
+                  <div class="uml-title">PaymentProcessor</div>
+                </div>
+              </div>
+              <div style="align-self:flex-end; margin-right: 48px;">
+                <div class="uml-arrow-down">▲</div>
+                <div class="uml-arrow-line short"></div>
+              </div>
+              <div class="uml-row gap-wide">
+                <div></div>
+                <div></div>
+                <div class="uml-box uml-concrete">
+                  <div class="uml-title">LegacyPaymentAdapter</div>
+                  <div class="uml-divider"></div>
+                  <div class="uml-field">wraps: LegacyGateway</div>
+                  <div class="uml-method">charge(cents, token)</div>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- Decorator diagram -->
+          @if (p.id === 'decorator') {
+            <div class="diagram">
+              <div class="dec-chain">
+                <div class="dec-layer dec-outer">PrefixLogger</div>
+                <div class="dec-layer dec-mid">TimestampLogger</div>
+                <div class="dec-layer dec-inner">ConsoleLogger</div>
+              </div>
+              <div class="diagram-note">Each wraps and extends the previous</div>
+            </div>
+          }
+
+          <!-- Facade diagram -->
+          @if (p.id === 'facade') {
+            <div class="diagram">
+              <div class="uml-row">
+                <div class="uml-box uml-client uml-small">Client</div>
+                <div class="uml-arrow-h">→</div>
+                <div class="uml-box uml-concrete">
+                  <div class="uml-title">OrderFacade</div>
+                  <div class="uml-divider"></div>
+                  <div class="uml-method">placeOrder()</div>
+                </div>
+              </div>
+              <div class="facade-arrows">
+                <div class="uml-box uml-subsystem">InventoryService</div>
+                <div class="uml-box uml-subsystem">PaymentService</div>
+                <div class="uml-box uml-subsystem">EmailService</div>
+              </div>
+              <div class="diagram-note">Client calls one method; facade coordinates three</div>
+            </div>
+          }
+
+          <!-- Proxy diagram -->
+          @if (p.id === 'proxy') {
+            <div class="diagram">
+              <div class="uml-row gap">
+                <div class="uml-box uml-concrete">
+                  <div class="uml-title">LazyImage</div>
+                  <div class="uml-divider"></div>
+                  <div class="uml-field">real: RealImage | null</div>
+                  <div class="uml-method">display() → loads lazily</div>
+                </div>
+                <div class="proxy-arrow">wraps lazily →</div>
+                <div class="uml-box uml-concrete">
+                  <div class="uml-title">RealImage</div>
+                  <div class="uml-divider"></div>
+                  <div class="uml-method">display()</div>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- Observer diagram -->
+          @if (p.id === 'observer') {
+            <div class="diagram">
+              <div class="uml-box uml-concrete obs-pub">
+                <div class="uml-title">EventBus (Publisher)</div>
+                <div class="uml-divider"></div>
+                <div class="uml-method">subscribe(event, obs)</div>
+                <div class="uml-method">unsubscribe(event, obs)</div>
+                <div class="uml-method uml-highlight">publish(event, data)</div>
+              </div>
+              <div class="obs-arrows">
+                <div class="obs-arrow-line"></div>
+                <div class="obs-notify">notifies</div>
+                <div class="obs-arrow-line"></div>
+              </div>
+              <div class="uml-row gap">
+                <div class="uml-box uml-concrete uml-small obs-sub">EmailService</div>
+                <div class="uml-box uml-concrete uml-small obs-sub">Analytics</div>
+                <div class="uml-box uml-concrete uml-small obs-sub">AuditLogger</div>
+              </div>
+            </div>
+          }
+
+          <!-- Strategy diagram -->
+          @if (p.id === 'strategy') {
+            <div class="diagram">
+              <div class="uml-row gap">
+                <div class="uml-box uml-concrete">
+                  <div class="uml-title">Sorter (Context)</div>
+                  <div class="uml-divider"></div>
+                  <div class="uml-field">strategy: SortStrategy</div>
+                  <div class="uml-method">setStrategy(s)</div>
+                  <div class="uml-method">sort(arr)</div>
+                </div>
+                <div class="uml-arrow-h">→</div>
+                <div class="uml-box uml-interface">
+                  <div class="uml-stereotype">«interface»</div>
+                  <div class="uml-title">SortStrategy</div>
+                  <div class="uml-divider"></div>
+                  <div class="uml-method">sort(arr): number[]</div>
+                </div>
+              </div>
+              <div class="uml-arrow-down" style="align-self:flex-end; margin-right: 0">▲</div>
+              <div class="uml-arrow-line" style="align-self:flex-end; margin-right: 0"></div>
+              <div class="uml-row gap">
+                <div class="uml-box uml-concrete uml-small">BubbleSort</div>
+                <div class="uml-box uml-concrete uml-small">QuickSort</div>
+                <div class="uml-box uml-concrete uml-small">InsertionSort</div>
+              </div>
+            </div>
+          }
+
+          <!-- Command diagram -->
+          @if (p.id === 'command') {
+            <div class="diagram">
+              <div class="cmd-flow">
+                <div class="uml-box uml-client uml-small">Invoker<br/><small>history.execute(cmd)</small></div>
+                <div class="uml-arrow-h">→</div>
+                <div class="uml-box uml-interface">
+                  <div class="uml-stereotype">«interface»</div>
+                  <div class="uml-title">Command</div>
+                  <div class="uml-divider"></div>
+                  <div class="uml-method">execute()</div>
+                  <div class="uml-method">undo()</div>
+                </div>
+                <div class="uml-arrow-h">→</div>
+                <div class="uml-box uml-concrete uml-small">TextEditor<br/><small>(Receiver)</small></div>
+              </div>
+            </div>
+          }
+
+          <!-- State diagram -->
+          @if (p.id === 'state') {
+            <div class="diagram">
+              <div class="state-flow">
+                <div class="state-bubble state-pending">Pending</div>
+                <div class="state-arrow">pay() →</div>
+                <div class="state-bubble state-paid">Paid</div>
+                <div class="state-arrow">ship() →</div>
+                <div class="state-bubble state-shipped">Shipped</div>
+                <div class="state-arrow">deliver() →</div>
+                <div class="state-bubble state-done">Delivered</div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Interactive demos -->
+        @if (p.id === 'singleton') {
+          <div class="demo-box">
+            <div class="demo-title">⚡ Live demo — try calling getInstance() multiple times</div>
+            <div class="demo-controls">
+              <button class="demo-btn" (click)="callGetInstance()">getInstance()</button>
+              <button class="demo-reset" (click)="resetSingleton()">Reset</button>
+              <span class="demo-stat">Called {{ singletonCallCount }}×</span>
+            </div>
+            <div class="demo-log">
+              @for (line of singletonLog; track $index) {
+                <div class="log-line" [class.log-highlight]="true">
+                  <span class="log-arrow">›</span> {{ line }}
+                </div>
+              }
+              @if (singletonLog.length === 0) {
+                <span class="log-empty">Click the button to get instances…</span>
+              }
+            </div>
+            @if (singletonCallCount >= 3) {
+              <div class="demo-insight">
+                ✅ All {{ singletonCallCount }} calls returned the same instance ID — the constructor ran once.
+              </div>
+            }
+          </div>
+        }
+
+        @if (p.id === 'observer') {
+          <div class="demo-box">
+            <div class="demo-title">⚡ Live demo — subscribe/unsubscribe, then publish</div>
+            <div class="obs-subscribers">
+              @for (sub of obsSubscribers; track sub.id) {
+                <div class="obs-sub-card" [class.obs-active]="sub.active" [class.obs-notified]="sub.lastEvent">
+                  <button class="obs-toggle" (click)="toggleObsSubscriber(sub)">
+                    {{ sub.active ? '✓' : '✗' }}
+                  </button>
+                  <div class="obs-sub-info">
+                    <span class="obs-sub-name">{{ sub.name }}</span>
+                    @if (sub.lastEvent) {
+                      <span class="obs-received">← received "{{ sub.lastEvent }}"</span>
+                    } @else {
+                      <span class="obs-status">{{ sub.active ? 'subscribed' : 'unsubscribed' }}</span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+            <div class="demo-controls">
+              <select class="demo-select" [(ngModel)]="selectedObsEvent">
+                @for (ev of obsEvents; track ev) {
+                  <option [value]="ev">{{ ev }}</option>
+                }
+              </select>
+              <button class="demo-btn" (click)="publishObsEvent()">publish()</button>
+            </div>
+            <div class="demo-log">
+              @for (line of obsLog; track $index) {
+                <div class="log-line"><span class="log-arrow">›</span> {{ line }}</div>
+              }
+              @if (obsLog.length === 0) {
+                <span class="log-empty">Click publish to emit events…</span>
+              }
+            </div>
+          </div>
+        }
+
+        @if (p.id === 'strategy') {
+          <div class="demo-box">
+            <div class="demo-title">⚡ Live demo — swap the algorithm at runtime</div>
+            <div class="strategy-controls">
+              <div class="strategy-row">
+                <label class="demo-label">Numbers</label>
+                <input class="demo-input" type="text" [(ngModel)]="strategyInput" placeholder="e.g. 5 2 8 1 9" />
+              </div>
+              <div class="strategy-row">
+                <label class="demo-label">Strategy</label>
+                <div class="strategy-pills">
+                  <button class="strategy-pill" [class.active]="strategySelected === 'bubble'"    (click)="strategySelected = 'bubble'"   >Bubble Sort</button>
+                  <button class="strategy-pill" [class.active]="strategySelected === 'insertion'" (click)="strategySelected = 'insertion'">Insertion Sort</button>
+                  <button class="strategy-pill" [class.active]="strategySelected === 'quick'"     (click)="strategySelected = 'quick'"    >Quick Sort</button>
+                </div>
+              </div>
+            </div>
+            <div class="demo-controls">
+              <button class="demo-btn" (click)="runStrategy()">Run sort</button>
+              <button class="demo-reset" (click)="resetStrategy()">Reset</button>
+            </div>
+            @if (strategyRan) {
+              <div class="strategy-result">
+                <div class="sorted-bars">
+                  @for (n of strategyResult; track $index) {
+                    <div class="sort-bar" [style.height.px]="n * 16" [style.background]="'hsl(' + (n * 36) + ',70%,55%)'">
+                      <span class="bar-label">{{ n }}</span>
+                    </div>
+                  }
+                </div>
+                <div class="demo-log">
+                  @for (step of strategySteps; track $index) {
+                    <div class="log-line"><span class="log-arrow">›</span> {{ step }}</div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Participants -->
+        <div class="participants">
+          <span class="section-label">Key participants</span>
+          <ul class="participant-list">
+            @for (part of p.participants; track $index) {
+              <li>{{ part }}</li>
+            }
+          </ul>
+        </div>
+
+        <!-- When to use -->
+        <div class="when-to-use">
+          <span class="section-label">When to use</span>
+          <ul class="wtu-list">
+            @for (item of p.whenToUse; track $index) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </div>
+
+        <!-- Real world -->
+        <div class="real-world">
+          <span class="section-label">Real-world usage</span>
+          <div class="rw-tags">
+            @for (rw of p.realWorld; track $index) {
+              <span class="rw-tag">{{ rw }}</span>
+            }
+          </div>
+        </div>
+
+        <!-- Code -->
+        <details class="code-details">
+          <summary class="code-summary">TypeScript implementation</summary>
+          <pre class="code-block"><code [textContent]="codes[p.codeKey]"></code></pre>
+        </details>
+
+      </div>
+    }
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Quick reference table                                     -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="ref-card">
+    <h2 class="ref-title">Quick reference — all 12 patterns</h2>
+    <div class="ref-table">
+      <div class="ref-header">
+        <span>Pattern</span><span>Category</span><span>Problem it solves</span><span>Key trade-off</span>
+      </div>
+      @for (p of patterns; track p.id) {
+        <div class="ref-row">
+          <span class="ref-name">{{ p.icon }} {{ p.name }}</span>
+          <span class="ref-cat" [class]="'badge-' + p.category.toLowerCase()">{{ p.category }}</span>
+          <span class="ref-problem">{{ p.intent.split('.')[0] }}</span>
+          <span class="ref-tradeoff">
+            @if (p.id === 'singleton')  { Global state can hide dependencies; hard to test. }
+            @if (p.id === 'factory')    { Adds creator abstraction layer; may be overkill for simple cases. }
+            @if (p.id === 'builder')    { More verbose; justifies itself only for complex objects. }
+            @if (p.id === 'prototype')  { Shallow vs deep copy must be handled carefully. }
+            @if (p.id === 'adapter')    { Adds indirection; keep adapters thin. }
+            @if (p.id === 'decorator')  { Deep chains are hard to debug; keep layers focused. }
+            @if (p.id === 'facade')     { Can become a "god object" if it grows too large. }
+            @if (p.id === 'proxy')      { Hidden behaviour can surprise; document clearly. }
+            @if (p.id === 'observer')   { Memory leaks if subscriptions are not cleaned up. }
+            @if (p.id === 'strategy')   { Client must know which strategies exist to choose. }
+            @if (p.id === 'command')    { Undo stack can consume memory for long sessions. }
+            @if (p.id === 'state')      { Many small state classes; use a library (XState) at scale. }
+          </span>
+        </div>
+      }
+    </div>
+  </section>
+
+</div>

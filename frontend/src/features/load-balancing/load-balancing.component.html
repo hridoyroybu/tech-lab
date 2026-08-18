@@ -1,0 +1,247 @@
+<app-page-header
+  title="Load Balancing"
+  subtitle="Three real upstream servers, five real algorithms — watch requests distribute live"
+/>
+
+<div class="lb-container">
+
+  <!-- ── Algorithm selector ─────────────────────────────────── -->
+  <section class="algo-section">
+    <div class="algo-pills">
+      @for (a of algorithms; track a.value) {
+        <button
+          class="algo-pill"
+          [class.active]="algorithm() === a.value"
+          (click)="setAlgorithm(a.value)"
+        >{{ a.label }}</button>
+      }
+    </div>
+    <p class="algo-desc">{{ selectedAlgoDesc() }}</p>
+  </section>
+
+  <!-- ── Main layout ────────────────────────────────────────── -->
+  <div class="main-layout">
+
+    <!-- LEFT: demo panel -->
+    <div class="demo-panel">
+
+      <!-- Server status row -->
+      <div class="servers-row">
+        @for (u of upstreams(); track u.id) {
+          <div
+            class="server-card"
+            [class.just-hit]="lastHit() === u.id"
+            [class.unhealthy]="!u.healthy"
+          >
+            <div class="server-header">
+              <span class="server-badge" [style.background]="serverColor(u.id)">{{ u.id }}</span>
+              <span class="server-port">:{{ u.port }}</span>
+              <span class="weight-badge">w={{ u.weight }}</span>
+            </div>
+
+            <div class="server-status">
+              @if (u.healthy) {
+                <span class="status-dot"></span>
+                <span class="status-label healthy">Healthy</span>
+              } @else {
+                <span class="status-x">✗</span>
+                <span class="status-label down">Down</span>
+              }
+            </div>
+
+            <div class="server-stats">
+              <div class="stat">
+                <span class="stat-value big">{{ u.requestCount }}</span>
+                <span class="stat-label">requests</span>
+              </div>
+              <div class="stat">
+                <span class="stat-value" [style.color]="responseTimeColor(u.avgResponseMs)">
+                  {{ u.avgResponseMs }}ms
+                </span>
+                <span class="stat-label">avg resp</span>
+              </div>
+              <div class="stat">
+                <span class="stat-value">{{ u.activeConnections }}</span>
+                <span class="stat-label">active</span>
+              </div>
+              <div class="stat">
+                <span class="stat-value err">{{ u.errors }}</span>
+                <span class="stat-label">errors</span>
+              </div>
+            </div>
+
+            <button
+              class="toggle-btn"
+              [class.take-offline]="u.healthy"
+              [class.bring-online]="!u.healthy"
+              (click)="toggleUpstream(u.id)"
+            >
+              {{ u.healthy ? 'Take Offline' : 'Bring Online' }}
+            </button>
+          </div>
+        }
+      </div>
+
+      <!-- Distribution bar -->
+      <div class="distribution-section">
+        <div class="dist-bar">
+          <div
+            class="dist-segment seg-a"
+            [style.width.%]="distributionPct()['A']"
+            [title]="'A: ' + distribution()['A']"
+          ></div>
+          <div
+            class="dist-segment seg-b"
+            [style.width.%]="distributionPct()['B']"
+            [title]="'B: ' + distribution()['B']"
+          ></div>
+          <div
+            class="dist-segment seg-c"
+            [style.width.%]="distributionPct()['C']"
+            [title]="'C: ' + distribution()['C']"
+          ></div>
+        </div>
+        <p class="dist-label">
+          Distribution (last 30 requests):
+          <span class="seg-a-text">A: {{ distribution()['A'] }} ({{ distributionPct()['A'] }}%)</span> |
+          <span class="seg-b-text">B: {{ distribution()['B'] }} ({{ distributionPct()['B'] }}%)</span> |
+          <span class="seg-c-text">C: {{ distribution()['C'] }} ({{ distributionPct()['C'] }}%)</span>
+        </p>
+      </div>
+
+      <!-- Fire controls -->
+      <div class="fire-controls">
+        <button class="btn btn-outline" [disabled]="firing()" (click)="fireRequest()">
+          Fire Single Request
+        </button>
+
+        <div class="burst-group">
+          <input
+            type="number"
+            class="burst-input"
+            [ngModel]="burstCount()"
+            (ngModelChange)="burstCount.set($event)"
+            min="1"
+            max="50"
+          />
+          <button class="btn btn-filled" [disabled]="firing()" (click)="fireBurst()">
+            Fire Burst
+          </button>
+        </div>
+
+        <button class="btn btn-ghost" [disabled]="firing()" (click)="resetStats()">
+          Reset Stats
+        </button>
+      </div>
+
+      @if (firing()) {
+        <div class="firing-status">
+          <span class="spinner"></span>
+          Firing requests…
+        </div>
+      }
+
+      <!-- Request log -->
+      <div class="request-log">
+        <h3 class="log-title">Request Log <span class="log-count">(last 30)</span></h3>
+        @if (recentResults().length === 0) {
+          <p class="log-empty">No requests yet — fire one above.</p>
+        }
+        @for (r of recentResults(); track $index) {
+          <div class="log-row" [class.log-error]="!!r.error">
+            @if (!r.error) {
+              <span
+                class="log-badge"
+                [style.background]="serverColor(r.chosenServer)"
+              >{{ r.chosenServer }}</span>
+              <span class="log-algo">{{ r.algorithm }}</span>
+              <span class="log-ms" [style.color]="responseTimeColor(r.responseTimeMs)">
+                {{ r.responseTimeMs }}ms
+              </span>
+              <span class="log-proxy">(+{{ r.proxyLatencyMs }}ms proxy)</span>
+              <span class="log-time">{{ relativeTime(r.timestamp) }}</span>
+            } @else {
+              <span class="log-badge err-badge">!</span>
+              <span class="log-error-msg">{{ r.error }}</span>
+              <span class="log-time">{{ relativeTime(r.timestamp) }}</span>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- RIGHT: sidebar -->
+    <aside class="info-sidebar">
+
+      <div class="info-card">
+        <h3>What is load balancing?</h3>
+        <p>
+          A load balancer distributes incoming traffic across multiple upstream servers to prevent
+          any single server from becoming a bottleneck, improve availability, and enable horizontal
+          scaling. If an upstream becomes unhealthy, the LB stops sending it traffic.
+        </p>
+      </div>
+
+      <div class="info-card">
+        <h3>Algorithm comparison</h3>
+        <table class="algo-table">
+          <thead>
+            <tr>
+              <th>Algorithm</th>
+              <th>Best for</th>
+              <th>Drawback</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Round Robin</td>
+              <td>Equal servers</td>
+              <td>Ignores load</td>
+            </tr>
+            <tr>
+              <td>Weighted</td>
+              <td>Mixed capacity</td>
+              <td>Static config</td>
+            </tr>
+            <tr>
+              <td>Least Connections</td>
+              <td>Variable request duration</td>
+              <td>Overhead</td>
+            </tr>
+            <tr>
+              <td>Random</td>
+              <td>Simple, stateless</td>
+              <td>Uneven short-term</td>
+            </tr>
+            <tr>
+              <td>IP Hash</td>
+              <td>Sticky sessions</td>
+              <td>Uneven if few clients</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info-card">
+        <h3>Health checks</h3>
+        <p>
+          Real load balancers continuously probe upstreams (HTTP, TCP, or custom). Unhealthy nodes
+          are automatically removed from rotation. Try toggling a server offline above — it leaves
+          the pool immediately and the remaining servers absorb all traffic.
+        </p>
+      </div>
+
+      <div class="info-card">
+        <h3>Real tools</h3>
+        <ul class="tools-list">
+          <li><strong>nginx</strong> — <code>upstream &#123;&#125;</code> block with weight, ip_hash</li>
+          <li><strong>HAProxy</strong> — balance roundrobin / leastconn / source</li>
+          <li><strong>AWS ALB</strong> — round-robin, least outstanding requests</li>
+          <li><strong>AWS NLB</strong> — flow hash (IP + port tuple)</li>
+          <li><strong>Cloudflare LB</strong> — health-check based steering</li>
+        </ul>
+      </div>
+
+    </aside>
+  </div>
+</div>

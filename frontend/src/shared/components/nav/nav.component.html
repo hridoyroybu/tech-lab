@@ -1,0 +1,130 @@
+<header class="navbar" role="banner">
+
+  <!-- ── Logo + Brand ── -->
+  <a routerLink="/" class="brand-link" aria-label="Tech Lab home">
+    <svg class="brand-logo" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M12 4h8M13 4v8L7 20a3 3 0 002.5 4.5h13A3 3 0 0025 20l-6-8V4" stroke="#a5b4fc" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="12" cy="21" r="1.5" fill="#6366f1" />
+      <circle cx="17" cy="19" r="1" fill="#818cf8" />
+      <circle cx="20" cy="22" r="0.75" fill="#c4b5fd" />
+    </svg>
+    <span class="brand-name">Tech Lab</span>
+  </a>
+
+  <!-- ── Search ── -->
+  <div class="search-wrap" role="search">
+    <div class="search-field" [class.active]="searchOpen">
+      <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" stroke-width="1.5" />
+        <path d="M13 13l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </svg>
+      <input #searchInput type="search" class="search-input" [(ngModel)]="searchQuery" (input)="onSearchInput()"
+        (keydown)="onSearchKeydown($event)" placeholder="Search features…" aria-label="Search features" role="combobox"
+        [attr.aria-expanded]="searchOpen" aria-autocomplete="list" autocomplete="off" spellcheck="false" />
+      <kbd class="search-kbd" aria-label="Keyboard shortcut Control K">⌘K</kbd>
+    </div>
+
+    <!-- Dropdown results -->
+    @if (searchOpen && searchResults.length > 0) {
+    <ul class="search-dropdown" role="listbox" aria-label="Search results">
+      @for (result of searchResults; track result.route; let i = $index) {
+      <li role="option" class="search-result" [class.selected]="selectedIndex === i"
+        [attr.aria-selected]="selectedIndex === i" (click)="navigateTo(result.route)" (mouseenter)="selectedIndex = i">
+        <span class="result-icon" aria-hidden="true">{{ result.icon }}</span>
+        <span class="result-body">
+          <span class="result-title" [innerHTML]="result.highlightedTitle"></span>
+          <span class="result-group">{{ result.group }}</span>
+        </span>
+        @if (result.matchedTag) {
+        <span class="result-tag">{{ result.matchedTag }}</span>
+        }
+        <span class="result-enter" aria-hidden="true">↵</span>
+      </li>
+      }
+    </ul>
+    }
+
+    @if (searchOpen && searchQuery.trim() && searchResults.length === 0) {
+    <div class="search-empty" role="status">No features match "{{ searchQuery }}"</div>
+    }
+  </div>
+
+  <!-- ── Right: avatar / login ── -->
+  <div class="nav-user">
+    <button class="theme-nav-toggle" type="button" (click)="setTheme(theme === 'dark' ? 'light' : 'dark')"
+      [attr.aria-label]="theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+      [title]="theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'">
+      <span aria-hidden="true">{{ theme === 'dark' ? 'Light' : 'Dark' }}</span>
+    </button>
+
+    @if (user) {
+    <button class="avatar-btn" (click)="toggleProfile()" [attr.aria-expanded]="profileOpen" aria-haspopup="dialog"
+      [title]="user.email" aria-label="Open profile">
+      {{ initials }}
+    </button>
+
+    @if (profileOpen) {
+    <div class="profile-backdrop" (click)="closeProfile()" aria-hidden="true"></div>
+    <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+      <div class="profile-header">
+        <div class="profile-avatar-lg">{{ initials }}</div>
+        <div class="profile-info">
+          <p id="profile-title" class="profile-name">Signed in</p>
+          <p class="profile-email">{{ savedUser?.email ?? user.email }}</p>
+        </div>
+        <button class="profile-close" type="button" (click)="closeProfile()" aria-label="Close profile">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="profile-divider"></div>
+      <div class="profile-meta">
+        <div class="profile-meta-row">
+          <span class="meta-label">User ID</span>
+          <span class="meta-value">{{ user.sub }}</span>
+        </div>
+        <div class="profile-meta-row">
+          <span class="meta-label">Session</span>
+          <span class="meta-value meta-value--badge">Active</span>
+        </div>
+        <div class="profile-meta-row">
+          <span class="meta-label">Expires in</span>
+          <span class="meta-value">{{ sessionRemainingTime }}</span>
+        </div>
+      </div>
+      <div class="profile-divider"></div>
+      <div class="profile-theme">
+        <div class="theme-copy">
+          <span class="theme-title">Theme preference</span>
+          <span class="theme-subtitle">Saved in a cookie, so it works before login too.</span>
+        </div>
+        <div class="theme-toggle" role="group" aria-label="Choose theme">
+          <button type="button" [class.active]="theme === 'light'" (click)="setTheme('light')">
+            Light
+          </button>
+          <button type="button" [class.active]="theme === 'dark'" (click)="setTheme('dark')">
+            Dark
+          </button>
+        </div>
+      </div>
+      <div class="profile-divider"></div>
+      <div class="profile-actions">
+        <button class="profile-special-btn logout" type="button" (click)="logout()">
+          <span class="action-copy">
+            <span class="action-title">Log out</span>
+            <span class="action-subtitle">End this browser session</span>
+          </span>
+        </button>
+      </div>
+    </div>
+    }
+    } @else {
+    <button class="login-btn" (click)="login()" aria-label="Log in or sign up">
+      Log in / Sign up
+    </button>
+    }
+  </div>
+
+</header>

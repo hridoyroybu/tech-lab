@@ -1,0 +1,287 @@
+﻿<div class="idx-page">
+
+  <app-page-header
+    [breadcrumbs]="['Database', 'Indexing']"
+    title="Database Indexing">
+    <p>Query real PostgreSQL tables with <strong>100,000 orders</strong>: one table has no
+       <code>customer_id</code> index, and the other has a real B-tree index created with
+       <code>CREATE INDEX</code>.</p>
+  </app-page-header>
+
+  <!-- â”€â”€ Table stats â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+  @if (stats) {
+    <div class="stats-bar">
+      <div class="stat-chip">Rows <strong>{{ stats.totalRows | number }}</strong></div>
+      <div class="stat-chip">Customers <strong>{{ stats.uniqueCustomers | number }}</strong></div>
+      <div class="stat-chip">Avg <strong>{{ stats.avgOrdersPerCustomer }}</strong> orders / customer</div>
+      <div class="stat-chip">B-tree on <strong>customer_id</strong></div>
+    </div>
+
+    <section class="table-map" aria-label="PostgreSQL tables used for indexing comparison">
+      <article class="table-card no-index">
+        <div class="table-head">
+          <span class="table-pill danger">No index</span>
+          <h2>indexing_lab.orders_no_index</h2>
+        </div>
+        <p>
+          The no-index button queries this table. PostgreSQL must check many rows
+          because <code>customer_id</code> has no supporting index here.
+        </p>
+        <div class="column-list">
+          <span>id PK</span>
+          <span>customer_id</span>
+          <span>status</span>
+          <span>amount</span>
+          <span>created_at</span>
+        </div>
+        <pre><code>SELECT *
+FROM indexing_lab.orders_no_index
+WHERE customer_id = {{ customerId }};</code></pre>
+      </article>
+
+      <article class="table-card with-index">
+        <div class="table-head">
+          <span class="table-pill success">Indexed</span>
+          <h2>indexing_lab.orders_indexed</h2>
+        </div>
+        <p>
+          The indexed button queries this table. It has the same rows, plus a real
+          PostgreSQL B-tree index on <code>customer_id</code>.
+        </p>
+        <div class="column-list">
+          <span>id PK</span>
+          <span class="indexed-column">customer_id indexed</span>
+          <span>status</span>
+          <span>amount</span>
+          <span>created_at</span>
+        </div>
+        <pre><code>CREATE INDEX idx_indexing_lab_orders_customer_id
+ON indexing_lab.orders_indexed(customer_id);</code></pre>
+      </article>
+    </section>
+  }
+
+  <!-- â”€â”€ Main layout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+  <div class="main-layout">
+
+    <!-- Left: controls + results -->
+    <div class="left-panel">
+
+      <!-- Customer ID picker -->
+      <div class="input-card">
+        <label class="input-label">Customer ID to look up</label>
+        <div class="input-row">
+          <input type="number" class="cid-input" [(ngModel)]="customerId" min="1" max="10000" />
+          <span class="input-hint">1 - 10,000</span>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="action-row">
+        <button class="scan-btn" (click)="runScan()" [disabled]="scanLoading">
+          {{ scanLoading ? 'Scanning...' : 'Query No-Index Table' }}
+        </button>
+        <button class="index-btn" (click)="runIndex()" [disabled]="indexLoading">
+          {{ indexLoading ? 'Looking up...' : 'Query Indexed Table' }}
+        </button>
+        <button class="compare-btn" (click)="runCompare()" [disabled]="compareLoading">
+          {{ compareLoading ? 'Comparing...' : 'Compare Both' }}
+        </button>
+      </div>
+
+      <!-- Individual results -->
+      @if (scanResult) {
+        <div class="result-card result-scan">
+          <div class="result-header">
+            <span class="result-method">Search {{ scanResult.method }}</span>
+            <span class="result-time">{{ scanResult.durationMs }} ms</span>
+          </div>
+          <div class="result-stats">
+            <div class="rs-item"><span>Rows examined</span><strong class="bad-num">{{ scanResult.rowsExamined | number }}</strong></div>
+            <div class="rs-item"><span>Rows returned</span><strong>{{ scanResult.rowsReturned }}</strong></div>
+          </div>
+          <p class="result-explain">{{ scanResult.explanation }}</p>
+          @if (scanResult.sample.length > 0) {
+            <div class="sample-rows">
+              <span class="sample-label">Sample results</span>
+              @for (row of scanResult.sample; track row.id) {
+                <div class="sample-row">
+                  <span class="sr-id">#{{ row.id }}</span>
+                  <span class="sr-status" [class]="'status-' + row.status">{{ row.status }}</span>
+                  <span class="sr-amount">${{ row.amount }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (indexResult) {
+        <div class="result-card result-index">
+          <div class="result-header">
+            <span class="result-method">Index {{ indexResult.method }}</span>
+            <span class="result-time result-fast">{{ indexResult.durationMs }} ms</span>
+          </div>
+          <div class="result-stats">
+            <div class="rs-item"><span>Rows examined</span><strong class="good-num">{{ indexResult.rowsExamined }}</strong></div>
+            <div class="rs-item"><span>Rows returned</span><strong>{{ indexResult.rowsReturned }}</strong></div>
+          </div>
+          <p class="result-explain">{{ indexResult.explanation }}</p>
+        </div>
+      }
+
+      <!-- Comparison result -->
+      @if (compareResult) {
+        <div class="compare-card">
+          <div class="compare-title">Head-to-head: customer {{ compareResult.customerId }}</div>
+
+          <div class="timing-bars">
+            <div class="timing-row">
+              <span class="timing-label">Full Scan</span>
+              <div class="timing-bar-wrap">
+                <div class="timing-bar scan-bar" [style.width.%]="scanBarWidth"></div>
+              </div>
+              <span class="timing-ms bad-num">{{ compareResult.scan.durationMs }} ms</span>
+            </div>
+            <div class="timing-row">
+              <span class="timing-label">Index</span>
+              <div class="timing-bar-wrap">
+                <div class="timing-bar idx-bar" [style.width.%]="indexBarWidth" style="min-width: 4px"></div>
+              </div>
+              <span class="timing-ms good-num">{{ compareResult.index.durationMs }} ms</span>
+            </div>
+          </div>
+
+          <div class="speedup-badge">
+            Index was <strong>{{ compareResult.speedupX }}x faster</strong>
+          </div>
+
+          <div class="compare-stats">
+            <div class="cs-row">
+              <span>Rows examined (scan)</span><strong class="bad-num">{{ compareResult.scan.rowsExamined | number }}</strong>
+            </div>
+            <div class="cs-row">
+              <span>Rows examined (index)</span><strong class="good-num">{{ compareResult.index.rowsExamined }}</strong>
+            </div>
+            <div class="cs-row">
+              <span>Rows returned</span><strong>{{ compareResult.scan.rowsReturned }}</strong>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Right: B-tree viz + concepts -->
+    <div class="right-panel">
+
+      <!-- B-tree diagram -->
+      <div class="btree-card">
+        <div class="btree-title">B-tree index: customer ID {{ customerId }}</div>
+        <p class="btree-sub">Conceptual view of the PostgreSQL B-tree path for this customer</p>
+
+        <div class="btree-diagram">
+          <!-- Level 0: root -->
+          <div class="btree-level">
+            @for (node of btreeNodes; track node.id) {
+              @if (node.level === 0) {
+                <div class="btree-node" [class.btree-on-path]="isOnPath(node.id)" [class.btree-root]="node.type === 'root'">
+                  {{ node.label }}
+                  <span class="node-type">root</span>
+                </div>
+              }
+            }
+          </div>
+
+          <!-- Connector lines row 0â†’1 -->
+          <div class="btree-connectors">
+            <div class="conn-line"></div>
+            <div class="conn-line"></div>
+          </div>
+
+          <!-- Level 1: internal -->
+          <div class="btree-level">
+            @for (node of btreeNodes; track node.id) {
+              @if (node.level === 1) {
+                <div class="btree-node" [class.btree-on-path]="isOnPath(node.id)">
+                  {{ node.label }}
+                  <span class="node-type">internal</span>
+                </div>
+              }
+            }
+          </div>
+
+          <!-- Connector lines row 1â†’2 -->
+          <div class="btree-connectors">
+            <div class="conn-line"></div>
+            <div class="conn-line"></div>
+            <div class="conn-line"></div>
+            <div class="conn-line"></div>
+          </div>
+
+          <!-- Level 2: leaves -->
+          <div class="btree-level">
+            @for (node of btreeNodes; track node.id) {
+              @if (node.level === 2) {
+                <div class="btree-node btree-leaf" [class.btree-on-path]="isOnPath(node.id)">
+                  {{ node.label }}
+                  <span class="node-type">leaf to data</span>
+                </div>
+              }
+            }
+          </div>
+        </div>
+
+        <p class="btree-note">
+          B-tree lookup: <strong>O(log n)</strong>. Only {{ highlightedPath.length }} nodes visited out of {{ btreeNodes.length }} total.
+          The real timing above comes from PostgreSQL <strong>EXPLAIN ANALYZE</strong>.
+        </p>
+      </div>
+
+      <!-- Concepts -->
+      <div class="concepts-card">
+        <h3>Key indexing concepts</h3>
+
+        <div class="concept">
+          <span class="c-icon">IDX</span>
+          <div>
+            <strong>B-tree index (most common)</strong>
+            <p>The default in PostgreSQL, MySQL, and SQL Server. Supports = , &lt; , &gt; , BETWEEN and ORDER BY. O(log n) lookup.</p>
+          </div>
+        </div>
+
+        <div class="concept">
+          <span class="c-icon">IDX</span>
+          <div>
+            <strong>Hash index</strong>
+            <p>O(1) lookup for exact equality (=). Cannot be used for range queries or sorting. Best for high-cardinality equality lookups.</p>
+          </div>
+        </div>
+
+        <div class="concept">
+          <span class="c-icon">IDX</span>
+          <div>
+            <strong>Composite index column order</strong>
+            <p>An index on (a, b, c) can serve queries on a, (a, b), or (a, b, c), but NOT on b or c alone. Lead with the most selective column.</p>
+          </div>
+        </div>
+
+        <div class="concept">
+          <span class="c-icon">IDX</span>
+          <div>
+            <strong>Index cost</strong>
+            <p>Indexes speed up reads but slow down writes (every INSERT/UPDATE/DELETE must also update the index). Don't index every column.</p>
+          </div>
+        </div>
+
+        <div class="concept">
+          <span class="c-icon">IDX</span>
+          <div>
+            <strong>Covering index</strong>
+            <p>An index that contains all columns needed by a query. The DB engine can answer the query from the index alone: zero heap access.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

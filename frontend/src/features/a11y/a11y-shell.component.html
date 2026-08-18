@@ -1,0 +1,24 @@
+<div class="shell">
+  <app-page-header [breadcrumbs]="['Frontend', 'Accessibility']" title="Accessibility (a11y)">
+    <p>
+      Side-by-side comparison of the <strong>same UI</strong> built without and with
+      accessibility best practices. Use Tab to navigate and notice the difference.
+    </p>
+    <div class="legend" aria-hidden="true">
+      <span class="badge bad">✗ Without a11y</span>
+      <span class="badge good">✓ With a11y</span>
+    </div>
+  </app-page-header>
+
+  <div class="columns">
+    <section class="column column--bad" aria-label="Examples without accessibility">
+      <div class="column-header bad" aria-hidden="true">✗ Without a11y</div>
+      <app-bad-examples />
+    </section>
+
+    <section class="column column--good" aria-label="Examples with accessibility">
+      <div class="column-header good" aria-hidden="true">✓ With a11y</div>
+      <app-good-examples />
+    </section>
+  </div>
+</div>

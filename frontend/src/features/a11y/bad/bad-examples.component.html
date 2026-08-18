@@ -1,0 +1,154 @@
+<div class="examples">
+
+  <!-- 1. Unlabelled form input -->
+  <div class="example">
+    <div class="example-label">1. Form input — no label</div>
+    <div class="demo">
+      <input type="text" placeholder="Username" class="input-bad">
+      <input type="password" placeholder="Password" class="input-bad">
+      <div class="btn-fake">Login</div>
+    </div>
+    <p class="note">
+      Screen readers announce "Username, edit text" — no context about the field's purpose.
+      <code>placeholder</code> disappears when typing.
+    </p>
+  </div>
+
+  <!-- 2. Div as button -->
+  <div class="example">
+    <div class="example-label">2. Interactive div — not keyboard accessible</div>
+    <div class="demo">
+      <div class="btn-fake" (click)="fakeClick()">Submit Form</div>
+      @if (clicked) {
+        <span class="result-bad">Clicked! (mouse only)</span>
+      }
+    </div>
+    <p class="note">
+      Try pressing Tab then Enter/Space. Nothing happens. Divs are not in the tab order
+      and have no keyboard semantics.
+    </p>
+  </div>
+
+  <!-- 3. Image without alt -->
+  <div class="example">
+    <div class="example-label">3. Image — missing alt text</div>
+    <div class="demo">
+      <img src="https://placehold.co/200x80/6366f1/white?text=Chart+Data" class="demo-img">
+    </div>
+    <p class="note">
+      Screen reader announces the file path or "image". The content ("Chart Data") is
+      invisible to assistive technology.
+    </p>
+  </div>
+
+  <!-- 4. Fake modal — no ARIA -->
+  <div class="example">
+    <div class="example-label">4. Modal — no focus management, no ARIA</div>
+    <div class="demo">
+      <div class="btn-fake" (click)="openBadModal()">Open Modal</div>
+      @if (badModalOpen) {
+        <div class="modal-bad">
+          <div class="modal-content-bad">
+            <p>This is a modal with no role, no aria-modal, no focus trap.</p>
+            <div class="btn-fake" (click)="closeBadModal()">Close</div>
+          </div>
+        </div>
+      }
+    </div>
+    <p class="note">
+      Focus stays behind the modal. Screen readers can still read content underneath.
+      Escape key does not close it.
+    </p>
+  </div>
+
+  <!-- 5. Low color contrast -->
+  <div class="example">
+    <div class="example-label">5. Color contrast — WCAG fail</div>
+    <div class="demo contrast-bad">
+      <p class="text-low-contrast">Important notice: your session expires soon.</p>
+      <p class="text-very-low">Secondary info in very light gray.</p>
+    </div>
+    <p class="note">
+      Light gray <code>#aaaaaa</code> on white fails WCAG AA (ratio ≈ 2.3:1, minimum is
+      4.5:1 for normal text).
+    </p>
+  </div>
+
+  <!-- 6. Span as link -->
+  <div class="example">
+    <div class="example-label">6. Span used as a link</div>
+    <div class="demo">
+      <span class="fake-link" (click)="fakeNav()">Go to documentation</span>
+    </div>
+    <p class="note">
+      Not reachable by Tab. Screen readers do not announce it as a link.
+      Right-click → "Open in new tab" is unavailable.
+    </p>
+  </div>
+
+  <!-- 7. Form validation — visual only -->
+  <div class="example">
+    <div class="example-label">7. Validation error — no announcement</div>
+    <div class="demo">
+      <input
+        type="email"
+        placeholder="Email address"
+        class="input-bad"
+        [class.input-error-bad]="showBadError"
+        [(ngModel)]="badEmail"
+      >
+      <div class="btn-fake" (click)="triggerBadValidation()">Submit</div>
+    </div>
+    <p class="note">
+      The red border signals an error visually, but no error message exists.
+      Screen readers hear nothing — the user has no idea what went wrong or how to fix it.
+    </p>
+  </div>
+
+  <!-- 8. Icon-only button — no label -->
+  <div class="example">
+    <div class="example-label">8. Icon button — no accessible name</div>
+    <div class="demo demo--row">
+      <div class="btn-fake btn-icon-bad">🔔</div>
+      <div class="btn-fake btn-icon-bad">✏️</div>
+      <div class="btn-fake btn-icon-bad">🗑️</div>
+    </div>
+    <p class="note">
+      Screen readers announce "button" with no name. Users cannot tell what each button does
+      without guessing from context. Tab order reaches them but they're meaningless.
+    </p>
+  </div>
+
+  <!-- 9. Loading state — no live region -->
+  <div class="example">
+    <div class="example-label">9. Loading state — invisible to screen readers</div>
+    <div class="demo">
+      <div class="btn-fake" (click)="triggerBadLoading()">
+        @if (isBadLoading) { <span class="spinner-bad"></span> } @else { Fetch Data }
+      </div>
+    </div>
+    <p class="note">
+      The spinner appears visually but there is no live region or status text.
+      Screen reader users get no feedback that something is happening.
+    </p>
+  </div>
+
+  <!-- 10. Color as sole indicator -->
+  <div class="example">
+    <div class="example-label">10. Color as the only indicator</div>
+    <div class="demo">
+      <div class="color-form-bad">
+        <input type="text" placeholder="Full name" class="input-bad">
+        <input type="email" placeholder="Email" class="input-bad input-required-bad">
+        <input type="text" placeholder="Phone" class="input-bad">
+        <input type="email" placeholder="Work email" class="input-bad input-required-bad">
+      </div>
+      <p class="color-legend-bad">Fields with a red border are required</p>
+    </div>
+    <p class="note">
+      <strong>WCAG 1.4.1</strong> — Color alone distinguishes required from optional fields.
+      Users with colour blindness or low vision cannot tell them apart.
+    </p>
+  </div>
+
+</div>

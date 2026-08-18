@@ -1,0 +1,231 @@
+<div class="http-page">
+
+  @if (!compact) {
+  <app-page-header
+    [breadcrumbs]="['Networking', 'HTTP Inspector']"
+    title="🌐 HTTP Inspector">
+    <p>Pick a preset, fire a real request to the backend, and inspect the full
+       response — status code, headers, body, and timing. Every endpoint is live.</p>
+  </app-page-header>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 1 — Request builder                               -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div class="inspector-layout">
+
+    <!-- Left: preset picker -->
+    <aside class="preset-panel">
+      <h2 class="panel-title">Presets</h2>
+      @for (cat of categories; track cat) {
+        <div class="preset-group">
+          <span class="preset-group-label" [class]="'cat-' + cat">{{ cat }}</span>
+          @for (p of presetsByCategory(cat); track p.endpoint) {
+            <button
+              class="preset-btn"
+              [class.active]="selectedPreset === p"
+              (click)="selectPreset(p)">
+              <span class="preset-method" [class]="'method-' + p.method">{{ p.method }}</span>
+              <span class="preset-name">{{ p.label }}</span>
+            </button>
+          }
+        </div>
+      }
+    </aside>
+
+    <!-- Right: request + response -->
+    <div class="request-panel">
+
+      <!-- Request bar -->
+      <div class="request-bar">
+        <span class="req-method" [class]="'method-' + selectedPreset.method">
+          {{ selectedPreset.method }}
+        </span>
+        <code class="req-url">/api/http-demo{{ selectedPreset.endpoint }}</code>
+        <button class="send-btn" [class.loading]="running" [disabled]="running" (click)="sendRequest()">
+          @if (running) { <span class="spinner"></span> Sending… } @else { &#9654; Send }
+        </button>
+      </div>
+
+      <p class="req-desc">{{ selectedPreset.description }}</p>
+
+      <!-- Body editor for non-GET presets -->
+      @if (selectedPreset.method !== 'GET' && selectedPreset.method !== 'DELETE') {
+        <div class="body-editor">
+          <span class="body-label">Request body (JSON)</span>
+          <textarea class="body-textarea" rows="4" [(ngModel)]="customBody" placeholder='{"key": "value"}'></textarea>
+        </div>
+      }
+
+      <!-- Response -->
+      @if (!response && !running) {
+        <div class="response-empty">
+          <span class="empty-icon">&#8593;</span>
+          <p>Click "Send" to fire the request</p>
+        </div>
+      }
+
+      @if (running) {
+        <div class="response-empty pulsing">
+          <span class="empty-icon">⏳</span>
+          <p>Waiting for response…</p>
+        </div>
+      }
+
+      @if (response) {
+        <div class="response-box">
+
+          <!-- Status line -->
+          <div class="status-line">
+            <span class="status-code" [class]="statusClass">{{ response.status }}</span>
+            <span class="status-text">{{ response.statusText || '—' }}</span>
+            <span class="status-timing">{{ response.durationMs }} ms</span>
+          </div>
+
+          @if (response.note) {
+            <div class="response-note">{{ response.note }}</div>
+          }
+
+          <!-- Tabs -->
+          <div class="resp-tabs">
+            <button class="resp-tab" [class.active]="activeTab === 'body'" (click)="activeTab = 'body'">
+              Body
+            </button>
+            <button class="resp-tab" [class.active]="activeTab === 'headers'" (click)="activeTab = 'headers'">
+              Headers <span class="tab-count">{{ response.headers.length }}</span>
+            </button>
+          </div>
+
+          @if (activeTab === 'body') {
+            <pre class="resp-body">
+              @if (response.body) {
+                <code [textContent]="response.body"></code>
+              } @else {
+                <span class="no-body">(empty body — 204 No Content)</span>
+              }
+            </pre>
+          }
+
+          @if (activeTab === 'headers') {
+            <div class="resp-headers">
+              @for (h of response.headers; track h.key) {
+                <div class="header-row">
+                  <span class="h-key">{{ h.key }}</span>
+                  <span class="h-val">{{ h.value }}</span>
+                </div>
+              }
+            </div>
+          }
+
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 2 — Status code reference                         -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">Status code categories</h2>
+    <div class="status-ref-grid">
+      @for (s of statusRef; track s.range) {
+        <div class="status-ref-card" [style.border-top-color]="s.color">
+          <div class="status-ref-header">
+            <span class="status-ref-range" [style.color]="s.color">{{ s.range }}</span>
+            <span class="status-ref-name">{{ s.name }}</span>
+          </div>
+          <p class="status-ref-desc">{{ s.desc }}</p>
+          <p class="status-ref-examples">{{ s.examples }}</p>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 3 — Methods reference                             -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="card">
+    <h2 class="card-title">HTTP methods</h2>
+    <p class="card-desc">
+      <strong>Safe</strong> = never mutates state (can be retried freely).
+      <strong>Idempotent</strong> = same result no matter how many times you call it.
+    </p>
+    <div class="methods-table">
+      <div class="methods-header">
+        <span>Method</span>
+        <span>Safe</span>
+        <span>Idempotent</span>
+        <span>Body</span>
+        <span>Description</span>
+      </div>
+      @for (m of methodsRef; track m.method) {
+        <div class="methods-row">
+          <span class="method-pill" [class]="'method-' + m.method">{{ m.method }}</span>
+          <span [class]="m.safe ? 'bool-yes' : 'bool-no'">{{ m.safe ? '✓' : '✗' }}</span>
+          <span [class]="m.idempotent ? 'bool-yes' : 'bool-no'">{{ m.idempotent ? '✓' : '✗' }}</span>
+          <span [class]="m.body ? 'bool-yes' : 'bool-no'">{{ m.body ? '✓' : '—' }}</span>
+          <span class="method-desc">{{ m.desc }}</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- Section 4 — Key concepts                                  -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <section class="concepts-card">
+    <h2 class="card-title">Key concepts</h2>
+    <div class="concepts-grid">
+
+      <div class="concept-item">
+        <span class="concept-icon">🔁</span>
+        <div>
+          <strong>Idempotency matters for retries</strong>
+          <p>If a GET or PUT times out, the client can safely retry. If a POST times out, retrying may create a duplicate — add an idempotency key to prevent this.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🗂️</span>
+        <div>
+          <strong>401 vs 403</strong>
+          <p>401 means "I don't know who you are — please authenticate." 403 means "I know who you are — you just can't do this." A subtle but important distinction.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">📦</span>
+        <div>
+          <strong>Content-Type negotiation</strong>
+          <p>The client sends Accept: application/json to say what it wants. The server sends Content-Type: application/json to say what it's returning. Always set both.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">⚡</span>
+        <div>
+          <strong>Caching with ETags</strong>
+          <p>Server returns ETag: "abc123" with a response. Client sends If-None-Match: "abc123" next time. If unchanged, server returns 304 Not Modified — no body, zero bandwidth.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🔐</span>
+        <div>
+          <strong>Keep-Alive & HTTP/2</strong>
+          <p>HTTP/1.1 reuses TCP connections (Keep-Alive). HTTP/2 multiplexes multiple requests over one connection. HTTP/3 uses QUIC — no TCP head-of-line blocking.</p>
+        </div>
+      </div>
+
+      <div class="concept-item">
+        <span class="concept-icon">🚦</span>
+        <div>
+          <strong>Rate limiting patterns</strong>
+          <p>429 should include Retry-After. Common strategies: fixed window, sliding window, token bucket. Always rate-limit by IP and by authenticated user separately.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</div>

@@ -1,0 +1,164 @@
+<div class="page">
+
+  <app-page-header [breadcrumbs]="['Cloud', 'S3 Upload']" title="S3 File Upload Demo">
+    <p>
+      Upload a file two ways — directly from the browser via the AWS SDK, or through the
+      Express backend. Bucket: <code>{{ bucket }}</code> · Region: <code>{{ region }}</code>
+    </p>
+  </app-page-header>
+
+  <div class="layout">
+
+    <!-- ── Drop zone ── -->
+    <section class="drop-zone-card"
+             [class.drag-over]="dragging"
+             [class.has-file]="!!selectedFile"
+             (dragover)="onDragOver($event)"
+             (dragleave)="onDragLeave()"
+             (drop)="onDrop($event)"
+             aria-label="File drop zone">
+
+      @if (!selectedFile) {
+        <div class="drop-prompt">
+          <span class="drop-icon" aria-hidden="true">📁</span>
+          <p>Drag &amp; drop a file here, or</p>
+          <label class="file-label" for="file-input">
+            Browse files
+            <input id="file-input" type="file" class="file-input-hidden"
+                   (change)="onFileSelected($event)"
+                   aria-label="Select file to upload">
+          </label>
+          <p class="drop-hint">Max 10 MB · any file type</p>
+        </div>
+      } @else {
+        <div class="file-preview">
+          <span class="file-icon" aria-hidden="true">{{ fileIcon }}</span>
+          <div class="file-meta">
+            <span class="file-name">{{ selectedFile.name }}</span>
+            <span class="file-size">{{ formatSize(selectedFile.size) }} · {{ selectedFile.type || 'unknown type' }}</span>
+          </div>
+          <button class="clear-btn" (click)="clearFile()" aria-label="Remove selected file">✕</button>
+        </div>
+
+        @if (imagePreviewUrl) {
+          <img [src]="imagePreviewUrl" alt="Preview of selected image" class="image-preview">
+        }
+
+        <div class="upload-actions">
+          <button class="btn btn--frontend"
+                  [disabled]="state.status === 'uploading'"
+                  (click)="uploadViaFrontend()"
+                  aria-describedby="frontend-info">
+            @if (state.status === 'uploading' && activeMethod === 'frontend') {
+              <span class="btn-spinner" aria-hidden="true"></span> Uploading…
+            } @else {
+              ⚡ Upload via Frontend SDK
+            }
+          </button>
+          <button class="btn btn--backend"
+                  [disabled]="state.status === 'uploading'"
+                  (click)="uploadViaBackend()"
+                  aria-describedby="backend-info">
+            @if (state.status === 'uploading' && activeMethod === 'backend') {
+              <span class="btn-spinner" aria-hidden="true"></span> Uploading…
+            } @else {
+              🔒 Upload via Backend API
+            }
+          </button>
+        </div>
+      }
+    </section>
+
+    <!-- ── Result ── -->
+    <section class="result-card" aria-live="polite" aria-atomic="true" aria-label="Upload result">
+
+      @if (state.status === 'idle') {
+        <div class="result-idle">
+          <span aria-hidden="true">☁️</span>
+          <p>Select a file and upload to see the result here.</p>
+        </div>
+      }
+
+      @if (state.status === 'uploading') {
+        <div class="result-loading">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Uploading via {{ activeMethod === 'frontend' ? 'Frontend SDK' : 'Backend API' }}…</p>
+        </div>
+      }
+
+      @if (state.status === 'success') {
+        <div class="result-success">
+          <div class="result-badge success">
+            ✓ Uploaded via {{ state.method === 'frontend' ? 'Frontend SDK' : 'Backend API' }}
+          </div>
+          <dl class="result-table">
+            <dt>Bucket</dt><dd><code>{{ state.result.bucket }}</code></dd>
+            <dt>Key</dt><dd><code>{{ state.result.key }}</code></dd>
+            <dt>Region</dt><dd><code>{{ state.result.region }}</code></dd>
+            <dt>Size</dt><dd>{{ formatSize(state.result.size) }}</dd>
+            <dt>Type</dt><dd>{{ state.result.contentType }}</dd>
+            <dt>URL</dt>
+            <dd class="url-cell">
+              <code class="url-code">{{ state.result.url }}</code>
+              <span class="url-note">(accessible only if bucket/object is public)</span>
+            </dd>
+          </dl>
+        </div>
+      }
+
+      @if (state.status === 'error') {
+        <div class="result-error" role="alert">
+          <div class="result-badge error">
+            ✗ Failed ({{ state.method === 'frontend' ? 'Frontend SDK' : 'Backend API' }})
+          </div>
+          <p>{{ state.message }}</p>
+        </div>
+      }
+
+    </section>
+
+    <!-- ── Explainer ── -->
+    <section class="explainer" aria-label="How each upload method works">
+
+      <div class="method-card" id="frontend-info">
+        <div class="method-header frontend">⚡ Frontend SDK</div>
+        <div class="method-body">
+          <p>
+            The browser uses <code>&#64;aws-sdk/client-s3</code> to sign a
+            <strong>PutObjectCommand</strong> with AWS Signature V4 and POST the file bytes
+            directly to <code>s3.{{ region }}.amazonaws.com</code>. No backend request is made.
+          </p>
+          <div class="method-warning">
+            ⚠️ <strong>Requires bucket CORS policy</strong> — add the rule below in
+            your S3 bucket's Permissions → CORS configuration so the browser is allowed
+            to call S3 directly. Also, IAM credentials in the browser bundle are readable
+            by anyone. In production, use <strong>pre-signed URLs</strong> (backend generates
+            a time-limited upload URL, browser uploads directly to S3 without credentials).
+          </div>
+          <pre class="code-block">{{ corsPolicyJson }}</pre>
+          <p class="method-flow">Browser → S3 (direct, signed)</p>
+        </div>
+      </div>
+
+      <div class="method-card" id="backend-info">
+        <div class="method-header backend">🔒 Backend API</div>
+        <div class="method-body">
+          <p>
+            The Angular app posts the file as <code>multipart/form-data</code> to
+            <code>POST /api/s3/upload</code>. Express uses <strong>multer</strong> to
+            read the file into memory, then uploads it to S3 using server-side credentials.
+            The caller's email is stored in S3 object metadata.
+          </p>
+          <div class="method-safe">
+            ✓ <strong>Production-ready pattern.</strong> AWS credentials never leave the
+            server. The JWT is verified before the upload even starts, so unauthenticated
+            uploads are impossible. File validation (type, size) can be enforced server-side.
+          </div>
+          <p class="method-flow">Browser → Express (JWT + multer) → S3</p>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+</div>

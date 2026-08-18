@@ -1,0 +1,310 @@
+<div class="redis-page">
+  <!-- ── Header ─────────────────────────────────────────── -->
+  <app-page-header [breadcrumbs]="['Caching', 'Redis']" title="🔴 Redis">
+    <p>
+      Explore four Redis use-cases: Key-Value storage, caching slow computation,
+      real-time Pub/Sub messaging, and storing structured JSON objects.
+    </p>
+  </app-page-header>
+
+  <!-- ── Redis offline banner ─────────────────────────────────── -->
+  @if (redisOffline()) {
+    <div class="redis-offline-banner">
+      <span class="offline-icon">🔴</span>
+      <div class="offline-body">
+        <strong>Redis is not reachable</strong>
+        <span>{{ redisError() }} Start Redis locally to use this page:</span>
+        <code class="offline-cmd">docker run -d -p 6379:6379 redis:7-alpine</code>
+      </div>
+      <button class="offline-dismiss" (click)="dismissOffline()">✕</button>
+    </div>
+  }
+
+  <!-- ── Tabs ──────────────────────────────────────────────── -->
+  <div class="tabs-bar">
+    <button class="tab-btn" [class.active]="activeTab() === 'kv'"     (click)="activeTab.set('kv')">⚡ Key-Value</button>
+    <button class="tab-btn" [class.active]="activeTab() === 'cache'"  (click)="activeTab.set('cache'); fetchSlowData()">⏱ Caching</button>
+    <button class="tab-btn" [class.active]="activeTab() === 'pubsub'" (click)="activeTab.set('pubsub')">📡 Pub/Sub</button>
+    <button class="tab-btn" [class.active]="activeTab() === 'json'"   (click)="activeTab.set('json')">🗂 JSON</button>
+  </div>
+
+  <!-- ════════════════ KV TAB ════════════════ -->
+  @if (activeTab() === 'kv') {
+    <div class="split-layout">
+      <div class="left-panel">
+        <!-- Set -->
+        <div class="section-card">
+          <h2 class="section-title">SET key</h2>
+          <div class="form-row">
+            <input class="inp" [(ngModel)]="kvKey"   placeholder="key"   />
+            <input class="inp" [(ngModel)]="kvValue" placeholder="value" />
+            <input class="inp inp-sm" type="number" [(ngModel)]="kvTtl" placeholder="TTL (s)" min="0" title="Optional TTL in seconds (0 = no expiry)" />
+            <button class="btn btn-red" (click)="kvSet()" [disabled]="!kvKey.trim() || !kvValue.trim()">SET</button>
+          </div>
+        </div>
+
+        <!-- Get -->
+        <div class="section-card">
+          <h2 class="section-title">GET key</h2>
+          <div class="form-row">
+            <input class="inp" [(ngModel)]="kvGetKey" placeholder="key" (keydown.enter)="kvGet()" />
+            <button class="btn btn-outline" (click)="kvGet()">GET</button>
+          </div>
+          @if (kvGetResult()) {
+            <div class="result-box" [class.result-null]="kvGetResult()!.value === null">
+              @if (kvGetResult()!.value !== null) {
+                <span class="result-val">{{ kvGetResult()!.value }}</span>
+                <span class="result-ttl">TTL: {{ kvGetResult()!.ttl === -1 ? '∞ no expiry' : kvGetResult()!.ttl + 's' }}</span>
+              } @else {
+                <span class="result-nil">(nil) — key does not exist</span>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- All keys -->
+        <div class="section-card">
+          <div class="section-title-row">
+            <h2 class="section-title">All keys</h2>
+            <button class="btn-link" (click)="loadKvEntries()">↻ Refresh</button>
+          </div>
+          @if (kvLoading()) {
+            <div class="loading">Loading…</div>
+          } @else if (kvEntries().length === 0) {
+            <div class="empty">No keys in Redis yet.</div>
+          } @else {
+            <div class="kv-list">
+              @for (e of kvEntries(); track e.key) {
+                <div class="kv-row">
+                  <span class="kv-key">{{ e.key }}</span>
+                  <span class="kv-val">{{ e.value }}</span>
+                  <span class="kv-ttl">{{ e.ttl === -1 ? '∞' : e.ttl + 's' }}</span>
+                  <button class="del-btn" (click)="kvDelete(e.key)">✕</button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="right-panel">
+        <div class="explainer-card">
+          <h3>⚡ Key-Value store</h3>
+          <p>Redis is fundamentally a dictionary: any string key maps to any string value.
+             It lives entirely in RAM — reads and writes are O(1) and typically sub-millisecond.</p>
+          <hr class="divider"/>
+          <h4>Common Redis commands</h4>
+          <div class="cmd-list">
+            <div class="cmd-row"><code>SET key value [EX n]</code><span>Set with optional TTL</span></div>
+            <div class="cmd-row"><code>GET key</code><span>Retrieve value</span></div>
+            <div class="cmd-row"><code>DEL key</code><span>Delete a key</span></div>
+            <div class="cmd-row"><code>TTL key</code><span>Seconds until expiry (-1 = none)</span></div>
+            <div class="cmd-row"><code>KEYS *</code><span>List all keys (avoid in prod)</span></div>
+            <div class="cmd-row"><code>EXPIRE key n</code><span>Set TTL on existing key</span></div>
+          </div>
+          <hr class="divider"/>
+          <h4>Typical use cases</h4>
+          <ul>
+            <li>Session storage</li>
+            <li>Feature flags</li>
+            <li>Rate limit counters</li>
+            <li>Distributed locks</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ════════════════ CACHE TAB ════════════════ -->
+  @if (activeTab() === 'cache') {
+    <div class="split-layout">
+      <div class="left-panel">
+        <div class="section-card">
+          <h2 class="section-title">Cache demo</h2>
+          <p class="section-desc">
+            The backend computes a list of primes (takes ~800 ms) and caches the result for 30 seconds.
+            Click <strong>Fetch</strong> repeatedly — subsequent calls return instantly from Redis.
+          </p>
+
+          <div class="cache-actions">
+            <button class="btn btn-red" (click)="fetchSlowData()" [disabled]="cacheLoading()">
+              {{ cacheLoading() ? 'Fetching…' : 'Fetch slow data' }}
+            </button>
+            @if (cacheResult()) {
+              <button class="btn btn-outline" (click)="invalidateCache()">Invalidate cache</button>
+            }
+          </div>
+
+          @if (cacheResult()) {
+            <div class="cache-result">
+              <div class="cache-badges">
+                <span class="badge" [class.badge-hit]="cacheResult()!.cacheHit" [class.badge-miss]="!cacheResult()!.cacheHit">
+                  {{ cacheResult()!.cacheHit ? '✓ Cache HIT' : '✗ Cache MISS' }}
+                </span>
+                <span class="badge badge-neutral">{{ cacheElapsed() }}ms</span>
+                <span class="badge badge-neutral">TTL {{ cacheResult()!.ttl }}s</span>
+              </div>
+              <div class="cache-info">
+                <div class="info-row"><span>Generated at</span><code>{{ cacheResult()!.data.generatedAt }}</code></div>
+                <div class="info-row"><span>Primes found</span><code>{{ cacheResult()!.data.primes.length }} primes ≤ 500</code></div>
+                <div class="info-row"><span>Message</span><span class="msg">{{ cacheResult()!.data.message }}</span></div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="right-panel">
+        <div class="explainer-card">
+          <h3>⏱ Cache-aside pattern</h3>
+          <p>The server checks Redis before doing expensive work.
+             On a miss it runs the computation and stores the result with a TTL.
+             The next caller gets the cached version — no recomputation needed.</p>
+          <div class="flow-diagram">
+            <div class="flow-step">Request arrives</div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-step"><strong>Redis GET</strong></div>
+            <div class="flow-split">
+              <div>
+                <div class="flow-label miss">MISS</div>
+                <div class="flow-step">Run computation (~800ms)</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-step"><strong>Redis SET EX 30</strong></div>
+              </div>
+              <div>
+                <div class="flow-label hit">HIT</div>
+                <div class="flow-step">Return cached instantly</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ════════════════ PUB/SUB TAB ════════════════ -->
+  @if (activeTab() === 'pubsub') {
+    <div class="split-layout">
+      <div class="left-panel">
+        <div class="section-card">
+          <div class="section-title-row">
+            <h2 class="section-title">Publish message</h2>
+            <span class="socket-status" [class.connected]="socketConnected()">
+              {{ socketConnected() ? '● Connected' : '○ Disconnected' }}
+            </span>
+          </div>
+          <p class="section-desc">
+            Publish to the <code>tech-lab:events</code> Redis channel.
+            The backend subscriber relays messages to all connected browser clients via Socket.io.
+            Open this page in a second tab to see real-time delivery.
+          </p>
+          <div class="form-row">
+            <input class="inp" [(ngModel)]="pubMessage" placeholder="Your message…" (keydown.enter)="publish()" />
+            <button class="btn btn-red" (click)="publish()" [disabled]="!pubMessage.trim() || pubLoading()">Publish</button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title-row">
+            <h2 class="section-title">Received messages</h2>
+            @if (receivedMessages().length > 0) {
+              <button class="btn-link" (click)="clearMessages()">Clear</button>
+            }
+          </div>
+          @if (receivedMessages().length === 0) {
+            <div class="empty">No messages yet — publish one above.</div>
+          } @else {
+            <div class="msg-list">
+              @for (msg of receivedMessages(); track msg.sentAt) {
+                <div class="msg-row">
+                  <span class="msg-text">{{ msg.message }}</span>
+                  <span class="msg-time">{{ msg.sentAt | date:'HH:mm:ss' }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="right-panel">
+        <div class="explainer-card">
+          <h3>📡 Redis Pub/Sub</h3>
+          <p>Publishers send messages to a named channel. Any number of subscribers
+             receive them in real time — without polling and without storing anything.</p>
+          <hr class="divider"/>
+          <h4>How this demo works</h4>
+          <ol class="steps">
+            <li>Browser calls <code>POST /api/redis/publish</code></li>
+            <li>Backend publishes to <code>tech-lab:events</code> channel</li>
+            <li>A dedicated Redis subscriber (started at boot) receives the message</li>
+            <li>It re-emits via Socket.io to all connected browser clients</li>
+            <li>Angular subscription receives <code>redis:message</code> event</li>
+          </ol>
+          <hr class="divider"/>
+          <h4>Redis vs Socket.io</h4>
+          <p>Redis Pub/Sub is server-to-server; Socket.io is server-to-browser.
+             This relay pattern lets multiple Node.js instances share events through Redis
+             and deliver them to all clients — the foundation of horizontal scaling.</p>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ════════════════ JSON TAB ════════════════ -->
+  @if (activeTab() === 'json') {
+    <div class="split-layout">
+      <div class="left-panel">
+        <!-- Set -->
+        <div class="section-card">
+          <h2 class="section-title">Store JSON object</h2>
+          <div class="json-form">
+            <label class="field-label">Key</label>
+            <input class="inp" [(ngModel)]="jsonKey" placeholder="e.g. user:profile" />
+            <label class="field-label">Value (JSON)</label>
+            <textarea class="json-textarea" [(ngModel)]="jsonValue" rows="6" spellcheck="false"></textarea>
+            @if (jsonError()) {
+              <div class="error-msg">⚠ {{ jsonError() }}</div>
+            }
+            <button class="btn btn-red" (click)="jsonSet()" [disabled]="jsonLoading()">
+              {{ jsonLoading() ? 'Saving…' : 'SET (stored 5 min)' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Get -->
+        <div class="section-card">
+          <h2 class="section-title">Retrieve JSON object</h2>
+          <div class="form-row">
+            <input class="inp" [(ngModel)]="jsonGetKey" placeholder="key" (keydown.enter)="jsonGet()" />
+            <button class="btn btn-outline" (click)="jsonGet()">GET</button>
+          </div>
+          @if (jsonResult() !== null) {
+            <pre class="json-result">{{ jsonStringify(jsonResult()) }}</pre>
+          }
+        </div>
+      </div>
+
+      <div class="right-panel">
+        <div class="explainer-card">
+          <h3>🗂 JSON in Redis</h3>
+          <p>Redis stores string values only — but you can serialize any object with
+             <code>JSON.stringify</code> and deserialize with <code>JSON.parse</code>.
+             This is a common pattern for caching structured responses.</p>
+          <hr class="divider"/>
+          <p>The full Redis Stack (RedisJSON module) adds native JSON support with
+             <code>JSON.SET</code> / <code>JSON.GET</code> and path queries.
+             This demo uses plain strings for zero-dependency compatibility.</p>
+          <hr class="divider"/>
+          <h4>Pattern</h4>
+          <pre class="code-block">// Store
+SET user:1 '&#123;"name":"Alice"&#125;' EX 300
+
+// Retrieve
+GET user:1
+// → '&#123;"name":"Alice"&#125;'
+JSON.parse(result) // → object</pre>
+        </div>
+      </div>
+    </div>
+  }
+</div>

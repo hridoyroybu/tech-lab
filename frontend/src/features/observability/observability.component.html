@@ -1,0 +1,343 @@
+<app-page-header
+  [breadcrumbs]="['Backend Patterns', 'Observability']"
+  title="Observability"
+>
+  <p class="header-desc">
+    Real-time metrics from this Express app — requests, latency, errors, memory
+  </p>
+</app-page-header>
+
+<!-- ── Health Banner ──────────────────────────────────────────── -->
+<div class="health-banner">
+  <div class="health-banner__left">
+    <span class="health-dot" [class.health-dot--live]="connected()" [class.health-dot--dead]="!connected()"></span>
+    <span class="health-status">{{ connected() ? 'Live' : 'Disconnected' }}</span>
+
+    @if (metrics(); as m) {
+      <span class="health-sep">·</span>
+      <span class="health-item"><span class="health-label">Uptime</span> {{ formatUptime(m.uptime) }}</span>
+      <span class="health-sep">·</span>
+      <span class="health-item"><span class="health-label">Memory</span> {{ m.memoryMB | number:'1.1-1' }} MB</span>
+      <span class="health-sep">·</span>
+      <span class="health-item"><span class="health-label">Req/60s</span> {{ m.last60s.count }}</span>
+      <span class="health-sep">·</span>
+      <span class="health-item">
+        <span class="health-label">Error rate</span>
+        <span [style.color]="healthColor()">{{ m.last60s.errorRate | number:'1.1-1' }}%</span>
+      </span>
+    }
+  </div>
+
+  <button
+    class="btn btn--ghost btn--sm"
+    (click)="connected() ? disconnect() : connect()"
+  >
+    {{ connected() ? 'Disconnect' : 'Connect' }}
+  </button>
+</div>
+
+<!-- ── Main layout ─────────────────────────────────────────────── -->
+<div class="obs-layout">
+  <div class="obs-main">
+
+    <!-- Tab nav -->
+    <div class="tab-nav" role="tablist">
+      <button role="tab" class="tab-nav__btn" [class.tab-nav__btn--active]="activeTab() === 'overview'"   (click)="setTab('overview')">📊 Overview</button>
+      <button role="tab" class="tab-nav__btn" [class.tab-nav__btn--active]="activeTab() === 'requests'"   (click)="setTab('requests')">📋 Request Log</button>
+      <button role="tab" class="tab-nav__btn" [class.tab-nav__btn--active]="activeTab() === 'latency'"    (click)="setTab('latency')">⏱ Latency</button>
+      <button role="tab" class="tab-nav__btn" [class.tab-nav__btn--active]="activeTab() === 'routes'"     (click)="setTab('routes')">🗺 Routes</button>
+    </div>
+
+    <!-- ── Overview tab ─────────────────────────────────────── -->
+    @if (activeTab() === 'overview') {
+      <div class="tab-content" role="tabpanel">
+
+        @if (metrics(); as m) {
+          <!-- Stat cards -->
+          <div class="stat-grid">
+            <div class="stat-card stat-card--slate">
+              <div class="stat-card__label">Total Requests</div>
+              <div class="stat-card__value">{{ m.totalRequests }}</div>
+              <div class="stat-card__desc">All-time recorded</div>
+            </div>
+            <div class="stat-card stat-card--blue">
+              <div class="stat-card__label">Req / 60s</div>
+              <div class="stat-card__value">{{ m.last60s.count }}</div>
+              <div class="stat-card__desc">Last 60 seconds</div>
+            </div>
+            <div class="stat-card stat-card--dynamic" [style.--health-color]="healthColor()">
+              <div class="stat-card__label">Error Rate</div>
+              <div class="stat-card__value" [style.color]="healthColor()">
+                {{ m.last60s.errorRate | number:'1.1-1' }}%
+              </div>
+              <div class="stat-card__desc">{{ m.last60s.errorCount }} errors in last 60s</div>
+            </div>
+            <div class="stat-card stat-card--purple">
+              <div class="stat-card__label">Avg Response</div>
+              <div class="stat-card__value">{{ m.last60s.avgDuration }}</div>
+              <div class="stat-card__desc">ms (last 60s)</div>
+            </div>
+          </div>
+
+          <!-- Timeline chart -->
+          <div class="chart-card">
+            <div class="chart-card__title">Requests per second (last 60s)</div>
+            <svg class="timeline-svg" viewBox="0 0 400 80" preserveAspectRatio="none">
+              <!-- Grid lines -->
+              <line x1="0" y1="18" x2="400" y2="18" stroke="#334155" stroke-opacity="0.4"/>
+              <line x1="0" y1="35" x2="400" y2="35" stroke="#334155" stroke-opacity="0.4"/>
+              <line x1="0" y1="52" x2="400" y2="52" stroke="#334155" stroke-opacity="0.4"/>
+              <line x1="0" y1="70" x2="400" y2="70" stroke="#334155" stroke-opacity="0.4"/>
+
+              <!-- Requests polyline -->
+              @if (timelinePoints(timeline()).length > 0) {
+                <polyline
+                  [attr.points]="timelinePoints(timeline())"
+                  fill="none"
+                  stroke="#3b82f6"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                />
+              }
+
+              <!-- Errors polyline -->
+              @if (errorPoints(timeline()).length > 0) {
+                <polyline
+                  [attr.points]="errorPoints(timeline())"
+                  fill="none"
+                  stroke="#ef4444"
+                  stroke-width="1.5"
+                  stroke-dasharray="4 3"
+                  stroke-linejoin="round"
+                />
+              }
+            </svg>
+            <div class="chart-labels">
+              <span>60s ago</span>
+              <div class="chart-legend">
+                <span class="chart-legend__item chart-legend__item--blue">requests</span>
+                <span class="chart-legend__item chart-legend__item--red">errors</span>
+              </div>
+              <span>now</span>
+            </div>
+          </div>
+
+          <!-- Status breakdown -->
+          <div class="status-breakdown">
+            <div class="status-breakdown__title">Status code breakdown</div>
+            @for (entry of [['2xx','#22c55e'],['3xx','#3b82f6'],['4xx','#f59e0b'],['5xx','#ef4444']]; track entry[0]) {
+              <div class="status-bar">
+                <span class="status-bar__label" [style.color]="entry[1]">{{ entry[0] }}</span>
+                <span class="status-bar__count">{{ m.statusBreakdown[entry[0]] || 0 }}</span>
+                <div class="status-bar__track">
+                  <div
+                    class="status-bar__fill"
+                    [style.background]="entry[1]"
+                    [style.width.%]="statusPct(entry[0])"
+                  ></div>
+                </div>
+                <span class="status-bar__pct">{{ statusPct(entry[0]) | number:'1.0-0' }}%</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="no-data">Waiting for first metrics push…</div>
+        }
+      </div>
+    }
+
+    <!-- ── Request Log tab ──────────────────────────────────── -->
+    @if (activeTab() === 'requests') {
+      <div class="tab-content" role="tabpanel">
+        <p class="tab-intro">Top 5 routes by request count. For a live log stream, see the SSE page.</p>
+
+        @if (metrics()?.topRoutes?.length) {
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Route</th>
+                <th>Requests</th>
+                <th>Avg Latency</th>
+                <th>Error Rate</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (route of metrics()!.topRoutes; track route.path) {
+                <tr>
+                  <td><code class="route-path">{{ route.path }}</code></td>
+                  <td><span class="badge badge--blue">{{ route.count }}</span></td>
+                  <td><span class="badge" [style.background]="'#1e293b'" [style.color]="routeAvgColor(route.avgMs)">{{ route.avgMs }} ms</span></td>
+                  <td>
+                    <span class="rate-badge" [class]="errorRateClass(route.errorRate)">
+                      {{ route.errorRate | number:'1.1-1' }}%
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <div class="no-data">No routes recorded yet — generate some traffic below or interact with the app.</div>
+        }
+      </div>
+    }
+
+    <!-- ── Latency tab ──────────────────────────────────────── -->
+    @if (activeTab() === 'latency') {
+      <div class="tab-content" role="tabpanel">
+
+        @if (metrics(); as m) {
+          <div class="latency-cards">
+            <div class="latency-card">
+              <div class="latency-card__label">p50</div>
+              <div class="latency-card__value" [style.color]="latencyColor(m.latency.p50)">{{ m.latency.p50 }} ms</div>
+              <div class="latency-card__desc">Typical response — half of requests faster than this</div>
+              <div class="latency-gauge">
+                <div class="latency-gauge__fill" [style.width.%]="latencyBarPct(m.latency.p50)" [style.background]="latencyColor(m.latency.p50)"></div>
+              </div>
+            </div>
+            <div class="latency-card">
+              <div class="latency-card__label">p95</div>
+              <div class="latency-card__value" [style.color]="latencyColor(m.latency.p95)">{{ m.latency.p95 }} ms</div>
+              <div class="latency-card__desc">Slow responses — 1 in 20 requests takes longer</div>
+              <div class="latency-gauge">
+                <div class="latency-gauge__fill" [style.width.%]="latencyBarPct(m.latency.p95)" [style.background]="latencyColor(m.latency.p95)"></div>
+              </div>
+            </div>
+            <div class="latency-card">
+              <div class="latency-card__label">p99</div>
+              <div class="latency-card__value" [style.color]="latencyColor(m.latency.p99)">{{ m.latency.p99 }} ms</div>
+              <div class="latency-card__desc">Worst case — 1 in 100 requests</div>
+              <div class="latency-gauge">
+                <div class="latency-gauge__fill" [style.width.%]="100" [style.background]="latencyColor(m.latency.p99)"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status pill grid -->
+          <div class="status-pills-section">
+            <div class="status-pills-section__title">Status code counts</div>
+            <div class="status-pills">
+              @for (entry of (m.statusBreakdown | keyvalue); track entry.key) {
+                <span class="status-pill">{{ entry.key }}: {{ entry.value }}</span>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="no-data">Waiting for metrics…</div>
+        }
+      </div>
+    }
+
+    <!-- ── Routes tab ────────────────────────────────────────── -->
+    @if (activeTab() === 'routes') {
+      <div class="tab-content" role="tabpanel">
+
+        @if (metrics()?.topRoutes?.length) {
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Route</th>
+                <th>Count</th>
+                <th>Avg ms</th>
+                <th>Error %</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (route of metrics()!.topRoutes; track route.path) {
+                <tr>
+                  <td><code class="route-path">{{ route.path }}</code></td>
+                  <td><span class="badge badge--blue">{{ route.count }}</span></td>
+                  <td>
+                    <span class="badge" [style.color]="routeAvgColor(route.avgMs)" [style.background]="'#1e293b'">
+                      {{ route.avgMs }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="rate-badge" [class]="errorRateClass(route.errorRate)">
+                      {{ route.errorRate | number:'1.1-1' }}%
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <div class="no-data">No route data yet.</div>
+        }
+
+        <!-- Generate Traffic -->
+        <div class="traffic-section">
+          <div class="traffic-section__title">Generate Traffic</div>
+          <p class="traffic-section__desc">
+            Fire 10 GET requests to <code>/health</code> to populate the metrics.
+          </p>
+          <div class="traffic-section__actions">
+            <button
+              class="btn btn--outline"
+              [disabled]="firing()"
+              (click)="fireRequests()"
+            >
+              @if (firing()) {
+                Firing… ({{ firedCount() }}/10)
+              } @else {
+                Fire 10 requests to this app
+              }
+            </button>
+            @if (firedCount() > 0 && !firing()) {
+              <span class="traffic-status">Fired {{ firedCount() }} requests</span>
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+  </div>
+
+  <!-- ── Right sidebar ──────────────────────────────────────── -->
+  <aside class="obs-sidebar">
+    <div class="concept-card">
+      <h3 class="concept-card__title">The 3 Pillars</h3>
+      <ul class="concept-card__list">
+        <li><strong>Metrics</strong> — what happened (counts, rates, durations)</li>
+        <li><strong>Logs</strong> — why it happened (events, errors, context)</li>
+        <li><strong>Traces</strong> — where it happened (request flow across services)</li>
+      </ul>
+      <p class="concept-card__note">This dashboard implements <strong>Metrics</strong> from scratch — no Prometheus, no agents.</p>
+    </div>
+
+    <div class="concept-card">
+      <h3 class="concept-card__title">RED Method</h3>
+      <ul class="concept-card__list">
+        <li><strong>R</strong>ate — requests per second</li>
+        <li><strong>E</strong>rrors — failed requests per second</li>
+        <li><strong>D</strong>uration — response time distribution</li>
+      </ul>
+      <p class="concept-card__note">Introduced by Tom Wilkie at Weaveworks. Applies to any service handling requests.</p>
+    </div>
+
+    <div class="concept-card">
+      <h3 class="concept-card__title">p50 / p95 / p99</h3>
+      <ul class="concept-card__list">
+        <li><strong>p50</strong> — half of users are faster than this</li>
+        <li><strong>p95</strong> — 95% of users are faster</li>
+        <li><strong>p99</strong> — only 1% are slower; critical for SLAs</li>
+      </ul>
+      <p class="concept-card__note">
+        Averages hide tail latency. A p99 of 2s with a p50 of 20ms means 1 in 100 users waits 100x longer.
+      </p>
+    </div>
+
+    <div class="concept-card">
+      <h3 class="concept-card__title">Real Tools</h3>
+      <ul class="concept-card__list">
+        <li><strong>Prometheus</strong> — pull-based metric collection</li>
+        <li><strong>Grafana</strong> — dashboards and alerting</li>
+        <li><strong>Datadog</strong> — SaaS APM + metrics + logs</li>
+        <li><strong>New Relic</strong> — full-stack observability</li>
+        <li><strong>AWS CloudWatch</strong> — native AWS metrics</li>
+      </ul>
+      <p class="concept-card__note">This demo implements the same concepts — circular buffer, percentiles, RED metrics — without any external dependency.</p>
+    </div>
+  </aside>
+</div>

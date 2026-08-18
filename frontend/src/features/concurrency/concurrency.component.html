@@ -1,0 +1,392 @@
+<app-page-header
+  title="Concurrency & Distributed Locks"
+  subtitle="Race conditions happen when async operations share state — see one in action, then fix it"
+/>
+
+<div class="conc-container">
+
+  <!-- ── Balance card ────────────────────────────────────────── -->
+  <div class="balance-card">
+    <div class="balance-inner">
+      <div class="balance-label">Current Balance</div>
+      <div
+        class="balance-amount"
+        [class.balance--correct]="correctResult()"
+        [class.balance--wrong]="raceDetected()"
+      >
+        ${{ balance() | number }}
+      </div>
+
+      @if (expectedFinal() !== null) {
+        <div class="balance-expected">
+          Expected: <strong>${{ expectedFinal() | number }}</strong>
+          @if (activeTab() === 'optimistic') {
+            &nbsp;&nbsp; Version: <strong class="version-badge">v{{ version() }}</strong>
+          }
+        </div>
+      }
+
+      @if (raceDetected()) {
+        <div class="race-banner">
+          RACE DETECTED 💥 — Lost ${{ raceLost() | number }} to concurrent overwrites
+        </div>
+      }
+
+      @if (correctResult()) {
+        <div class="correct-banner">
+          ✅ Correct — all transfers applied without data loss
+        </div>
+      }
+    </div>
+
+    <button class="btn-reset" (click)="reset()" [disabled]="running()">
+      ↺ Reset to $1000
+    </button>
+  </div>
+
+  <!-- ── Main layout ────────────────────────────────────────── -->
+  <div class="main-layout">
+
+    <!-- ── Left panel ─────────────────────────────────────── -->
+    <div class="left-panel">
+
+      <!-- Controls -->
+      <div class="controls-card">
+        <div class="control-row">
+          <label class="ctrl-label">
+            Concurrent requests:
+            <strong class="ctrl-value">{{ concurrency() }}</strong>
+          </label>
+          <input
+            type="range"
+            min="2" max="10"
+            [ngModel]="concurrency()"
+            (ngModelChange)="concurrency.set($event)"
+            class="slider"
+          />
+        </div>
+
+        <div class="control-row">
+          <label class="ctrl-label">Amount per transfer ($):</label>
+          <input
+            type="number"
+            min="10" max="200" step="10"
+            [ngModel]="amount()"
+            (ngModelChange)="amount.set($event)"
+            class="amount-input"
+          />
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button
+          class="tab-btn tab-btn--red"
+          [class.active]="activeTab() === 'race'"
+          (click)="setTab('race')"
+        >⚡ Race Condition</button>
+        <button
+          class="tab-btn tab-btn--green"
+          [class.active]="activeTab() === 'locked'"
+          (click)="setTab('locked')"
+        >🔒 Distributed Lock</button>
+        <button
+          class="tab-btn tab-btn--blue"
+          [class.active]="activeTab() === 'optimistic'"
+          (click)="setTab('optimistic')"
+        >🔁 Optimistic Locking</button>
+      </div>
+
+      <!-- ── Race Condition Tab ───────────────────────────── -->
+      @if (activeTab() === 'race') {
+        <div class="tab-content">
+
+          <div class="explain-box explain-box--red">
+            <h4 class="explain-title">What will happen:</h4>
+            <ol class="explain-list">
+              <li>All {{ concurrency() }} requests fire simultaneously</li>
+              <li>Each reads balance = $1000</li>
+              <li>Each subtracts ${{ amount() }} and writes ${{ 1000 - amount() }}</li>
+              <li>Final balance: ${{ 1000 - amount() }} instead of ${{ raceExpected() }}</li>
+            </ol>
+            <p class="explain-note">
+              Node.js is single-threaded but the 80ms async gap between READ and WRITE
+              lets all {{ concurrency() }} requests read the same stale value before any writes.
+            </p>
+          </div>
+
+          <button
+            class="run-btn run-btn--red"
+            (click)="runDemo('race')"
+            [disabled]="running()"
+          >
+            @if (running()) { ⏳ Running… }
+            @else { ⚡ Fire {{ concurrency() }} Concurrent Transfers (No Lock) }
+          </button>
+
+          @if (ops().length > 0) {
+            <div class="ops-section">
+              <h4 class="section-title">Operation Timeline</h4>
+              <div class="table-wrap">
+                <table class="ops-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Op ID</th>
+                      <th>Read</th>
+                      <th>Wrote</th>
+                      <th>Duration</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (op of ops(); track op.opId) {
+                      <tr [class.stale-row]="isStaleRead(op)">
+                        <td class="mono">{{ op.seq }}</td>
+                        <td class="mono op-id">{{ op.opId }}</td>
+                        <td class="mono">${{ op.balanceBefore | number }}</td>
+                        <td class="mono">${{ op.balanceAfter | number }}</td>
+                        <td class="mono">{{ op.durationMs }}ms</td>
+                        <td>
+                          @if (isStaleRead(op)) {
+                            <span class="stale-badge">STALE READ</span>
+                          } @else {
+                            <span class="first-badge">first</span>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="summary-box summary-box--red">
+                <span>Expected <strong>${{ expectedFinal() | number }}</strong></span>
+                <span class="dot">·</span>
+                <span>Got <strong>${{ balance() | number }}</strong></span>
+                <span class="dot">·</span>
+                <span>Lost <strong class="lost-amount">${{ raceLost() | number }} 💸</strong></span>
+              </div>
+            </div>
+          }
+
+        </div>
+      }
+
+      <!-- ── Distributed Lock Tab ────────────────────────── -->
+      @if (activeTab() === 'locked') {
+        <div class="tab-content">
+
+          <div class="explain-box explain-box--green">
+            <h4 class="explain-title">Redis SETNX Lock:</h4>
+            <pre class="code-block">SET conc:lock &lt;unique-id&gt; NX PX 5000</pre>
+            <p class="explain-note">
+              Only ONE request holds the lock at a time. Others spin-wait until released.
+              The unique value prevents one process from releasing another's lock.
+            </p>
+          </div>
+
+          <button
+            class="run-btn run-btn--green"
+            (click)="runDemo('locked')"
+            [disabled]="running()"
+          >
+            @if (running()) { ⏳ Running… }
+            @else { 🔒 Fire {{ concurrency() }} Locked Transfers }
+          </button>
+
+          @if (ops().length > 0) {
+            <div class="ops-section">
+              <h4 class="section-title">Operation Timeline</h4>
+              <div class="table-wrap">
+                <table class="ops-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Op ID</th>
+                      <th>Lock Wait</th>
+                      <th>Read</th>
+                      <th>Wrote</th>
+                      <th>Duration</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (op of ops(); track op.opId) {
+                      <tr>
+                        <td class="mono">{{ op.seq }}</td>
+                        <td class="mono op-id">{{ op.opId }}</td>
+                        <td class="mono" [style.color]="lockWaitColor(op.lockWaitMs ?? 0)">
+                          {{ op.lockWaitMs ?? 0 }}ms
+                        </td>
+                        <td class="mono">${{ op.balanceBefore | number }}</td>
+                        <td class="mono">${{ op.balanceAfter | number }}</td>
+                        <td class="mono">{{ op.durationMs }}ms</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="summary-box summary-box--green">
+                ✅ All {{ ops().length }} × ${{ amount() }} transfers applied correctly
+                — final balance ${{ balance() | number }}
+              </div>
+
+              <div class="explain-box explain-box--dim">
+                <h4 class="explain-title">Lua atomic release script:</h4>
+                <pre class="code-block">if redis.call("get", KEYS[1]) == ARGV[1] then
+  return redis.call("del", KEYS[1])
+end</pre>
+                <p class="explain-note">
+                  Atomic check-and-delete — prevents a request from releasing a lock it no longer owns.
+                  Without this, a slow process could accidentally free another process's lock.
+                </p>
+              </div>
+            </div>
+          }
+
+        </div>
+      }
+
+      <!-- ── Optimistic Locking Tab ──────────────────────── -->
+      @if (activeTab() === 'optimistic') {
+        <div class="tab-content">
+
+          <div class="explain-box explain-box--blue">
+            <h4 class="explain-title">No lock acquired. Instead:</h4>
+            <ol class="explain-list">
+              <li>Read balance + version</li>
+              <li>Do work (80ms delay)</li>
+              <li>Write ONLY IF version hasn't changed (CAS)</li>
+              <li>If version changed → retry from step 1</li>
+            </ol>
+            <p class="explain-note">
+              The Lua compare-and-swap atomically checks the version and writes only if it matches.
+              Losing requests retry with fresh data rather than overwriting stale values.
+            </p>
+          </div>
+
+          <button
+            class="run-btn run-btn--blue"
+            (click)="runDemo('optimistic')"
+            [disabled]="running()"
+          >
+            @if (running()) { ⏳ Running… }
+            @else { 🔁 Fire {{ concurrency() }} Optimistic Transfers }
+          </button>
+
+          @if (ops().length > 0) {
+            <div class="ops-section">
+              <h4 class="section-title">Operation Timeline</h4>
+              <div class="table-wrap">
+                <table class="ops-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Op ID</th>
+                      <th>Read v</th>
+                      <th>Wrote v</th>
+                      <th>Read $</th>
+                      <th>Wrote $</th>
+                      <th>Retries</th>
+                      <th>Duration</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (op of ops(); track op.opId) {
+                      <tr [class.retried-row]="(op.retries ?? 0) > 0">
+                        <td class="mono">{{ op.seq }}</td>
+                        <td class="mono op-id">{{ op.opId }}</td>
+                        <td class="mono muted">v{{ op.version }}</td>
+                        <td class="mono muted">v{{ op.newVersion }}</td>
+                        <td class="mono">${{ op.balanceBefore | number }}</td>
+                        <td class="mono">${{ op.balanceAfter | number }}</td>
+                        <td class="mono">
+                          @if ((op.retries ?? 0) > 0) {
+                            <span class="retry-badge">{{ op.retries }}x retry</span>
+                          } @else {
+                            <span class="first-badge">first try</span>
+                          }
+                        </td>
+                        <td class="mono">{{ op.durationMs }}ms</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="summary-box summary-box--blue">
+                ✅ All {{ ops().length }} × ${{ amount() }} transfers applied correctly
+                — final balance ${{ balance() | number }}
+              </div>
+
+              <div class="callout-box">
+                <strong>Optimistic vs Pessimistic locking:</strong>
+                Optimistic locking is better when conflicts are rare — no blocking, high throughput.
+                Pessimistic (mutex) locking is better when conflicts are frequent — prevents wasted retries.
+              </div>
+            </div>
+          }
+
+        </div>
+      }
+
+    </div>
+
+    <!-- ── Right sidebar ──────────────────────────────────── -->
+    <aside class="sidebar">
+
+      <div class="concept-card">
+        <h4 class="concept-title">Why race conditions happen</h4>
+        <p class="concept-body">
+          Node.js is single-threaded, but async operations (awaited I/O) yield the event loop.
+          Another request can run between your READ and WRITE. With an 80ms delay, all {{ concurrency() }}
+          requests read the same stale balance before any of them writes back.
+        </p>
+        <pre class="mini-code">GET balance=1000  → await 80ms → SET balance=900
+              GET balance=1000  → await 80ms → SET balance=900
+                    ↑ both read 1000, both write 900 — one write is lost</pre>
+      </div>
+
+      <div class="concept-card">
+        <h4 class="concept-title">Redis SETNX</h4>
+        <p class="concept-body">
+          <code class="inline-code">SET key value NX PX ttl</code> — atomic, only succeeds if the key
+          does not exist. The <code class="inline-code">NX</code> flag is the mutex primitive.
+          <code class="inline-code">PX ttl</code> auto-expires the lock if the holder crashes.
+        </p>
+      </div>
+
+      <div class="concept-card">
+        <h4 class="concept-title">Lock ownership</h4>
+        <p class="concept-body">
+          Always store a unique value (e.g. a random op ID) in the lock. Use a Lua script to
+          atomically check the value matches before deleting. Without this, a slow process
+          might release a lock owned by a different process.
+        </p>
+      </div>
+
+      <div class="concept-card">
+        <h4 class="concept-title">Optimistic vs Pessimistic</h4>
+        <p class="concept-body">
+          <strong>Optimistic:</strong> assume no conflict, retry on version mismatch.
+          Great for low-contention reads. Can waste work under heavy contention.<br/><br/>
+          <strong>Pessimistic:</strong> assume conflict, block others immediately.
+          Predictable under high contention. Can become a bottleneck (serialization).
+        </p>
+      </div>
+
+      <div class="concept-card">
+        <h4 class="concept-title">Real-world examples</h4>
+        <ul class="concept-list">
+          <li>🛒 Inventory systems — overselling when two users buy the last item</li>
+          <li>🏦 Bank transfers — double-spend without atomic operations</li>
+          <li>🎟️ Ticket booking — same seat sold twice under concurrent load</li>
+          <li>⚙️ Distributed job queues — same job picked up by two workers</li>
+          <li>📦 Order fulfillment — stock decremented twice for one order</li>
+        </ul>
+      </div>
+
+    </aside>
+  </div>
+</div>

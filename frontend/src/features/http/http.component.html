@@ -1,0 +1,134 @@
+<div class="http-topic">
+  <app-page-header
+    [breadcrumbs]="['Networking', 'HTTP & HTTPS']"
+    title="HTTP & HTTPS">
+    <p>
+      One practical place for the web's request/response model: HTTP basics, HTTPS, methods,
+      status codes, redirects, caching, and protocol versions.
+    </p>
+  </app-page-header>
+
+  <nav class="topic-tabs" aria-label="HTTP topic sections">
+    @for (tab of tabs; track tab.id) {
+      <button
+        type="button"
+        class="topic-tab"
+        [class.active]="activeTab() === tab.id"
+        (click)="activeTab.set(tab.id)">
+        <span>{{ tab.label }}</span>
+        <small>{{ tab.sub }}</small>
+      </button>
+    }
+  </nav>
+
+  @if (activeTab() === 'basics') {
+    <section class="basics-grid">
+      <div class="intro-panel">
+        <p class="eyebrow">Mental model</p>
+        <h2>HTTP is a structured conversation</h2>
+        <p>
+          The browser or client sends a request. The server returns a response. Everything else
+          you use every day, REST APIs, HTML pages, auth cookies, JSON, redirects, downloads,
+          caching, sits inside that simple exchange.
+        </p>
+        <div class="flow-line">
+          <span>Client</span>
+          <strong>Request</strong>
+          <span>Server</span>
+          <strong>Response</strong>
+          <span>Client</span>
+        </div>
+      </div>
+
+      <div class="intro-panel accent">
+        <p class="eyebrow">HTTPS</p>
+        <h2>HTTPS is HTTP inside TLS</h2>
+        <p>
+          HTTPS does not change HTTP methods, headers, status codes, or bodies. It adds TLS before
+          HTTP data is exchanged, so the browser can verify the server certificate and encrypt the
+          HTTP conversation.
+        </p>
+        <div class="stack">
+          <span>HTTP message</span>
+          <span>TLS encryption + certificate verification</span>
+          <span>TCP or QUIC transport</span>
+          <span>IP network routing</span>
+        </div>
+      </div>
+
+      <section class="wide-card">
+        <div class="section-head">
+          <p class="eyebrow">Anatomy</p>
+          <h2>What developers inspect</h2>
+        </div>
+        <div class="parts-grid">
+          @for (part of requestParts; track part.title) {
+            <article class="part-card">
+              <h3>{{ part.title }}</h3>
+              <pre><code [textContent]="part.code"></code></pre>
+              <p>{{ part.text }}</p>
+            </article>
+          }
+        </div>
+      </section>
+
+      <section class="wide-card">
+        <div class="section-head">
+          <p class="eyebrow">Developer checklist</p>
+          <h2>Things worth remembering</h2>
+        </div>
+        <div class="check-grid">
+          @for (item of developerChecks; track item) {
+            <div class="check-item">{{ item }}</div>
+          }
+        </div>
+      </section>
+
+      <section class="redirect-note">
+        <h2>Why a 301/302 can look like 200</h2>
+        <p>
+          Browser fetch/XHR follows redirects automatically. If a server returns
+          <code>302 Location: /new-url</code>, JavaScript usually receives the final response from
+          <code>/new-url</code>, often a <code>200 OK</code>. The inspector tab includes both raw
+          redirect previews and real browser-followed redirects so this behavior is visible.
+        </p>
+      </section>
+    </section>
+  }
+
+  @if (activeTab() === 'inspector') {
+    <section class="tool-section">
+      <div class="section-head">
+        <p class="eyebrow">Real backend requests</p>
+        <h2>Request / Response Inspector</h2>
+        <p>Send live requests to Express and inspect status, headers, body, timing, and redirect behavior.</p>
+      </div>
+      <app-http-inspector [compact]="true"></app-http-inspector>
+    </section>
+  }
+
+  @if (activeTab() === 'cache') {
+    <section class="tool-section">
+      <div class="section-head">
+        <p class="eyebrow">Real cache behavior</p>
+        <h2>HTTP Caching</h2>
+        <p>Explore browser caching, Cache-Control, ETag, Last-Modified, and 304 responses.</p>
+      </div>
+      <app-http-cache [compact]="true"></app-http-cache>
+    </section>
+  }
+
+  @if (activeTab() === 'versions') {
+    <section class="tool-section">
+      <div class="section-head">
+        <p class="eyebrow">Concept simulator</p>
+        <h2>HTTP/1.1 vs HTTP/2 vs HTTP/3</h2>
+        <p>
+          This section simulates loading behavior and packet-loss effects. It does not force the
+          browser to negotiate real HTTP protocol versions.
+        </p>
+      </div>
+      <app-http-versions [compact]="true"></app-http-versions>
+    </section>
+  }
+</div>

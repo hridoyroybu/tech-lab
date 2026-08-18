@@ -1,0 +1,403 @@
+.patterns-page {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+// ── Pattern accent colours ───────────────────────────────────
+$mvc:  #2563eb;
+$mvp:  #d97706;
+$mvvm: #7c3aed;
+
+// ── Tabs ────────────────────────────────────────────────────
+.tabs-bar {
+  display: flex;
+  gap: 0.5rem;
+  background: #f1f5f9;
+  border-radius: 12px;
+  padding: 0.3rem;
+  width: fit-content;
+}
+
+.tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.55rem 1.4rem;
+  border: none;
+  background: transparent;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+
+  &:hover:not(.active) { background: #e2e8f0; }
+
+  &.active { color: #fff; }
+  &.tab-mvvm.active { background: $mvvm; }
+  &.tab-mvc.active  { background: $mvc;  }
+  &.tab-mvp.active  { background: $mvp;  }
+}
+
+.tab-acronym {
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: inherit;
+}
+
+.tab-sub {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+
+  .active & { color: rgba(255,255,255,0.75); }
+}
+
+// ── Overview card ────────────────────────────────────────────
+.overview-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.overview-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.pattern-badge {
+  display: inline-block;
+  padding: 0.25rem 0.85rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #fff;
+
+  &.badge-mvvm { background: $mvvm; }
+  &.badge-mvc  { background: $mvc;  }
+  &.badge-mvp  { background: $mvp;  }
+}
+
+.used-in {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.overview-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #475569;
+  line-height: 1.7;
+
+  strong { color: var(--text-primary); }
+  code {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.82em;
+    background: #f1f5f9;
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+    color: #334155;
+  }
+}
+
+.key-principle {
+  background: #f8fafc;
+  border-left: 3px solid #cbd5e1;
+  border-radius: 0 6px 6px 0;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.85rem;
+  color: #475569;
+  line-height: 1.6;
+}
+
+.kp-label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+  margin-bottom: 0.3rem;
+}
+
+.conceptual-note {
+  display: flex;
+  gap: 0.6rem;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.84rem;
+  color: #92400e;
+  line-height: 1.5;
+}
+
+// ── Flow diagram ─────────────────────────────────────────────
+.flow-wrap {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.flow-row, .flow-view-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.flow-node {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #334155;
+  text-align: center;
+  line-height: 1.4;
+
+  small {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 400;
+    color: var(--text-muted);
+    margin-top: 0.1rem;
+  }
+
+  &--vm   { border-color: $mvvm; color: $mvvm; }
+  &--view { border-color: #0284c7; color: #0284c7; }
+  &--model{ border-color: #059669; color: #059669; }
+  &--ctrl { border-color: $mvc; color: $mvc; }
+  &--pres { border-color: $mvp; color: $mvp; }
+}
+
+.flow-arrow, .flow-arrow-left {
+  font-size: 1.1rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.flow-binding {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: $mvvm;
+  padding: 0 0.5rem;
+}
+
+.flow-return {
+  padding-left: 0.5rem;
+}
+
+.flow-return-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-bottom: 0.15rem;
+}
+
+.flow-return-arrow {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+}
+
+// ── Layer cards ──────────────────────────────────────────────
+.layers {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.layer-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+
+  &.layer-vm   { border-top: 3px solid $mvvm; }
+  &.layer-view { border-top: 3px solid #0284c7; }
+  &.layer-model{ border-top: 3px solid #059669; }
+  &.layer-ctrl { border-top: 3px solid $mvc; }
+  &.layer-pres { border-top: 3px solid $mvp; }
+}
+
+.layer-header {
+  padding: 0.85rem 1rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.layer-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.layer-badge {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #fff;
+
+  &.badge-vm   { background: $mvvm; }
+  &.badge-view { background: #0284c7; }
+  &.badge-model{ background: #059669; }
+  &.badge-ctrl { background: $mvc; }
+  &.badge-pres { background: $mvp; }
+}
+
+.layer-file {
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 0.73rem;
+  color: var(--text-muted);
+
+  &.hypothetical { font-style: italic; }
+}
+
+.layer-role {
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.layer-connector {
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-style: italic;
+  padding: 0.6rem 0;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #e2e8f0;
+    transform: translateX(-50%);
+    z-index: 0;
+  }
+
+  // text sits above the line
+  span, & { position: relative; z-index: 1; }
+}
+
+// ── Code blocks ──────────────────────────────────────────────
+.code-block {
+  background: #0f172a;
+  padding: 0.85rem 1rem;
+  margin: 0;
+  font-size: 0.76rem;
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  line-height: 1.7;
+  overflow-x: auto;
+  color: #94a3b8;
+
+  .co  { color: #4b6279; }         // comment
+  .kw  { color: #c084fc; }         // keyword
+  .cn  { color: #67e8f9; }         // class name
+  .fn  { color: #86efac; }         // function name
+  .str { color: #fde68a; }         // string
+  .num { color: #fb923c; }         // number
+  .tag { color: #67e8f9; }         // html tag
+}
+
+// ── Comparison table ─────────────────────────────────────────
+.compare-section {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.compare-title {
+  margin: 0;
+  padding: 0.85rem 1.25rem 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.compare-wrap {
+  overflow-x: auto;
+  padding: 0.75rem 0 0;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+
+  th, td {
+    padding: 0.6rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: top;
+  }
+
+  thead th {
+    background: #f8fafc;
+    font-weight: 700;
+    padding-bottom: 0.75rem;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+
+  code {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.82em;
+    background: #f1f5f9;
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+    color: #334155;
+  }
+}
+
+.row-label {
+  color: #334155;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.col-head {
+  display: inline-block;
+  padding: 0.2rem 0.75rem;
+  border-radius: 5px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #fff;
+
+  &.badge-mvc  { background: $mvc; }
+  &.badge-mvp  { background: $mvp; }
+  &.badge-mvvm { background: $mvvm; }
+}
+
+.cell-yes     { color: #16a34a; font-weight: 600; }
+.cell-no      { color: #94a3b8; }
+.cell-partial { color: #d97706; font-weight: 600; }

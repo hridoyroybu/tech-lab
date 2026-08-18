@@ -1,0 +1,164 @@
+<div class="page">
+  <app-page-header [breadcrumbs]="['Cloud', 'Lambda']" title="λ Lambda Demo">
+    <p>
+      Save a note to DynamoDB via <code>POST /dev/save-note</code> two ways.
+      Both paths require your Cognito <strong>ID token</strong> as authorization.
+    </p>
+  </app-page-header>
+
+  <div class="layout">
+
+    <!-- ── Form ─────────────────────────────────────────────── -->
+    <section class="form-card">
+      <h2>New note</h2>
+
+      <div class="field">
+        <label for="item-id">Item ID <span class="required">*</span></label>
+        <div class="input-row">
+          <input id="item-id" type="text" [(ngModel)]="itemId"
+                 placeholder="e.g. 4eff4680-a8b0-4263-b4c3-a2218388225b"
+                 maxlength="100" />
+          <button type="button" class="btn-generate" (click)="generateId()" title="Generate a random UUID">⟳ Generate</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="note-title">Title <span class="required">*</span></label>
+        <input id="note-title" type="text" [(ngModel)]="title"
+               placeholder="A short title for this note"
+               maxlength="200" />
+      </div>
+
+      <div class="field">
+        <label for="note-notes">Notes</label>
+        <textarea id="note-notes" [(ngModel)]="notes" rows="4"
+                  placeholder="Optional body text saved to DynamoDB"
+                  maxlength="2000"></textarea>
+        <span class="char-count">{{ notes.length }} / 2000</span>
+      </div>
+
+      <div class="field">
+        <label for="added-by">Added by <span class="required">*</span></label>
+        <input id="added-by" type="text" [(ngModel)]="addedBy"
+               placeholder="e.g. your@email.com"
+               maxlength="200" />
+      </div>
+
+      <div class="actions">
+        <button class="btn btn--frontend" [disabled]="!canSubmit" (click)="callViaFrontend()">
+          @if (loadingState?.method === 'frontend') { Saving… }
+          @else { ⚡ Save via API Gateway (direct) }
+        </button>
+        <button class="btn btn--backend" [disabled]="!canSubmit" (click)="callViaBackend()">
+          @if (loadingState?.method === 'backend') { Saving… }
+          @else { 🔒 Save via Backend Proxy }
+        </button>
+      </div>
+    </section>
+
+    <!-- ── Result ────────────────────────────────────────────── -->
+    <section class="result-card" aria-live="polite">
+      @if (state().status === 'idle') {
+        <div class="result-idle">
+          <span>λ</span>
+          <p>Submit to save a note through API Gateway → Lambda → DynamoDB.</p>
+        </div>
+      }
+
+      @if (loadingState) {
+        <div class="result-loading">
+          <div class="spinner"></div>
+          <p>Calling API Gateway {{ loadingState.method === 'frontend' ? 'directly' : 'via backend proxy' }}…</p>
+        </div>
+      }
+
+      @if (successState) {
+        <div class="result-success">
+          <div class="result-badges">
+            <span class="badge badge-success">✓ Saved</span>
+            <span class="badge badge-method">
+              {{ successState.method === 'frontend' ? '⚡ Direct' : '🔒 Backend Proxy' }}
+            </span>
+            <span class="badge badge-time">{{ successState.elapsed }}ms</span>
+          </div>
+
+          <div class="result-rows">
+            @if (successState.result['itemId']) {
+              <div class="result-row">
+                <span class="result-label">Item ID</span>
+                <code>{{ successState.result['itemId'] }}</code>
+              </div>
+            }
+            <div class="result-row">
+              <span class="result-label">Message</span>
+              <code>{{ successState.result['message'] ?? 'OK' }}</code>
+            </div>
+            <div class="result-row">
+              <span class="result-label">Invoked via</span>
+              <code>{{ successState.result['invokedVia'] }}</code>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (errorState) {
+        <div class="result-error" role="alert">
+          <div class="badge badge-error">✗ Failed ({{ errorState.method === 'frontend' ? 'Direct' : 'Backend Proxy' }})</div>
+          <p>{{ errorState.message }}</p>
+        </div>
+      }
+    </section>
+
+    <!-- ── Explainer ──────────────────────────────────────────── -->
+    <section class="explainer">
+
+      <div class="method-card">
+        <div class="method-header frontend">⚡ Direct (browser → API Gateway)</div>
+        <div class="method-body">
+          <p>
+            The browser POSTs directly to the API Gateway endpoint.
+            The Cognito <strong>ID token</strong> is sent as the <code>Authorization</code> header.
+            API Gateway validates the token, then invokes the Lambda function.
+          </p>
+          <p class="flow">Browser → API Gateway → Lambda → DynamoDB</p>
+          <div class="method-note warn">
+            ⚠ CORS must be enabled on the API Gateway stage. The ID token is visible
+            in the browser — suitable for trusted front-end clients only.
+          </div>
+        </div>
+      </div>
+
+      <div class="method-card">
+        <div class="method-header backend">🔒 Backend Proxy (Express → API Gateway)</div>
+        <div class="method-body">
+          <p>
+            The Angular app calls Express with a Bearer <strong>access token</strong> (JWT check).
+            Express also receives the <strong>ID token</strong> via <code>X-Id-Token</code>,
+            then proxies the request to API Gateway on behalf of the user.
+          </p>
+          <p class="flow">Browser → Express (JWT check) → API Gateway → Lambda → DynamoDB</p>
+          <div class="method-note safe">
+            ✓ Two-layer auth — access token guards Express, ID token authorises API Gateway.
+            Useful when backend needs to enrich or audit the request before forwarding.
+          </div>
+        </div>
+      </div>
+
+      <div class="method-card full-width">
+        <div class="method-header lambda">λ Request payload</div>
+        <div class="method-body">
+          <p>Both methods send the same payload shape to API Gateway:</p>
+          <pre class="code-block">&#123;
+  "body": "&#123;\"itemId\":\"&lt;uuid&gt;\",\"title\":\"...\",\"notes\":\"...\",\"addedBy\":\"...\"&#125;"
+&#125;</pre>
+          <p>
+            The <code>body</code> field is a <strong>JSON-encoded string</strong> — matching the
+            API Gateway proxy integration format your Lambda reads via <code>JSON.parse(event.body)</code>.
+          </p>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+</div>
