@@ -1,6 +1,6 @@
 # Tech Lab
 
-Tech Lab is a full-stack application designed to explore and integrate various modern web technologies. The project includes an Angular frontend, a Node.js Express backend, and a dedicated DataFlowHub microservice for asynchronous processing.
+Tech Lab is a full-stack application built to explore, experiment with, and integrate modern web technologies. It consists of an Angular frontend, a Node.js and Express backend, and a dedicated DataFlowHub microservice for asynchronous processing.
 
 ## 🚀 Architecture & Tech Stack
 
