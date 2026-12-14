@@ -249,7 +249,7 @@ export const routes: Routes = [
   // ── Architecture ──────────────────────────────────────
   {
     path: 'patterns',
-    title: 'Design Patterns — Tech Lab',
+    title: 'MVC, MVP, MVVM — Tech Lab',
     canActivate: [authGuard],
     loadChildren: () => import('./features/patterns/patterns.routes').then(m => m.PATTERNS_ROUTES),
   },
@@ -286,6 +286,14 @@ export const routes: Routes = [
     title: 'DataFlowHub',
     canActivate: [authGuard],
     loadChildren: () => import('./features/dataflow-hub/dataflow-hub.routes').then(m => m.DATAFLOW_HUB_ROUTES),
+  },
+
+  // ── Scale Hub (sharding, payments, LB, events) ──────────
+  {
+    path: 'scale-hub',
+    title: 'Scale Hub',
+    canActivate: [authGuard],
+    loadChildren: () => import('./features/scale-hub/scale-hub.routes').then(m => m.SCALE_HUB_ROUTES),
   },
 
   {

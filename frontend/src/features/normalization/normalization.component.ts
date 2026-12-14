@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 import { CommonModule } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
@@ -30,7 +31,7 @@ export interface StepDef {
 @Component({
   selector: 'app-normalization',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent],
+  imports: [CommonModule, PageHeaderComponent, PlainIntroComponent],
   templateUrl: './normalization.component.html',
   styleUrl: './normalization.component.scss',
 })
@@ -72,7 +73,7 @@ export class NormalizationComponent {
       id: 'nf1',
       label: '1st Normal Form',
       badge: '1NF',
-      problem: 'Customer columns (name, email, city) repeat for every product line. Product name and price repeat whenever the same item appears in different orders. Any update to Alice\'s city must touch every row.',
+      problem: 'Partial dependencies. The key is now (order_id, product_id), but the customer columns depend only on order_id, and prod_name / unit_price depend only on product_id: half of the key each. That is why they repeat: Alice\'s city is stored on 3 rows, the Laptop price on 2. Change one copy and forget another, and the data disagrees with itself.',
       fix: 'Make every cell atomic — one value only. Expand multi-valued columns into separate rows. Primary key is now the composite (order_id, product_id).',
       tables: [
         {
@@ -103,22 +104,9 @@ export class NormalizationComponent {
       id: 'nf2',
       label: '2nd Normal Form',
       badge: '2NF',
-      problem: 'In the orders table, cust_email and cust_city both depend on cust_name/email — not on order_id directly. If Alice moves cities, every order row must be updated.',
-      fix: 'Remove partial dependencies. Every non-key column must depend on the whole primary key, not just part of it. Split into three tables: customers, products, and order_items.',
+      problem: 'A transitive dependency is left in orders. cust_name and cust_city depend on cust_email, and cust_email depends on order_id (order_id → cust_email → cust_city). So Alice\'s details are still copied onto every order she places (O1 and O3). If she moves, every one of her orders must be updated.',
+      fix: 'Remove partial dependencies: every non-key column must depend on the whole key. Product details move to products (keyed by product_id), order details move to orders (keyed by order_id), and order_items keeps only what needs both halves of the key: qty.',
       tables: [
-        {
-          name: 'customers',
-          subtitle: 'PK: cust_email',
-          cols: [
-            { key: 'cust_email', label: 'cust_email', highlight: 'pk' },
-            { key: 'cust_name',  label: 'cust_name',  highlight: 'transitive' },
-            { key: 'cust_city',  label: 'cust_city',  highlight: 'transitive' },
-          ],
-          rows: [
-            { cust_email: 'alice@lab.dev', cust_name: 'Alice Chen', cust_city: 'London' },
-            { cust_email: 'bob@lab.dev',   cust_name: 'Bob Kim',    cust_city: 'Paris' },
-          ],
-        },
         {
           name: 'products',
           subtitle: 'PK: product_id',
@@ -135,15 +123,17 @@ export class NormalizationComponent {
         },
         {
           name: 'orders',
-          subtitle: 'PK: order_id',
+          subtitle: 'PK: order_id — but customer details still repeat per order',
           cols: [
-            { key: 'order_id',   label: 'order_id',   highlight: 'pk' },
-            { key: 'cust_email', label: 'cust_email',  highlight: 'fk' },
+            { key: 'order_id',   label: 'order_id',     highlight: 'pk' },
+            { key: 'cust_email', label: 'cust_email',   highlight: 'ok' },
+            { key: 'cust_name',  label: 'cust_name ⚠',  highlight: 'transitive' },
+            { key: 'cust_city',  label: 'cust_city ⚠',  highlight: 'transitive' },
           ],
           rows: [
-            { order_id: 'O1', cust_email: 'alice@lab.dev' },
-            { order_id: 'O2', cust_email: 'bob@lab.dev' },
-            { order_id: 'O3', cust_email: 'alice@lab.dev' },
+            { order_id: 'O1', cust_email: 'alice@lab.dev', cust_name: 'Alice Chen', cust_city: 'London' },
+            { order_id: 'O2', cust_email: 'bob@lab.dev',   cust_name: 'Bob Kim',    cust_city: 'Paris' },
+            { order_id: 'O3', cust_email: 'alice@lab.dev', cust_name: 'Alice Chen', cust_city: 'London' },
           ],
         },
         {
@@ -169,8 +159,7 @@ export class NormalizationComponent {
       id: 'nf3',
       label: '3rd Normal Form',
       badge: '3NF',
-      problem: 'In customers, cust_city depends on cust_name — not on cust_email directly. This is a transitive dependency. If "Alice Chen" moves, only one row needs updating, but only because we got lucky — the real risk is city being wrong for a different "Alice Chen".',
-      fix: 'Remove transitive dependencies. Every non-key column must depend directly on the primary key, nothing else. Extract customers into a proper entity with a surrogate key, and the schema is fully 3NF.',
+      fix: 'Remove transitive dependencies: a non-key column must depend on the key directly, not through another column. Customer details move into their own customers table (one row per customer) and orders keeps only customer_id. Alice\'s city is now stored exactly once. Using a surrogate key (customer_id) instead of the email is a practical choice, not a 3NF rule: it lets a customer change their email without touching any order.',
       tables: [
         {
           name: 'customers',

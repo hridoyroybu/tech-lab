@@ -1,0 +1,46 @@
+@if (intro; as i) {
+  <section class="plain-intro" [class.is-collapsed]="collapsed" aria-label="In simple words">
+    <button class="pi-toggle" type="button" (click)="toggle()" [attr.aria-expanded]="!collapsed">
+      <span class="pi-badge">New here?</span>
+      <span class="pi-heading">In simple words</span>
+      <span class="pi-chevron" aria-hidden="true">{{ collapsed ? 'Show' : 'Hide' }}</span>
+    </button>
+
+    @if (!collapsed) {
+      <div class="pi-body">
+        <p class="pi-simple">{{ i.simple }}</p>
+
+        <div class="pi-grid">
+          <div class="pi-block">
+            <h3>Why it exists</h3>
+            <p>{{ i.problem }}</p>
+
+            <h3>Remember</h3>
+            <ul class="pi-takeaways">
+              @for (t of i.takeaways; track t) { <li>{{ t }}</li> }
+            </ul>
+
+            @if (i.mistake) {
+              <div class="pi-mistake">
+                <strong>Common mistake</strong>
+                <p>{{ i.mistake }}</p>
+              </div>
+            }
+          </div>
+
+          <div class="pi-block">
+            <h3>Words on this page</h3>
+            <dl class="pi-terms">
+              @for (t of i.terms; track t.term) {
+                <div>
+                  <dt>{{ t.term }}</dt>
+                  <dd>{{ t.meaning }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+}

@@ -314,6 +314,15 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
         simulated: false,
       },
       {
+        title: 'Scale Hub',
+        description: 'A real backend-heavy lab: payments over 2 sharded Postgres nodes, idempotency keys, a fault-injecting card processor, a reconciler for payments cut off mid-way, HAProxy over 2 API replicas, and a Redpanda event pipeline with outbox, inbox and dead letters.',
+        route: '/scale-hub',
+        icon: 'SH',
+        tags: ['Sharding', 'Payments', 'Idempotency', 'HAProxy', 'Redpanda', 'Outbox', 'Load testing'],
+        group: 'Database',
+        simulated: false,
+      },
+      {
         title: 'ACID Transactions',
         description: 'Enable "simulate crash" and run both transfer patterns — without a transaction money vanishes mid-transfer, with one the rollback restores both accounts instantly.',
         route: '/acid',
@@ -346,7 +355,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     label: 'Architecture',
     features: [
       {
-        title: 'Design Patterns',
+        title: 'MVC · MVP · MVVM',
         description: 'MVC, MVP, and MVVM explained using the actual files in this codebase — the Express backend as MVC, the Angular frontend as MVVM, and MVP as a conceptual contrast.',
         route: '/patterns',
         icon: '📐',

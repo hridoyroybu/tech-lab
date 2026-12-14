@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -27,7 +28,7 @@ type SortStrategy = 'bubble' | 'insertion' | 'quick';
 @Component({
   selector: 'app-design-patterns',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, PlainIntroComponent],
   templateUrl: './design-patterns.component.html',
   styleUrl: './design-patterns.component.scss',
 })
@@ -60,7 +61,7 @@ export class DesignPatternsComponent {
         'You want subclasses to control what gets created.',
         'Creating objects that should be easily swapped via configuration.',
       ],
-      realWorld: ['Angular ComponentFactory', 'React.createElement()', 'ORM model factories (Sequelize, Prisma)', 'Notification factory (Email | SMS | Push)'],
+      realWorld: ['Notification factory: createNotifier("sms") returns an SmsNotifier, "email" an EmailNotifier', 'Angular useFactory providers (build a service based on config)', 'React.createElement() (a simple factory function)', 'Database driver chosen from the connection string (pg, mysql, sqlite)'],
       codeKey: 'factory',
     },
     {
@@ -72,7 +73,7 @@ export class DesignPatternsComponent {
         'Avoiding "telescoping constructor" anti-pattern.',
         'Building the same object in different configurations.',
       ],
-      realWorld: ['Prisma / Sequelize query builders', 'Fetch RequestInit builder', 'Email template builders (title, body, attachments)', 'SQL query builder (knex.js)'],
+      realWorld: ['SQL query builders: knex / Kysely .select().where().orderBy()', 'Angular FormBuilder', 'URLSearchParams built one parameter at a time', 'Test data builders: aUser().withRole("admin").build()'],
       codeKey: 'builder',
     },
     {
@@ -84,7 +85,7 @@ export class DesignPatternsComponent {
         'Classes to instantiate are specified at runtime.',
         'Avoiding a class hierarchy of factories.',
       ],
-      realWorld: ['Object.assign() / spread operator for Redux state', 'structuredClone() for deep copies', 'Template objects cloned for each form instance', 'Jest mock factories'],
+      realWorld: ['JavaScript itself: Object.create(proto) makes objects from a prototype', 'structuredClone() for deep copies', 'Cloning a pre-configured template (default form, game enemy) and tweaking it', 'Copying an existing document as the start of a new one'],
       codeKey: 'prototype',
     },
     // ── Structural ───────────────────────────────────────────
@@ -97,7 +98,7 @@ export class DesignPatternsComponent {
         'Migrating legacy code without changing its internals.',
         'Making multiple APIs conform to one interface.',
       ],
-      realWorld: ['Angular HttpClient interceptors wrapping fetch', 'Payment gateway adapters (Stripe / PayPal → same interface)', 'Converting XML API responses to JSON format', 'ORM adapters (MySQL / PostgreSQL / SQLite)'],
+      realWorld: ['Payment gateway adapters (Stripe / PayPal behind one PaymentGateway interface)', 'Wrapping an old callback-style library so it returns Promises (util.promisify)', 'Converting an XML API response into the JSON shape your app expects', 'ORM database adapters (PostgreSQL / MySQL / SQLite behind one API)'],
       codeKey: 'adapter',
     },
     {
@@ -109,7 +110,7 @@ export class DesignPatternsComponent {
         'When subclassing would lead to an explosion of classes.',
         'Layering behaviours like logging, caching, auth.',
       ],
-      realWorld: ['Express middleware chain (logging → auth → rate-limit → handler)', 'TypeScript / Angular @Component, @Injectable decorators', 'React HOCs (withAuth, withLogging)', 'Python functools.wraps'],
+      realWorld: ['Wrapping a fetch function with retry, then logging, then caching: each wrapper has the same signature', 'Node streams: a file stream wrapped by gzip, then by encryption', 'React higher-order components: withAuth(Component)', 'Note: TypeScript @Component / @Injectable are a language feature that attaches metadata, not this pattern'],
       codeKey: 'decorator',
     },
     {
@@ -121,7 +122,7 @@ export class DesignPatternsComponent {
         'Layering a system so only the facade is exposed.',
         'Reducing tight coupling between clients and a subsystem.',
       ],
-      realWorld: ['Angular HttpClient (facade over XMLHttpRequest/fetch + interceptors)', 'AWS SDK (facade over complex REST APIs)', 'OrderService coordinating Inventory + Payment + Email', 'Redux store (facade over state management machinery)'],
+      realWorld: ['Angular HttpClient (facade over XMLHttpRequest/fetch + interceptors)', 'AWS SDK (facade over complex REST APIs)', 'OrderService coordinating Inventory + Payment + Email', 'jQuery $.ajax() (one call hiding XMLHttpRequest details)'],
       codeKey: 'facade',
     },
     {
@@ -171,7 +172,7 @@ export class DesignPatternsComponent {
         'Queuing or scheduling operations.',
         'Decoupling the sender of a request from its receiver.',
       ],
-      realWorld: ['Redux / NgRx actions (dispatch → reducer)', 'Angular Router navigation commands', 'Text editor undo stack', 'Job queues (BullMQ, SQS messages)'],
+      realWorld: ['Redux / NgRx actions (dispatch → reducer)', 'Database migrations (each has up() and down())', 'Text editor undo stack', 'Job queues (BullMQ, SQS messages)'],
       codeKey: 'command',
     },
     {
@@ -183,7 +184,7 @@ export class DesignPatternsComponent {
         'Eliminating large conditionals based on state.',
         'Implementing finite state machines.',
       ],
-      realWorld: ['Order state machine (pending → paid → shipped → delivered)', 'Traffic light controller', 'Media player (stopped / playing / paused)', 'NgRx/XState state machines'],
+      realWorld: ['Order state machine (pending → paid → shipped → delivered)', 'Traffic light controller', 'Media player (stopped / playing / paused)', 'XState state machines'],
       codeKey: 'state',
     },
   ];

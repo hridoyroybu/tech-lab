@@ -6,6 +6,8 @@
     <p>Type anything and watch SHA-1, SHA-256, SHA-384, and SHA-512 update in real time.
        Then see the avalanche effect — change one character and the entire hash changes.</p>
   </app-page-header>
+  <app-plain-intro topic="hashing" />
+
 
   <!-- ══════════════════════════════════════════════════════════ -->
   <!-- Section 1 — Live Hasher                                   -->
@@ -335,7 +337,7 @@
         <span class="concept-icon">📁</span>
         <div>
           <strong>File integrity</strong>
-          <p>Download a file, hash it, compare with the publisher's hash. If they match, the file wasn't tampered with.</p>
+          <p>Download a file, hash it, compare with the publisher's hash. A match proves the file wasn't corrupted or changed, but only if you got the hash from a source you trust (HTTPS site, signed release). An attacker who can replace the file on the same page can replace the hash too.</p>
         </div>
       </div>
 

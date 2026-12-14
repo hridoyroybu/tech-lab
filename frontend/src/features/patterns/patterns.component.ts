@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
 export type PatternTab = 'mvvm' | 'mvc' | 'mvp';
@@ -6,7 +7,7 @@ export type PatternTab = 'mvvm' | 'mvc' | 'mvp';
 @Component({
   selector: 'app-patterns',
   standalone: true,
-  imports: [PageHeaderComponent],
+  imports: [PageHeaderComponent, PlainIntroComponent],
   templateUrl: './patterns.component.html',
   styleUrl: './patterns.component.scss',
 })

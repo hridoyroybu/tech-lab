@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 import { FormsModule } from '@angular/forms';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
@@ -26,7 +27,7 @@ export interface DiffBit {
 @Component({
   selector: 'app-hashing',
   standalone: true,
-  imports: [FormsModule, PageHeaderComponent],
+  imports: [FormsModule, PageHeaderComponent, PlainIntroComponent],
   templateUrl: './hashing.component.html',
   styleUrl: './hashing.component.scss',
 })

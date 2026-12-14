@@ -1,4 +1,5 @@
 import { Component, OnDestroy, AfterViewInit, ElementRef, ViewChild } from '@angular/core';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 import { CommonModule } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { fromEvent, Subject } from 'rxjs';
@@ -16,7 +17,7 @@ interface Lane {
 @Component({
   selector: 'app-debounce',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent],
+  imports: [CommonModule, PageHeaderComponent, PlainIntroComponent],
   templateUrl: './debounce.component.html',
   styleUrl: './debounce.component.scss',
 })

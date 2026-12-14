@@ -106,6 +106,7 @@ export class SidebarComponent {
         { label: 'PostgreSQL Lab', route: '/postgres-lab', icon: 'PG', simulated: false },
         { label: 'ORM / Prisma',   route: '/orm-lab',      icon: 'OR', simulated: true  },
         { label: 'DataFlowHub',    route: '/dataflow-hub', icon: 'DF', simulated: false },
+        { label: 'Scale Hub',      route: '/scale-hub',    icon: 'SH', simulated: false },
         { label: 'Indexing',      route: '/indexing',      icon: 'IX', simulated: false },
       ],
     },
@@ -113,7 +114,7 @@ export class SidebarComponent {
       label: 'Architecture',
       icon: '🏛',
       items: [
-        { label: 'Design Patterns',   route: '/patterns',        icon: '📐', simulated: true },
+        { label: 'MVC · MVP · MVVM',  route: '/patterns',        icon: '📐', simulated: true },
         { label: 'GoF Patterns (12)', route: '/design-patterns', icon: '🧩', simulated: true },
         { label: 'SOLID Principles',  route: '/solid',           icon: '🏗️', simulated: true },
       ],

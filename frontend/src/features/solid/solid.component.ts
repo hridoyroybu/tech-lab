@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 import { CommonModule } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
@@ -22,7 +23,7 @@ export interface Principle {
 @Component({
   selector: 'app-solid',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent],
+  imports: [CommonModule, PageHeaderComponent, PlainIntroComponent],
   templateUrl: './solid.component.html',
   styleUrl: './solid.component.scss',
 })

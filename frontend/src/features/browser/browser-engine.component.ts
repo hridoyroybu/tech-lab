@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 
 interface RenderStage {
   id: number;
@@ -15,7 +16,7 @@ interface RenderStage {
 @Component({
   selector: 'app-browser-engine',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PlainIntroComponent],
   templateUrl: './browser-engine.component.html',
   styleUrl: './browser-engine.component.scss',
 })

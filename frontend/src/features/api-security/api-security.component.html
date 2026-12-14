@@ -8,6 +8,8 @@
        toggle to see the <strong>correct implementation</strong> and why it is safer.</p>
   </div>
 
+  <app-plain-intro topic="api-security" />
+
   <div class="practices-grid">
     @for (p of practices; track p.id) {
       <div class="practice-card" [class.showing-good]="isGood(p.id)">
