@@ -648,10 +648,28 @@
   }
 }
 
+.msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: flex-end;
+}
+
+// Seen / unseen label, shown only on my own messages
+.msg-status {
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.8);
+  white-space: nowrap;
+
+  &--seen {
+    color: #fff;
+    font-weight: 700;
+  }
+}
+
 .msg-time {
   font-size: 0.68rem;
   color: #9ca3af;
-  align-self: flex-end;
 
   .msg-bubble--mine & {
     color: rgba(255, 255, 255, 0.6);
