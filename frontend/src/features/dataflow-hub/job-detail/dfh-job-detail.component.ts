@@ -1,7 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { DfhApiService, DfhJob } from '../services/dfh-api.service';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { DFH_TERMINAL_STATUSES, DfhApiService, DfhJob } from '../services/dfh-api.service';
 
 @Component({
   selector: 'app-dfh-job-detail',
@@ -14,8 +16,16 @@ import { DfhApiService, DfhJob } from '../services/dfh-api.service';
           <a routerLink="/dataflow-hub/jobs" class="back-btn">← Jobs</a>
           <h2>{{ job.file_name }}</h2>
         </div>
-        <span class="badge status-badge" [ngClass]="job.status">{{ job.status }}</span>
+        <div class="header-actions">
+          <span class="badge status-badge" [ngClass]="job.status">{{ job.status }}</span>
+          <span class="live-dot" *ngIf="polling" title="Updating live">live</span>
+          <button type="button" class="action-btn danger" (click)="deleteJob()" [disabled]="deleting">
+            {{ deleting ? 'Deleting…' : 'Delete job' }}
+          </button>
+        </div>
       </div>
+
+      <div class="error-box" *ngIf="actionError">{{ actionError }}</div>
 
       <div class="detail-card">
         <div class="info-grid">
@@ -41,7 +51,7 @@ import { DfhApiService, DfhJob } from '../services/dfh-api.service';
           </div>
         </div>
 
-        <div class="progress-section" *ngIf="job.status === 'processing' || job.status === 'generating_result'">
+        <div class="progress-section" *ngIf="!isTerminal(job.status)">
           <div class="progress-bar-lg">
             <div class="progress-fill" [style.width]="job.progress + '%'"></div>
           </div>
@@ -75,6 +85,14 @@ import { DfhApiService, DfhJob } from '../services/dfh-api.service';
               <span class="file-type">{{ file.file_type }}</span>
               <span class="file-name">{{ file.file_name }}</span>
               <span class="file-size">{{ (file.file_size / 1024).toFixed(1) }} KB</span>
+              <button
+                type="button"
+                class="action-btn"
+                *ngIf="file.file_type === 'clean' || file.file_type === 'invalid'"
+                (click)="download(file.file_type, file.file_name)"
+                [disabled]="downloading === file.file_type">
+                {{ downloading === file.file_type ? 'Downloading…' : 'Download' }}
+              </button>
             </div>
           </div>
           <ng-template #noFiles>
@@ -82,6 +100,11 @@ import { DfhApiService, DfhJob } from '../services/dfh-api.service';
           </ng-template>
         </section>
       </div>
+    </div>
+
+    <div class="detail-card" *ngIf="!job && loadError">
+      <p class="muted">{{ loadError }}</p>
+      <a routerLink="/dataflow-hub/jobs" class="back-btn">← Back to jobs</a>
     </div>
   `,
   styles: [`
@@ -97,7 +120,18 @@ import { DfhApiService, DfhJob } from '../services/dfh-api.service';
     .status-badge.processing { background: var(--brand-light); color: var(--brand-text); }
     .status-badge.completed { background: var(--success-bg); color: var(--success-text); }
     .status-badge.failed { background: var(--error-bg); color: var(--error-text); }
-    
+    .status-badge.retrying { background: var(--warning-bg); color: var(--warning-text); }
+    .status-badge.cancelled { background: var(--bg-subtle); color: var(--text-muted); }
+
+    .header-actions { display: flex; align-items: center; gap: 0.75rem; }
+    .live-dot { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--success-text); }
+    .live-dot::before { content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.3rem; border-radius: 50%; background: var(--success-text); animation: dfh-pulse 1.2s ease-in-out infinite; }
+    @keyframes dfh-pulse { 50% { opacity: 0.3; } }
+    .action-btn { border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary); border-radius: 6px; padding: 0.35rem 0.75rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .action-btn:hover:not(:disabled) { background: var(--bg-subtle); }
+    .action-btn:disabled { opacity: 0.6; cursor: default; }
+    .action-btn.danger { color: var(--error-text); border-color: var(--error-text); }
+
     .detail-card { background: var(--bg-surface); border-radius: var(--radius-md); border: 1px solid var(--border); padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
     
     .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; }
@@ -116,7 +150,7 @@ import { DfhApiService, DfhJob } from '../services/dfh-api.service';
     .event-row p { margin: 0.15rem 0; color: var(--text-secondary); }
     .event-row small, .muted { color: var(--text-muted); }
     .file-list { display: grid; gap: 0.5rem; }
-    .file-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; }
+    .file-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0.6rem; align-items: center; border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; }
     .file-type { color: var(--brand-text); background: var(--brand-light); border-radius: 999px; padding: 0.15rem 0.45rem; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
     .file-name { overflow-wrap: anywhere; color: var(--text-primary); }
     .file-size { color: var(--text-muted); font-size: 0.78rem; }
@@ -128,25 +162,143 @@ import { DfhApiService, DfhJob } from '../services/dfh-api.service';
     }
   `]
 })
-export class DfhJobDetailComponent implements OnInit {
+export class DfhJobDetailComponent implements OnInit, OnDestroy {
   job: DfhJob | null = null;
+  loadError = '';
+  actionError = '';
+  polling = false;
+  deleting = false;
+  downloading: 'clean' | 'invalid' | null = null;
 
-  constructor(private api: DfhApiService, private route: ActivatedRoute) {}
+  /**
+   * Live progress: poll while the job is still moving, stop once it reaches a
+   * terminal status. Starts at 1.5 s and backs off to 10 s if the job sits
+   * unchanged (e.g. waiting in the queue) or requests fail, so an idle tab
+   * costs almost nothing. Polling pauses while the tab is hidden.
+   */
+  private static readonly MIN_POLL_MS = 1500;
+  private static readonly MAX_POLL_MS = 10_000;
+  private pollDelay = DfhJobDetailComponent.MIN_POLL_MS;
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  private currentId: string | null = null;
+  private destroyed = false;
+  private sub?: Subscription;
+
+  constructor(private api: DfhApiService, private route: ActivatedRoute, private router: Router) {}
 
   ngOnInit() {
-    this.route.paramMap.subscribe(params => {
+    this.sub = this.route.paramMap.subscribe(params => {
       const id = params.get('id');
       if (id) {
-        this.loadJob(id);
+        this.stopPolling();
+        this.currentId = id;
+        this.job = null;
+        this.loadError = '';
+        this.pollDelay = DfhJobDetailComponent.MIN_POLL_MS;
+        void this.loadJob(id);
       }
     });
   }
 
+  ngOnDestroy() {
+    this.destroyed = true;
+    this.stopPolling();
+    this.sub?.unsubscribe();
+  }
+
+  isTerminal(status: string): boolean {
+    return DFH_TERMINAL_STATUSES.includes(status);
+  }
+
   async loadJob(id: string) {
     try {
+      const previous = this.job;
       this.job = await this.api.getJobById(id);
+      this.loadError = '';
+      const changed = !previous
+        || previous.status !== this.job.status
+        || previous.progress !== this.job.progress
+        || (previous.events?.length ?? 0) !== (this.job.events?.length ?? 0);
+      this.pollDelay = changed
+        ? DfhJobDetailComponent.MIN_POLL_MS
+        : Math.min(this.pollDelay * 1.5, DfhJobDetailComponent.MAX_POLL_MS);
     } catch (err) {
+      if (err instanceof HttpErrorResponse && err.status === 404) {
+        this.job = null;
+        this.loadError = 'This job no longer exists (it may have been deleted).';
+        this.stopPolling();
+        return;
+      }
       console.error('Failed to load job', err);
+      if (!this.job) this.loadError = 'Could not load this job. Retrying…';
+      this.pollDelay = Math.min(this.pollDelay * 2, DfhJobDetailComponent.MAX_POLL_MS);
+    }
+
+    if (!this.job || !this.isTerminal(this.job.status)) {
+      this.schedulePoll(id);
+    } else {
+      this.stopPolling();
     }
   }
+
+  async download(type: 'clean' | 'invalid', fileName: string) {
+    if (!this.job) return;
+    this.actionError = '';
+    this.downloading = type;
+    try {
+      await this.api.downloadResult(this.job.id, type, fileName);
+    } catch (err) {
+      this.actionError = errorMessage(err, 'Download failed.');
+    } finally {
+      this.downloading = null;
+    }
+  }
+
+  async deleteJob() {
+    if (!this.job) return;
+    const running = !this.isTerminal(this.job.status);
+    const prompt = running
+      ? 'This job is still running. Stop it and delete it with its files?'
+      : 'Delete this job and its result files?';
+    if (!confirm(prompt)) return;
+
+    this.actionError = '';
+    this.deleting = true;
+    try {
+      await this.api.deleteJob(this.job.id);
+      this.stopPolling();
+      await this.router.navigate(['/dataflow-hub/jobs']);
+    } catch (err) {
+      this.actionError = errorMessage(err, 'Delete failed.');
+    } finally {
+      this.deleting = false;
+    }
+  }
+
+  private schedulePoll(id: string) {
+    if (this.destroyed || id !== this.currentId) return;
+    this.stopPolling();
+    this.polling = true;
+    this.pollTimer = setTimeout(() => {
+      if (document.hidden) {
+        // Don't poll in a background tab; check again later.
+        this.schedulePoll(id);
+        return;
+      }
+      void this.loadJob(id);
+    }, this.pollDelay);
+  }
+
+  private stopPolling() {
+    if (this.pollTimer) clearTimeout(this.pollTimer);
+    this.pollTimer = null;
+    this.polling = false;
+  }
+}
+
+function errorMessage(err: unknown, fallback: string): string {
+  if (err instanceof HttpErrorResponse) {
+    return err.error?.error?.message ?? (err.status === 429 ? 'Too many requests — try again shortly.' : fallback);
+  }
+  return fallback;
 }

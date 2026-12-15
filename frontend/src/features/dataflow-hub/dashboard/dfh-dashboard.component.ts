@@ -254,6 +254,8 @@ import { DfhApiService, DfhHealth, DfhJob } from '../services/dfh-api.service';
     .badge.processing { background: var(--brand-light); color: var(--brand-text); }
     .badge.completed { background: var(--success-bg); color: var(--success-text); }
     .badge.failed { background: var(--error-bg); color: var(--error-text); }
+    .badge.retrying { background: var(--warning-bg); color: var(--warning-text); }
+    .badge.cancelled { background: var(--bg-subtle); color: var(--text-muted); }
     .progress { grid-column: 1 / -1; height: 6px; border-radius: 999px; overflow: hidden; background: var(--border); }
     .progress span { display: block; height: 100%; background: var(--brand); }
     .rows { color: var(--text-muted); font-size: 0.78rem; }

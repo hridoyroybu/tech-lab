@@ -14,7 +14,7 @@ export const DATAFLOW_HUB_ROUTES: Routes = [
       },
       {
         path: 'upload',
-        component: DfhDashboardComponent,
+        loadComponent: () => import('./upload/dfh-upload.component').then(m => m.DfhUploadComponent),
         title: 'DataFlowHub — Upload',
       },
       {

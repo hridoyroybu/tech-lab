@@ -9,6 +9,7 @@ import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
     <div class="dfh-feature">
       <div class="dfh-tabs">
         <a routerLink="/dataflow-hub" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="tab-link">Workbench</a>
+        <a routerLink="/dataflow-hub/upload" routerLinkActive="active" class="tab-link">Upload</a>
         <a routerLink="/dataflow-hub/jobs" routerLinkActive="active" [routerLinkActiveOptions]="{exact: false}" class="tab-link">Jobs</a>
       </div>
       <div class="dfh-content">

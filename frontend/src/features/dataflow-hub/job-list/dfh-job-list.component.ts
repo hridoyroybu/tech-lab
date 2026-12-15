@@ -78,6 +78,8 @@ import { DfhApiService } from '../services/dfh-api.service';
     .status-badge.processing { background: var(--brand-light); color: var(--brand-text); }
     .status-badge.completed { background: var(--success-bg); color: var(--success-text); }
     .status-badge.failed { background: var(--error-bg); color: var(--error-text); }
+    .status-badge.retrying { background: var(--warning-bg); color: var(--warning-text); }
+    .status-badge.cancelled { background: var(--bg-subtle); color: var(--text-muted); }
     
     .progress-bar { width: 100px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
     .progress-fill { height: 100%; background: var(--brand); transition: width 0.3s; }
