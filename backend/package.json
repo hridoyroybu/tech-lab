@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "node -r ts-node/register/transpile-only --test \"test/**/*.test.ts\"",
     "start": "node dist/index.js"
   },
   "dependencies": {
@@ -37,6 +39,7 @@
     "@types/multer": "^1.4.11",
     "@types/node": "^20.14.2",
     "@types/web-push": "^3.6.4",
+    "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.4.5"
   }

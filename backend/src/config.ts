@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { logger } from './lib/logger';
 dotenv.config();
 
 /** Read an env var and fail fast at boot if missing — better than discovering it on the first request. */
@@ -6,6 +7,32 @@ function require_env(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Missing required environment variable: ${name}`);
   return value;
+}
+
+/**
+ * Shared secret used to sign requests forwarded to DataFlowHub. It must match
+ * DataFlowHub's GATEWAY_HMAC_SECRET. In production a missing secret is a
+ * startup error; in development we fall back to a known value but say so.
+ */
+function gatewaySecret(): string {
+  const value = process.env['GATEWAY_HMAC_SECRET'];
+  if (value) return value;
+  if (process.env['NODE_ENV'] === 'production') {
+    throw new Error('Missing required environment variable: GATEWAY_HMAC_SECRET');
+  }
+  logger.warn('[config] GATEWAY_HMAC_SECRET not set — using an insecure development default');
+  return 'dev-secret-change-in-prod';
+}
+
+/**
+ * Separate secret for scale-hub (/scale). Not set in production → the route
+ * is disabled (scale-hub is a local lab service). In development a known
+ * default matches docker-compose.yml.
+ */
+function scaleSecret(): string | null {
+  const value = process.env['SCALE_HMAC_SECRET'];
+  if (value) return value;
+  return process.env['NODE_ENV'] === 'production' ? null : 'dev-scale-hmac-secret';
 }
 
 const COGNITO_REGION      = require_env('COGNITO_REGION');
@@ -30,7 +57,9 @@ export const config = Object.freeze({
   DYNAMODB_TABLE_NAME:   process.env['DYNAMODB_TABLE_NAME'] ?? null,
   S3_BUCKET_NAME:        process.env['S3_BUCKET_NAME'] ?? null,
   DATAFLOW_HUB_URL:      process.env['DATAFLOW_HUB_URL'] ?? 'http://localhost:3100',
-  GATEWAY_HMAC_SECRET:   process.env['GATEWAY_HMAC_SECRET'] ?? 'dev-secret-change-in-prod',
+  GATEWAY_HMAC_SECRET:   gatewaySecret(),
+  SCALE_HUB_URL:         process.env['SCALE_HUB_URL'] ?? 'http://localhost:3200',
+  SCALE_HMAC_SECRET:     scaleSecret(),
   POSTGRES_LAB_DATABASE_URL:
     process.env['POSTGRES_LAB_DATABASE_URL']
     ?? process.env['DATABASE_URL']
