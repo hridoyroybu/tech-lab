@@ -11,7 +11,7 @@
   </div>
 
   @if (error) {
-    <div class="dash-error">{{ error }}</div>
+    <div class="dash-error" data-testid="dashboard-error">{{ error }}</div>
   }
 
   @if (data) {
@@ -43,7 +43,7 @@
     </section>
 
     <!-- ── KPI tiles ─────────────────────────────────────── -->
-    <section class="kpis">
+    <section class="kpis" data-testid="kpis">
       <div class="kpi">
         <span class="kpi-label">Open orders</span>
         <span class="kpi-value">{{ num(data.kpis.openOrders) }}</span>

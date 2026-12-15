@@ -1,75 +1,17 @@
 import { PoolClient } from 'pg';
-import { AllocationLog, AllocationResult, LabError, withLabTx } from './postgres-lab';
+import { AllocationLog, AllocationResult, withLabTx } from './postgres-lab';
+import { LabError } from './postgres-lab-errors';
+import {
+  Body, LineInput, PRIORITIES, STOCK_MODES,
+  code, customerFields, int, money, nextOnHand, notFound, oneOf, optionalText, orderDate, orderLines, text,
+} from './postgres-lab-validation';
 
 // ─────────────────────────────────────────────────────────────
 // Write side of the PostgreSQL lab: storages, products, customers,
 // stock moves and the order lifecycle. Every function validates its
-// input, runs in one transaction and throws LabError for anything the
-// user should see.
+// input (postgres-lab-validation.ts), runs in one transaction and throws
+// LabError for anything the user should see.
 // ─────────────────────────────────────────────────────────────
-
-type Body = Record<string, unknown>;
-
-const CODE = /^[A-Z0-9][A-Z0-9_-]{1,23}$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const SEGMENTS = ['consumer', 'business', 'enterprise'];
-const PRIORITIES = ['standard', 'expedite', 'vip'];
-const MAX_LINES = 20;
-
-// ── input helpers ────────────────────────────────────────────
-
-function text(body: Body, field: string, label: string, max = 80): string {
-  const v = body[field];
-  if (typeof v !== 'string' || !v.trim()) throw new LabError(400, `${label} is required.`);
-  const s = v.trim();
-  if (s.length > max) throw new LabError(400, `${label} must be at most ${max} characters.`);
-  return s;
-}
-
-function optionalText(body: Body, field: string, max = 200): string | null {
-  const v = body[field];
-  if (v === undefined || v === null || v === '') return null;
-  if (typeof v !== 'string') throw new LabError(400, `${field} must be text.`);
-  const s = v.trim();
-  if (s.length > max) throw new LabError(400, `${field} must be at most ${max} characters.`);
-  return s || null;
-}
-
-function code(value: unknown, label: string): string {
-  const s = typeof value === 'string' ? value.trim().toUpperCase() : '';
-  if (!CODE.test(s)) {
-    throw new LabError(400, `${label} must be 2-24 characters: letters, digits, "-" or "_" (e.g. WH-DHK).`);
-  }
-  return s;
-}
-
-function int(body: Body, field: string, label: string, min: number, max: number): number {
-  const v = Number(body[field]);
-  if (!Number.isInteger(v) || v < min || v > max) {
-    throw new LabError(400, `${label} must be a whole number between ${min} and ${max}.`);
-  }
-  return v;
-}
-
-function money(body: Body, field: string, label: string): number {
-  const v = Number(body[field]);
-  if (!Number.isFinite(v) || v < 0 || v > 1_000_000) {
-    throw new LabError(400, `${label} must be between 0 and 1,000,000.`);
-  }
-  return Math.round(v * 100) / 100;
-}
-
-function oneOf(body: Body, field: string, label: string, allowed: string[]): string {
-  const v = body[field];
-  if (typeof v !== 'string' || !allowed.includes(v)) {
-    throw new LabError(400, `${label} must be one of: ${allowed.join(', ')}.`);
-  }
-  return v;
-}
-
-function notFound(rowCount: number | null, what: string): void {
-  if (!rowCount) throw new LabError(404, `${what} not found.`);
-}
 
 // ── storages (warehouses) ────────────────────────────────────
 
@@ -190,15 +132,6 @@ export async function deleteProduct(skuParam: string): Promise<string> {
 
 // ── customers ────────────────────────────────────────────────
 
-function customerFields(body: Body) {
-  const name = text(body, 'name', 'Name');
-  const email = text(body, 'email', 'Email', 120).toLowerCase();
-  if (!EMAIL.test(email)) throw new LabError(400, 'Email is not valid.');
-  const segment = oneOf(body, 'segment', 'Segment', SEGMENTS);
-  const city = text(body, 'city', 'City', 60);
-  return { name, email, segment, city };
-}
-
 export async function createCustomer(body: Body): Promise<string> {
   const f = customerFields(body);
   const r = await withLabTx(c => c.query<{ customer_id: string }>(
@@ -242,7 +175,7 @@ export async function deleteCustomer(id: string): Promise<string> {
 export async function moveStock(body: Body): Promise<string> {
   const warehouseId = code(body['warehouseId'], 'Storage');
   const sku = code(body['sku'], 'SKU');
-  const mode = oneOf(body, 'mode', 'Mode', ['receive', 'remove', 'count']);
+  const mode = oneOf(body, 'mode', 'Mode', STOCK_MODES);
   const quantity = int(body, 'quantity', 'Quantity', mode === 'count' ? 0 : 1, 1_000_000);
   const note = optionalText(body, 'note');
 
@@ -269,8 +202,12 @@ export async function moveStock(body: Body): Promise<string> {
     );
     const onHand = Number(row.rows[0].on_hand);
     const reserved = Number(row.rows[0].reserved);
-    const next = mode === 'receive' ? onHand + quantity : mode === 'remove' ? onHand - quantity : quantity;
+    const next = nextOnHand(mode, onHand, quantity);
 
+    if (next < 0) {
+      throw new LabError(409,
+        `Only ${onHand} unit(s) of ${sku} at ${warehouseId}; cannot remove ${quantity}.`);
+    }
     if (next < reserved) {
       throw new LabError(409,
         `${reserved} unit(s) of ${sku} at ${warehouseId} are reserved by orders. On-hand cannot go below ${reserved}.`);
@@ -299,22 +236,6 @@ export async function moveStock(body: Body): Promise<string> {
 
 // ── orders ───────────────────────────────────────────────────
 
-interface LineInput { sku: string; quantity: number }
-
-function orderLines(body: Body): LineInput[] {
-  const raw = body['lines'];
-  if (!Array.isArray(raw) || raw.length === 0) throw new LabError(400, 'An order needs at least one line.');
-  if (raw.length > MAX_LINES) throw new LabError(400, `An order can have at most ${MAX_LINES} lines.`);
-  // Same SKU twice is merged: order_items has UNIQUE (order_id, sku).
-  const merged = new Map<string, number>();
-  for (const item of raw as Body[]) {
-    const sku = code(item?.['sku'], 'SKU');
-    const qty = int(item ?? {}, 'quantity', `Quantity for ${sku}`, 1, 100_000);
-    merged.set(sku, (merged.get(sku) ?? 0) + qty);
-  }
-  return [...merged].map(([sku, quantity]) => ({ sku, quantity }));
-}
-
 async function insertLines(c: PoolClient, orderId: string, lines: LineInput[]): Promise<void> {
   // unit_price is copied from the product now, so later price edits
   // don't change what this customer was quoted.
@@ -331,15 +252,6 @@ async function insertLines(c: PoolClient, orderId: string, lines: LineInput[]): 
     const missing = lines.map(l => l.sku).filter(s => !known.rows.some(k => k.sku === s));
     throw new LabError(400, `Unknown product: ${missing.join(', ')}.`);
   }
-}
-
-function orderDate(body: Body): string | null {
-  const v = body['orderDate'];
-  if (v === undefined || v === null || v === '') return null;
-  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) {
-    throw new LabError(400, 'Order date must look like 2026-12-31.');
-  }
-  return v;
 }
 
 export async function createOrder(body: Body): Promise<string> {

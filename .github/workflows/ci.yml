@@ -1,17 +1,23 @@
 name: CI
 
+# Runs when a pull request into main is opened or updated, and after a merge to main.
 on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Every job's steps live in scripts/ci/jobs.mjs. The same file drives the local
+# run (`node scripts/ci/ci.mjs`), so CI and your machine always run the same steps.
+# Each job writes a test summary table to its run page.
+
 jobs:
   services:
-    name: ${{ matrix.service }} — typecheck + test
+    name: ${{ matrix.service }} — typecheck, unit tests, build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -27,48 +33,7 @@ jobs:
             backend/package-lock.json
             dataflow-hub/package-lock.json
             scale-hub/package-lock.json
-      # dataflow-hub's gateway test imports the backend's signing module to
-      # prove both copies agree, so backend deps are not needed — only its source.
-      - run: npm ci
-        working-directory: ${{ matrix.service }}
-      - run: npm run typecheck
-        working-directory: ${{ matrix.service }}
-      - run: npm test
-        working-directory: ${{ matrix.service }}
-      - run: npm run build
-        working-directory: ${{ matrix.service }}
-
-  frontend:
-    name: frontend — production build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      # Real environment files are git-ignored; build against the template.
-      - name: Provide environment files
-        working-directory: frontend/src/environments
-        run: |
-          cp env.example.ts environment.ts
-          cp env.example.ts environment.prod.ts
-      - run: npm ci
-        working-directory: frontend
-      - run: npx ng build --configuration production
-        working-directory: frontend
-
-  compose:
-    name: docker compose files are valid
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Provide empty env files referenced by env_file
-        run: touch backend/.env dataflow-hub/.env
-      - run: docker compose -f docker-compose.yml config -q
-      - run: docker compose -f docker-compose.yml --profile scale --profile files --profile loadtest config -q
-      - run: docker compose -f docker-compose.prod.yml config -q
+      - run: node scripts/ci/ci.mjs run ${{ matrix.service }}
 
   backend-redis:
     name: backend — tests with a real Redis
@@ -85,12 +50,72 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      - run: npm ci
-        working-directory: backend
-      # The rate-limit test skips itself without Redis; here it must run.
-      - run: npm test
-        working-directory: backend
+      - run: node scripts/ci/ci.mjs run backend-redis
 
+  pglab-backend:
+    name: PostgreSQL Lab — unit, integration, API functional
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: dataflow
+          POSTGRES_PASSWORD: dataflow_secret
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U dataflow" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: node scripts/ci/ci.mjs run pglab-backend
+
+  frontend:
+    name: frontend — unit tests (Jest) + production build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: node scripts/ci/ci.mjs run frontend
+
+  pglab-ui:
+    name: PostgreSQL Lab — UI functional (Playwright, mocked API)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: node scripts/ci/ci.mjs run pglab-ui
+      # These tests use a fake token and a mocked API, so the report holds no secrets.
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-ui-report
+          path: |
+            frontend/playwright-report/ui
+            frontend/test-results/ui
+          retention-days: 7
+
+  compose:
+    name: docker compose files are valid
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/ci/ci.mjs run compose
+
+  # Kept as plain steps: it is Docker-heavy (~1 GB of images, ~10 min) and is
+  # not part of the local run. Locally: make scale-up && make scale-drill
   scale-hub-drill:
     name: scale-hub — end-to-end drill + short load test (Docker)
     runs-on: ubuntu-latest
@@ -111,3 +136,6 @@ jobs:
       - name: Stop
         if: always()
         run: docker compose --profile scale --profile files --profile loadtest down -v
+
+# The PostgreSQL Lab end-to-end journeys need a real login, so they run only
+# on your machine: node scripts/ci/ci.mjs --e2e   (see docs/TESTING-POSTGRES-LAB.md)

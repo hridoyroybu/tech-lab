@@ -1,5 +1,7 @@
 import { Pool, PoolClient } from 'pg';
 import { config } from '../config';
+// LabError lives in a dependency-free module so unit tests can load it.
+import { LabError } from './postgres-lab-errors';
 
 // ─────────────────────────────────────────────────────────────
 // PostgreSQL Fulfillment Lab
@@ -120,12 +122,8 @@ export interface AllocationResult {
   logs: AllocationLog[];
 }
 
-/** An error whose message is safe and useful to show in the UI. */
-export class LabError extends Error {
-  constructor(public readonly status: number, message: string) {
-    super(message);
-  }
-}
+/** An error whose message is safe and useful to show in the UI (re-exported for existing callers). */
+export { LabError };
 
 const pool = new Pool({
   connectionString: config.POSTGRES_LAB_DATABASE_URL,

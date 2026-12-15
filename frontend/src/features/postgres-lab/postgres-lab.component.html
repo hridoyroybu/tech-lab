@@ -26,7 +26,7 @@
   </div>
 
   @if (notice) {
-    <div class="notice" [class.notice-error]="notice.kind === 'error'">
+    <div class="notice" data-testid="lab-notice" [class.notice-error]="notice.kind === 'error'">
       <span>{{ notice.text }}</span>
       <button class="link-btn" (click)="dismissNotice()" aria-label="Dismiss">x</button>
     </div>
@@ -99,7 +99,7 @@
                   <span>Code</span><span>Name</span><span>Pick</span><span>Used / capacity</span><span></span>
                 </div>
                 @for (w of summary.warehouses; track w.warehouseId) {
-                  <div class="data-row cols-storage" [class.editing]="editingWarehouse === w.warehouseId">
+                  <div class="data-row cols-storage" [attr.data-testid]="'storage-' + w.warehouseId" [class.editing]="editingWarehouse === w.warehouseId">
                     <span><strong>{{ w.warehouseId }}</strong></span>
                     <span>{{ w.name }}<small>{{ w.region }} · {{ w.skuCount }} SKU(s)</small></span>
                     <span>#{{ w.pickPriority }}</span>
@@ -161,7 +161,7 @@
                   <span>SKU</span><span>Name</span><span>Price</span><span>On hand</span><span>Reserved</span><span></span>
                 </div>
                 @for (p of summary.products; track p.sku) {
-                  <div class="data-row cols-product" [class.editing]="editingProduct === p.sku"
+                  <div class="data-row cols-product" [attr.data-testid]="'product-' + p.sku" [class.editing]="editingProduct === p.sku"
                        [class.low-stock]="p.onHand - p.reserved <= p.reorderPoint">
                     <span><strong>{{ p.sku }}</strong></span>
                     <span>{{ p.name }}<small>{{ p.category }} · reorder at {{ p.reorderPoint }}</small></span>
@@ -234,7 +234,7 @@
                   <span>Storage</span><span>SKU</span><span>On hand</span><span>Reserved</span><span>Available</span><span>Reorder</span>
                 </div>
                 @for (item of summary.inventory; track item.warehouseId + item.sku) {
-                  <div class="data-row cols-stock clickable" [class.low-stock]="item.available <= item.reorderPoint"
+                  <div class="data-row cols-stock clickable" [attr.data-testid]="'stock-' + item.warehouseId + '-' + item.sku" [class.low-stock]="item.available <= item.reorderPoint"
                        (click)="pickStockRow(item.warehouseId, item.sku)" title="Use in the form">
                     <span><strong>{{ item.warehouseId }}</strong><small>{{ item.warehouseName }}</small></span>
                     <span><strong>{{ item.sku }}</strong><small>{{ item.productName }}</small></span>
@@ -313,7 +313,7 @@
                   <span>ID</span><span>Name</span><span>Segment</span><span>Orders</span><span></span>
                 </div>
                 @for (c of summary.customers; track c.customerId) {
-                  <div class="data-row cols-customer" [class.editing]="editingCustomer === c.customerId">
+                  <div class="data-row cols-customer" [attr.data-testid]="'customer-' + c.customerId" [class.editing]="editingCustomer === c.customerId">
                     <span><strong>{{ c.customerId }}</strong></span>
                     <span>{{ c.name }}<small>{{ c.email }} · {{ c.city }}</small></span>
                     <span>{{ c.segment }}</span>
@@ -368,13 +368,13 @@
                 </div>
                 @for (line of orderLines; track line; let i = $index) {
                   <div class="draft-line">
-                    <select [name]="'oSku' + i" [(ngModel)]="line.sku">
+                    <select [name]="'oSku' + i" [attr.aria-label]="'Product, line ' + (i + 1)" [(ngModel)]="line.sku">
                       <option value="">Choose product...</option>
                       @for (p of summary.products; track p.sku) {
                         <option [value]="p.sku">{{ p.sku }} · {{ p.name }} ({{ money(p.unitPrice) }})</option>
                       }
                     </select>
-                    <input [name]="'oQty' + i" type="number" min="1" [(ngModel)]="line.quantity">
+                    <input [name]="'oQty' + i" [attr.aria-label]="'Quantity, line ' + (i + 1)" type="number" min="1" [(ngModel)]="line.quantity">
                     <span [class.danger-text]="line.sku && availableFor(line.sku) < line.quantity">
                       {{ line.sku ? availableFor(line.sku) : '-' }}
                     </span>
@@ -409,7 +409,7 @@
 
           <div class="orders-grid">
             @for (order of visibleOrders; track order.orderId) {
-              <article class="order-card" [class.editing]="editingOrder === order.orderId">
+              <article class="order-card" [attr.data-testid]="'order-' + order.orderId" [class.editing]="editingOrder === order.orderId">
                 <div class="order-top">
                   <div>
                     <h3>{{ order.orderId }}</h3>
@@ -477,7 +477,7 @@
           <div class="live-card">
             <h3>Last transaction</h3>
             @if (lastTx) {
-              <div class="result-status" [class.success]="lastTx.success">
+              <div class="result-status" data-testid="last-tx" [class.success]="lastTx.success">
                 {{ lastTx.orderId }} -> {{ lastTx.status }}
               </div>
               <div class="log-list compact-log">
@@ -497,7 +497,7 @@
           <div class="live-card">
             <h3>Consistency checks</h3>
             @for (c of summary.checks; track c.name) {
-              <div class="check-row" [class.check-bad]="!c.ok">
+              <div class="check-row" data-testid="consistency-check" [class.check-bad]="!c.ok">
                 <span>{{ c.ok ? 'OK' : 'FAIL' }}</span>
                 <div><code>{{ c.name }}</code><p>{{ c.detail }}</p></div>
               </div>

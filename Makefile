@@ -1,4 +1,4 @@
-.PHONY: dev prod down logs logs-prod ps clean test smoke scale-up scale-drill scale-load scale-down help scale-files-up scale-files-down
+.PHONY: dev prod down logs logs-prod ps clean test smoke scale-up scale-drill scale-load scale-down help scale-files-up scale-files-down ci-local test-pglab e2e-pglab
 
 ## ── Development ─────────────────────────────────────────────
 ## Start backend + dataflow-hub (api + worker) + redis + postgres with hot-reload.
@@ -37,6 +37,20 @@ test:
 	cd backend && npm test
 	cd dataflow-hub && npm test
 	cd scale-hub && npm test
+
+## Same jobs as GitHub CI, on this machine (throwaway Postgres/Redis in Docker).
+## See docs/TESTING-POSTGRES-LAB.md
+ci-local:
+	node scripts/ci/ci.mjs
+
+## PostgreSQL Lab: unit + integration + API functional + UI functional (mocked API)
+test-pglab:
+	node scripts/ci/ci.mjs pglab-backend pglab-ui
+
+## PostgreSQL Lab end-to-end with your real login (stop the dev backend first:
+## docker compose stop backend)
+e2e-pglab:
+	node scripts/ci/ci.mjs pglab-e2e
 
 ## End-to-end check of DataFlowHub against the running dev stack
 ## (upload → worker → download, idempotency, gateway guard, delete).
@@ -82,6 +96,9 @@ help:
 	@echo "  make logs       Follow dev logs"
 	@echo "  make logs-prod  Follow prod logs"
 	@echo "  make test       Unit tests (backend + dataflow-hub)"
+	@echo "  make ci-local   Same jobs as GitHub CI, locally (add E2E: node scripts/ci/ci.mjs --e2e)"
+	@echo "  make test-pglab PostgreSQL Lab: unit, integration, API + UI functional"
+	@echo "  make e2e-pglab  PostgreSQL Lab end-to-end with your real login"
 	@echo "  make smoke      End-to-end check against the running dev stack"
 	@echo "  make scale-up   Start scale-hub (shards, mock PSP, api, reconciler, Redpanda, events)"
 	@echo "  make scale-drill  Payments/sharding drill against scale-hub"

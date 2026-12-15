@@ -6,3 +6,10 @@ src/environments/environment.prod.ts
 
 # Throwaway build-check outputs (e.g. ng build --output-path dist-something)
 dist-*/
+
+# Tests
+coverage/
+test-results/
+playwright-report/
+# Saved E2E login session (real tokens) — never commit
+e2e/.auth/
