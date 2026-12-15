@@ -21,6 +21,14 @@ const storage = multer.diskStorage({
   },
 });
 
+/** Raised by the upload filter; the error handler maps it to HTTP 415. */
+export class UnsupportedFileTypeError extends Error {
+  constructor() {
+    super('Only CSV files are allowed');
+    this.name = 'UnsupportedFileTypeError';
+  }
+}
+
 /**
  * Multer middleware configured for CSV uploads
  */
@@ -28,13 +36,18 @@ export const uploadMiddleware = multer({
   storage,
   limits: {
     fileSize: config.MAX_FILE_SIZE,
+    files: 1,
+    fields: 10,
   },
   fileFilter: (_req, file, cb) => {
-    // Only accept CSV files
-    if (file.mimetype === 'text/csv' || file.mimetype === 'application/vnd.ms-excel' || file.originalname.endsWith('.csv')) {
+    // Only accept CSV files. The extension is required: the MIME type is
+    // whatever the client claims, so on its own it proves nothing (and
+    // browsers send different types for .csv — text/csv, application/
+    // vnd.ms-excel, sometimes octet-stream). Content is validated by the parser.
+    if (file.originalname.toLowerCase().endsWith('.csv')) {
       cb(null, true);
     } else {
-      cb(new Error('Only CSV files are allowed'));
+      cb(new UnsupportedFileTypeError());
     }
   },
 });

@@ -8,10 +8,19 @@ export type JobStatus =
   | 'queued'
   | 'processing'
   | 'generating_result'
+  | 'retrying'    // attempt failed, BullMQ will run it again after backoff
   | 'completed'
-  | 'failed';
+  | 'failed'      // final: all attempts used, or a non-retryable error
+  | 'cancelled';  // deleted by the user while queued/processing
+
+/** Statuses in which the job may still be touched by the queue/worker. */
+export const ACTIVE_JOB_STATUSES: readonly JobStatus[] = [
+  'uploaded', 'queued', 'processing', 'generating_result', 'retrying',
+];
 
 export type ProcessingType = 'validation' | 'dedup' | 'transform';
+
+export const PROCESSING_TYPES: readonly ProcessingType[] = ['validation', 'dedup', 'transform'];
 
 export type UserRole = 'owner' | 'admin' | 'member';
 
@@ -60,6 +69,7 @@ export interface Job {
   processing_time_ms: number | null;
   created_at: Date;
   updated_at: Date;
+  deleted_at: Date | null;
   events?: JobEvent[];
   processed_files?: ProcessedFile[];
 }

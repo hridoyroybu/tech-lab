@@ -1,69 +1,129 @@
 import { Router, Request, Response } from 'express';
-import { uploadMiddleware, calculateChecksum } from '../services/file-storage.service';
-import { jobService } from '../services/job.service';
-import { getUserContext } from '../middleware/request-context';
-import { ValidationError } from '../lib/errors';
+import crypto from 'crypto';
 import fs from 'fs';
+import { uploadMiddleware, calculateChecksum } from '../services/file-storage.service';
+import { jobService, JOBS_PAGE_MAX } from '../services/job.service';
+import { removeQuietly } from '../services/csv-processor.service';
+import { getUserContext } from '../middleware/request-context';
+import { NotFoundError, ValidationError } from '../lib/errors';
+import { PROCESSING_TYPES, ProcessingType } from '../types';
+import { logger } from '../lib/logger';
+import { getCsvQueue } from '../queue/queue';
 
 const router = Router();
 
+const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9_-]{8,100}$/;
+
+/** Parse an integer query param, falling back to `fallback` and clamping into [min, max]. */
+function intParam(value: unknown, fallback: number, min: number, max: number): number {
+  const parsed = typeof value === 'string' ? parseInt(value, 10) : NaN;
+  if (Number.isNaN(parsed)) return fallback;
+  return Math.min(Math.max(parsed, min), max);
+}
+
+/**
+ * POST /jobs/upload — multipart: file, processingType, validationRules (JSON).
+ *
+ * Optional `Idempotency-Key` header (8–100 chars of [A-Za-z0-9_-]). Retrying
+ * with the same key and the same file/options returns the original response
+ * instead of creating a second job (header `Idempotent-Replayed: true`).
+ * Same key with a different request → 422; while the first is in flight → 409.
+ */
 router.post('/upload', uploadMiddleware.single('file'), async (req: Request, res: Response) => {
   if (!req.file) {
     throw new ValidationError('No file uploaded');
   }
-
-  const userCtx = getUserContext(res);
-  const processingType = req.body.processingType || 'validation';
-  
-  let validationRules = {};
-  if (req.body.validationRules) {
-    try {
-      validationRules = JSON.parse(req.body.validationRules);
-    } catch (e) {
-      // Just clean up the uploaded file if json is invalid
-      fs.unlinkSync(req.file.path);
-      throw new ValidationError('Invalid validationRules JSON');
-    }
-  }
+  const uploadedPath = req.file.path;
+  let idempotencyKey: string | null = null;
+  let keyOwned = false;
+  let enqueued = false; // after this point the worker owns the uploaded file
 
   try {
-    const checksum = await calculateChecksum(req.file.path);
-    
-    const fileDetails = {
-      fileName: req.file.originalname,
-      filePath: req.file.path,
-      fileSize: req.file.size,
-      checksum,
-    };
+    const processingType = (req.body.processingType || 'validation') as ProcessingType;
+    if (!PROCESSING_TYPES.includes(processingType)) {
+      throw new ValidationError(`processingType must be one of: ${PROCESSING_TYPES.join(', ')}`);
+    }
 
-    const job = await jobService.createJob(userCtx, fileDetails, processingType, validationRules);
+    let validationRules: Record<string, unknown> = {};
+    if (req.body.validationRules) {
+      try {
+        const parsed = JSON.parse(req.body.validationRules);
+        if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object');
+        validationRules = parsed;
+      } catch {
+        throw new ValidationError('validationRules must be a JSON object');
+      }
+    }
 
-    // Enqueue the job to BullMQ
-    const { csvQueue } = await import('../queue/queue');
+    const rawKey = req.headers['idempotency-key'];
+    if (typeof rawKey === 'string' && rawKey.length > 0) {
+      if (!IDEMPOTENCY_KEY_RE.test(rawKey)) {
+        throw new ValidationError('Idempotency-Key must be 8–100 characters of A-Z, a-z, 0-9, _ or -');
+      }
+      idempotencyKey = rawKey;
+    }
+
+    const userCtx = getUserContext(res);
+    const user = await jobService.getOrCreateUser(userCtx);
+    const checksum = await calculateChecksum(uploadedPath);
+
+    // Keys are scoped per user so two users can't collide or probe each other.
+    const scopedKey = idempotencyKey ? `upload:${user.id}:${idempotencyKey}` : null;
+    if (scopedKey) {
+      const requestHash = crypto
+        .createHash('sha256')
+        .update(JSON.stringify([checksum, req.file.originalname, processingType, validationRules]))
+        .digest('hex');
+      const previous = await jobService.claimIdempotencyKey(scopedKey, user, requestHash);
+      if (previous) {
+        await removeQuietly([uploadedPath]); // duplicate upload — we don't need this copy
+        res.setHeader('Idempotent-Replayed', 'true');
+        res.status(previous.response_status).json(previous.response_body);
+        return;
+      }
+      keyOwned = true;
+    }
+
+    const job = await jobService.createJob(
+      user,
+      { fileName: req.file.originalname, filePath: uploadedPath, fileSize: req.file.size, checksum },
+      processingType,
+      validationRules,
+    );
+
     try {
-      await csvQueue.add('process-csv', { jobId: job.id }, {
-        jobId: job.id // Use our DB Job ID as the BullMQ Job ID for easy tracking
-      });
+      // DB job id doubles as the BullMQ job id: enqueueing the same id twice is a no-op.
+      await getCsvQueue().add('process-csv', { jobId: job.id }, { jobId: job.id });
+      enqueued = true;
       await jobService.markQueued(job.id);
     } catch (queueError) {
       await jobService.markQueueFailed(
         job.id,
-        queueError instanceof Error ? queueError.message : 'Failed to enqueue CSV job'
+        queueError instanceof Error ? queueError.message : 'Failed to enqueue CSV job',
       );
       throw queueError;
     }
 
-    res.status(201).json({
+    const body = {
       message: 'Job created and enqueued successfully',
-      job: {
-        id: job.id,
-        status: 'queued',
-      }
-    });
+      job: { id: job.id, status: 'queued' },
+    };
+    if (scopedKey) {
+      // The job exists and is queued — never fail the request now. Worst case
+      // the key stays in_progress until it expires.
+      await jobService.completeIdempotencyKey(scopedKey, 201, body).catch(err =>
+        logger.warn('Could not store idempotent response', { jobId: job.id, error: String(err) }),
+      );
+    }
+    res.status(201).json(body);
   } catch (error) {
-    // Clean up file if job creation failed
-    if (fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path);
+    if (keyOwned && idempotencyKey && !enqueued) {
+      const user = await jobService.getOrCreateUser(getUserContext(res)).catch(() => null);
+      if (user) await jobService.releaseIdempotencyKey(`upload:${user.id}:${idempotencyKey}`).catch(() => undefined);
+    }
+    if (!enqueued) {
+      // Nothing will process this upload — don't leave it on disk.
+      await removeQuietly([uploadedPath]);
     }
     throw error;
   }
@@ -71,8 +131,8 @@ router.post('/upload', uploadMiddleware.single('file'), async (req: Request, res
 
 router.get('/', async (req: Request, res: Response) => {
   const userCtx = getUserContext(res);
-  const limit = parseInt(req.query.limit as string) || 10;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = intParam(req.query.limit, 10, 1, JOBS_PAGE_MAX);
+  const offset = intParam(req.query.offset, 0, 0, 1_000_000);
 
   const result = await jobService.getJobs(userCtx, limit, offset);
   res.json(result);
@@ -84,9 +144,19 @@ router.get('/:id', async (req: Request, res: Response) => {
   res.json(job);
 });
 
+/**
+ * DELETE /jobs/:id
+ * 204 — deleted and cleaned up now.
+ * 202 — the job is running; the worker stops at its next progress tick and
+ *       cleans up. It disappears from listings immediately either way.
+ */
 router.delete('/:id', async (req: Request, res: Response) => {
   const userCtx = getUserContext(res);
-  await jobService.deleteJob(req.params.id, userCtx);
+  const outcome = await jobService.deleteJob(req.params.id, userCtx);
+  if (outcome === 'cancelling') {
+    res.status(202).json({ status: 'cancelling' });
+    return;
+  }
   res.status(204).send();
 });
 
@@ -94,29 +164,13 @@ router.get('/:id/download/:type', async (req: Request, res: Response) => {
   const userCtx = getUserContext(res);
   const { id, type } = req.params;
 
-  // Validate type
   if (type !== 'clean' && type !== 'invalid') {
     throw new ValidationError('Invalid download type. Must be clean or invalid.');
   }
 
-  // Ensure user owns job
-  await jobService.getJobById(id, userCtx);
-
-  // Get file path from DB
-  const { pool } = await import('../db/pool');
-  const { rows } = await pool.query(
-    'SELECT file_path, file_name FROM processed_files WHERE job_id = $1 AND file_type = $2',
-    [id, type]
-  );
-
-  if (rows.length === 0) {
-    throw new ValidationError(`No ${type} file found for this job.`);
-  }
-
-  const fileInfo = rows[0];
-
-  if (!fs.existsSync(fileInfo.file_path)) {
-    throw new ValidationError('File no longer exists on disk.');
+  const fileInfo = await jobService.getProcessedFile(id, type, userCtx);
+  if (!fileInfo || !fs.existsSync(fileInfo.file_path)) {
+    throw new NotFoundError(`${type} result file for job`, id);
   }
 
   res.download(fileInfo.file_path, fileInfo.file_name);

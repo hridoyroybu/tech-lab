@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { pool } from '../db/pool';
 import { getRedisClient } from '../lib/redis';
+import { isShuttingDown } from '../lib/lifecycle';
 
 const router = Router();
 
@@ -25,6 +26,12 @@ async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
 }
 
 router.get('/', async (_req: Request, res: Response) => {
+  if (isShuttingDown()) {
+    // Fail the probe while draining so no new traffic is routed here.
+    res.status(503).json({ status: 'shutting_down', service: 'dataflow-hub' });
+    return;
+  }
+
   const checks = {
     postgres: { ok: false, message: 'not checked' },
     schema: { ok: false, message: 'not checked' },

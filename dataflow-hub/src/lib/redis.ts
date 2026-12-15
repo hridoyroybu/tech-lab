@@ -41,3 +41,11 @@ export function getRedisSubscriber(): Redis {
   if (!subscriberClient) subscriberClient = createRedisClient('Redis Sub');
   return subscriberClient;
 }
+
+/** Close any singleton clients that were opened (graceful shutdown). */
+export async function closeRedisClients(): Promise<void> {
+  const clients = [defaultClient, subscriberClient].filter((c): c is Redis => c !== null);
+  defaultClient = null;
+  subscriberClient = null;
+  await Promise.all(clients.map(c => c.quit().catch(() => undefined)));
+}

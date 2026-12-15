@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
-import { AppError } from '../lib/errors';
+import multer from 'multer';
+import { AppError, ValidationError } from '../lib/errors';
 import { logger } from '../lib/logger';
+import { UnsupportedFileTypeError } from '../services/file-storage.service';
 
 /**
  * Global Express error handler for DataFlowHub.
@@ -15,6 +17,15 @@ import { logger } from '../lib/logger';
  */
 export function errorHandler(err: Error, _req: Request, res: Response, _next: NextFunction): void {
   const requestId = res.locals.requestId ?? 'unknown';
+
+  // Upload problems are the client's fault, not a 500.
+  if (err instanceof multer.MulterError) {
+    err = err.code === 'LIMIT_FILE_SIZE'
+      ? new AppError('File is larger than the upload limit', 413, 'FILE_TOO_LARGE')
+      : new ValidationError(`Upload error: ${err.message}`);
+  } else if (err instanceof UnsupportedFileTypeError) {
+    err = new AppError(err.message, 415, 'UNSUPPORTED_FILE_TYPE');
+  }
 
   if (err instanceof AppError) {
     logger.warn(`[${err.code}] ${err.message}`, {
