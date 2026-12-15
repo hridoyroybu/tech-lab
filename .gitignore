@@ -11,8 +11,8 @@ tools/
 # Frontend environment files
 # ============================================
 
-frontend/src/environment/environment.ts
-frontend/src/environment/environment.prod.ts
+frontend/src/environments/environment.ts
+frontend/src/environments/environment.prod.ts
 
 
 # ============================================

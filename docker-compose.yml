@@ -1,16 +1,26 @@
 # ── Development compose ───────────────────────────────────────
 # Runs:
-# - Server 1 backend on port 3000
-# - Server 2 DataFlowHub backend on port 3100
+# - Server 1 backend on port 3000 (hot reload)
+# - Server 2 DataFlowHub API on port 3100 (hot reload)
 # - DataFlowHub worker
 # - Redis
 # - PostgreSQL
 #
 # Usage:
-#   docker compose up --build
+#   docker compose up --build        # start
+#   docker compose down              # stop + free RAM
 #
-# Angular frontend can still run separately:
+# Angular frontend runs separately:
 #   cd frontend && ng serve
+#
+# Laptop-friendly defaults: ports bind to 127.0.0.1 only (not visible on your
+# Wi-Fi/LAN), every container has a memory cap, and nothing has a restart
+# policy — containers only run while you have `docker compose up` running.
+#
+# Credentials: optional root `.env` (see `.env.example`) overrides the
+# POSTGRES_* defaults below.
+
+x-pg-url: &pg-url postgresql://${POSTGRES_USER:-dataflow}:${POSTGRES_PASSWORD:-dataflow_secret}@postgres:5432/${POSTGRES_DB:-dataflow_hub}
 
 services:
   backend:
@@ -18,14 +28,22 @@ services:
     build:
       context: ./backend
       target: development
+    # ts-node-dev run directly (no npm wrapper: ~40 MB less, SIGTERM reaches node).
+    # --poll: file-change events from a Windows folder do not reach Linux
+    # containers, so without it hot reload silently never fires. Only project
+    # files are watched (~40), checked once a second.
+    command: ["./node_modules/.bin/ts-node-dev", "--respawn", "--transpile-only", "--poll", "--interval", "1000", "src/index.ts"]
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     env_file:
       - ./backend/.env
     environment:
       REDIS_URL: redis://redis:6379
       DATAFLOW_HUB_URL: http://dataflow-hub:3100
-      POSTGRES_LAB_DATABASE_URL: postgresql://dataflow:dataflow_secret@postgres:5432/dataflow_hub
+      POSTGRES_LAB_DATABASE_URL: *pg-url
+      # /scale → scale-hub load balancer (only answers when the "scale" profile is up)
+      SCALE_HUB_URL: http://scale-lb:3200
+      SCALE_HMAC_SECRET: ${SCALE_HMAC_SECRET:-dev-scale-hmac-secret}
     volumes:
       - ./backend/src:/app/src:ro
     depends_on:
@@ -37,15 +55,20 @@ services:
         condition: service_healthy
     networks:
       - techlab
+    deploy:
+      resources:
+        limits:
+          memory: 768M   # ts-node-dev compiles in-process, needs more than prod
 
   redis:
     container_name: Redis
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
-    command: redis-server --appendonly yes
+    # noeviction is required by BullMQ (see docker-compose.prod.yml).
+    command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy noeviction
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -53,37 +76,50 @@ services:
       retries: 5
     networks:
       - techlab
+    deploy:
+      resources:
+        limits:
+          memory: 160M
 
   postgres:
     container_name: dataflow_hub_postgres
     image: postgres:15-alpine
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     environment:
-      POSTGRES_USER: dataflow
-      POSTGRES_PASSWORD: dataflow_secret
-      POSTGRES_DB: dataflow_hub
+      POSTGRES_USER: ${POSTGRES_USER:-dataflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dataflow_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-dataflow_hub}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U dataflow -d dataflow_hub"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
       - techlab
+    deploy:
+      resources:
+        limits:
+          memory: 384M
 
   dataflow-hub:
     container_name: dataflow_hub_backend
     build:
       context: ./dataflow-hub
       target: development
+    # ts-node-dev run directly (no npm wrapper: ~40 MB less, SIGTERM reaches node).
+    # --poll: file-change events from a Windows folder do not reach Linux
+    # containers, so without it hot reload silently never fires. Only project
+    # files are watched (~40), checked once a second.
+    command: ["./node_modules/.bin/ts-node-dev", "--respawn", "--transpile-only", "--poll", "--interval", "1000", "src/index.ts"]
     ports:
-      - "3100:3100"
+      - "127.0.0.1:3100:3100"
     env_file:
       - ./dataflow-hub/.env
     environment:
-      DATABASE_URL: postgresql://dataflow:dataflow_secret@postgres:5432/dataflow_hub
+      DATABASE_URL: *pg-url
       REDIS_URL: redis://redis:6379
     volumes:
       - ./dataflow-hub/src:/app/src:ro
@@ -95,24 +131,32 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:3100/health"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3100/health"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 10s
+      start_period: 15s
     networks:
       - techlab
+    deploy:
+      resources:
+        limits:
+          memory: 512M
 
   dataflow-hub-worker:
     container_name: dataflow_hub_worker
     build:
       context: ./dataflow-hub
       target: development
-    command: ["npm", "run", "worker"]
+    # ts-node-dev run directly (no npm wrapper: ~40 MB less, SIGTERM reaches node).
+    # --poll: file-change events from a Windows folder do not reach Linux
+    # containers, so without it hot reload silently never fires. Only project
+    # files are watched (~40), checked once a second.
+    command: ["./node_modules/.bin/ts-node-dev", "--respawn", "--transpile-only", "--poll", "--interval", "1000", "src/worker.ts"]
     env_file:
       - ./dataflow-hub/.env
     environment:
-      DATABASE_URL: postgresql://dataflow:dataflow_secret@postgres:5432/dataflow_hub
+      DATABASE_URL: *pg-url
       REDIS_URL: redis://redis:6379
     volumes:
       - ./dataflow-hub/src:/app/src:ro
@@ -127,12 +171,341 @@ services:
         condition: service_healthy
     networks:
       - techlab
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  # ══ scale-hub (profile "scale") ═══════════════════════════════════
+  # Not started by plain `docker compose up`. Start with:
+  #   docker compose --profile scale up -d --build
+  # Budget ≈ 1 GB max (2 × 192M Postgres, 384M api, 256M reconciler, 64M psp).
+  # See .claude/skills/tech-lab-architect/references/progress.md (slice 1).
+
+  pg-shard-0:
+    image: postgres:15-alpine
+    profiles: ["scale"]
+    environment: &scale-pg-env
+      POSTGRES_USER: scale
+      POSTGRES_PASSWORD: ${SCALE_PG_PASSWORD:-scale_secret}
+      POSTGRES_DB: scale_shard
+    # Small-footprint settings for a laptop. Shard 0 also hosts the catalog DB.
+    # hba_file adds a replication rule (read replica of node 0); wal_keep_size
+    # bounds how much WAL a lagging replica can make the primary keep.
+    command: &scale-pg-cmd ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=40", "-c", "work_mem=2MB", "-c", "effective_cache_size=96MB",
+                            "-c", "hba_file=/etc/scale/pg_hba.conf", "-c", "wal_keep_size=64MB", "-c", "max_wal_senders=4"]
+    ports:
+      - "127.0.0.1:5440:5432"
+    volumes:
+      - scale_shard0_data:/var/lib/postgresql/data
+      - ./scale-hub/postgres/pg_hba.conf:/etc/scale/pg_hba.conf:ro
+    healthcheck: &scale-pg-health
+      test: ["CMD-SHELL", "pg_isready -U scale -d scale_shard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 192M
+
+  pg-shard-1:
+    image: postgres:15-alpine
+    profiles: ["scale"]
+    environment: *scale-pg-env
+    command: *scale-pg-cmd
+    ports:
+      - "127.0.0.1:5441:5432"
+    volumes:
+      - scale_shard1_data:/var/lib/postgresql/data
+      - ./scale-hub/postgres/pg_hba.conf:/etc/scale/pg_hba.conf:ro
+    healthcheck: *scale-pg-health
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 192M
+
+  # Network-fault lab: scale-hub reaches the shard primaries and the PSP
+  # through toxiproxy, which can cut / stall / slow each link on demand.
+  # The catalog and the replication stream connect directly.
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.9.0
+    profiles: ["scale"]
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes:
+      - ./scale-hub/toxiproxy/toxiproxy.json:/config/toxiproxy.json:ro
+    ports:
+      - "127.0.0.1:8474:8474"
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+
+  # Files lab (profile "files"): S3-compatible object storage + a CDN cache.
+  # SeaweedFS in one process (master + volume + filer + S3 API). Dev-only
+  # keys live in scale-hub/objectstore/s3.json. Small volume size so it
+  # never grabs much disk.
+  objectstore:
+    image: chrislusf/seaweedfs:3.80
+    profiles: ["files"]
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json",
+              "-master.volumeSizeLimitMB=64", "-volume.max=8", "-ip.bind=0.0.0.0"]
+    ports:
+      - "127.0.0.1:9000:8333"    # S3 API — the browser PUTs upload parts here
+    volumes:
+      - scale_files_data:/data
+      - ./scale-hub/objectstore/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9333/cluster/status >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  scale-cdn:
+    image: nginx:1.27-alpine
+    profiles: ["files"]
+    volumes:
+      - ./scale-hub/cdn/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    tmpfs:
+      - /var/cache/nginx:size=220m
+    ports:
+      - "127.0.0.1:8090:80"
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 64M    # nginx starts one worker per CPU core
+
+  # Cache lab: a small Redis used only as a cache (no persistence, LRU eviction).
+  scale-cache:
+    image: redis:7-alpine
+    profiles: ["scale"]
+    command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:6390:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+  # Streaming read replica of node 0 (read-replica / read-your-writes lab).
+  pg-shard-0-replica:
+    image: postgres:15-alpine
+    profiles: ["scale"]
+    user: postgres
+    entrypoint: ["/bin/sh", "/etc/scale/replica-entrypoint.sh"]
+    environment:
+      <<: *scale-pg-env
+      PGDATA: /var/lib/postgresql/data
+      PRIMARY_HOST: pg-shard-0
+    ports:
+      - "127.0.0.1:5442:5432"
+    volumes:
+      - scale_replica0_data:/var/lib/postgresql/data
+      - ./scale-hub/postgres/replica-entrypoint.sh:/etc/scale/replica-entrypoint.sh:ro
+    depends_on:
+      pg-shard-0: { condition: service_healthy }
+    healthcheck: *scale-pg-health
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 160M
+
+  mock-psp:
+    build: ./mock-psp
+    profiles: ["scale"]
+    ports:
+      - "127.0.0.1:3300:3300"
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 128M   # keeps up to 200k charges in memory (load tests)
+
+  scale-hub:
+    build:
+      context: ./scale-hub
+      target: development
+    profiles: ["scale"]
+    command: ["./node_modules/.bin/ts-node-dev", "--transpile-only", "--poll", "--interval", "1000", "src/main.ts", "api"]
+    environment: &scale-hub-env
+      PORT: "3200"
+      # Shard primaries via toxiproxy (network-fault lab); catalog direct.
+      SHARD_NODE_URLS: postgresql://scale:${SCALE_PG_PASSWORD:-scale_secret}@toxiproxy:15440/scale_shard,postgresql://scale:${SCALE_PG_PASSWORD:-scale_secret}@toxiproxy:15441/scale_shard
+      TOXIPROXY_URL: http://toxiproxy:8474
+      REPLICA_URLS: postgresql://scale:${SCALE_PG_PASSWORD:-scale_secret}@pg-shard-0-replica:5432/scale_shard,
+      CACHE_REDIS_URL: redis://scale-cache:6379
+      FILES_S3_URL: http://objectstore:8333
+      FILES_PUBLIC_S3_URL: http://127.0.0.1:9000
+      FILES_CDN_PUBLIC_URL: http://127.0.0.1:8090
+      CATALOG_URL: postgresql://scale:${SCALE_PG_PASSWORD:-scale_secret}@pg-shard-0:5432/scale_catalog
+      PSP_URL: http://toxiproxy:13300
+      CHAOS_ENABLED: "true"
+      GATEWAY_HMAC_SECRET: ${SCALE_HMAC_SECRET:-dev-scale-hmac-secret}
+      # Dev: unsigned calls on 127.0.0.1 allowed (drills, k6). Signed calls from
+      # the gateway are always verified (HMAC v2 + one-time request id).
+      REQUIRE_GATEWAY: "false"
+      LB_STATS_URL: "http://scale-lb:8404/;csv"
+    # 2 replicas behind scale-lb (HAProxy); no host port of their own.
+    volumes: &scale-hub-src
+      - ./scale-hub/src:/app/src:ro
+      - ./scale-hub/migrations:/app/migrations:ro
+    depends_on:
+      pg-shard-0: { condition: service_healthy }
+      pg-shard-1: { condition: service_healthy }
+      mock-psp: { condition: service_started }
+      toxiproxy: { condition: service_started }
+      # Optional labs: reads fall back to the primary / database if these are down.
+      pg-shard-0-replica: { condition: service_started }
+      scale-cache: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3200/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    # No ts-node-dev --respawn here: a crash must exit the container so this
+    # policy restarts it (crash-after-psp drill). Only restarts after a crash,
+    # never on Docker Desktop start-up.
+    restart: on-failure:5
+    stop_grace_period: 20s
+    networks: [techlab]
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          memory: 256M
+
+  # Load balancer for the API replicas. Stats: http://127.0.0.1:8404
+  scale-lb:
+    image: haproxy:2.9-alpine
+    profiles: ["scale"]
+    ports:
+      - "127.0.0.1:3200:3200"
+      - "127.0.0.1:8404:8404"
+    volumes:
+      - ./scale-hub/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      scale-hub: { condition: service_healthy }
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+  scale-reconciler:
+    build:
+      context: ./scale-hub
+      target: development
+    profiles: ["scale"]
+    command: ["./node_modules/.bin/ts-node-dev", "--transpile-only", "--poll", "--interval", "1000", "src/main.ts", "reconciler"]
+    environment: *scale-hub-env
+    volumes: *scale-hub-src
+    depends_on:
+      scale-hub: { condition: service_healthy }
+    restart: on-failure:5
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  # Kafka-compatible broker (single node, dev mode). Internal network only.
+  # Topics are created by scale-events with small retention caps (1 day / 32 MB
+  # per partition) so the volume stays tiny.
+  redpanda:
+    image: redpandadata/redpanda:v24.2.7
+    profiles: ["scale"]
+    command:
+      - redpanda
+      - start
+      - --kafka-addr=internal://0.0.0.0:9092
+      - --advertise-kafka-addr=internal://redpanda:9092
+      - --smp=1
+      - --memory=320M
+      - --reserve-memory=0M
+      - --overprovisioned
+      - --mode=dev-container
+      - --default-log-level=warn
+    volumes:
+      - scale_redpanda_data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -qE 'Healthy:.+true'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+    stop_grace_period: 15s
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  # Outbox relay (shards → Redpanda) + projection consumer (Redpanda → catalog DB).
+  scale-events:
+    build:
+      context: ./scale-hub
+      target: development
+    profiles: ["scale"]
+    command: ["./node_modules/.bin/ts-node-dev", "--transpile-only", "--poll", "--interval", "1000", "src/main.ts", "events"]
+    environment:
+      <<: *scale-hub-env
+      KAFKA_BROKERS: redpanda:9092
+      DRILL_API_URL: http://scale-lb:3200
+    volumes: *scale-hub-src
+    depends_on:
+      scale-hub: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+    restart: on-failure:5
+    stop_grace_period: 20s
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  # Load generator (slice 5). Not started by "up"; run on demand:
+  #   docker compose --profile loadtest run --rm k6 run payments.js
+  k6:
+    image: grafana/k6:0.54.0
+    profiles: ["loadtest"]
+    working_dir: /scripts
+    volumes:
+      - ./scale-hub/loadtest:/scripts:ro
+    environment:
+      BASE_URL: http://scale-lb:3200
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 384M
 
 volumes:
   redis_data:
   postgres_data:
   dataflow_uploads:
   dataflow_processed:
+  scale_shard0_data:
+  scale_shard1_data:
+  scale_files_data:
+  scale_replica0_data:
+  scale_redpanda_data:
 
 networks:
   techlab:
