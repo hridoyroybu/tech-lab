@@ -1,4 +1,5 @@
 import Redis from 'ioredis';
+import { logger } from './logger';
 
 const REDIS_URL = process.env['REDIS_URL'] ?? 'redis://localhost:6379';
 
@@ -19,7 +20,7 @@ function makeClient(label: string): Redis {
     // Retry every 10 s, log only on the first failure
     retryStrategy(times: number) {
       if (times === 1) {
-        console.warn(
+        logger.warn(
           `[${label}] Redis not reachable at ${REDIS_URL} — ` +
           `start Redis to enable caching/pub-sub features. Retrying every 10 s…`,
         );
@@ -32,13 +33,13 @@ function makeClient(label: string): Redis {
   client.on('error', (err: Error) => {
     // Suppress repeated ECONNREFUSED noise after the first warning
     if (!warnedOnce || !err.message.includes('ECONNREFUSED')) {
-      console.warn(`[${label}] error:`, err.message);
+      logger.warn(`[${label}] error:`, err.message);
     }
   });
 
   client.on('connect', () => {
     warnedOnce = false; // reset so a future disconnect is reported
-    console.log(`[${label}] connected to Redis`);
+    logger.info(`[${label}] connected to Redis`);
   });
 
   return client;
