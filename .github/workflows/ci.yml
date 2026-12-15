@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  services:
+    name: ${{ matrix.service }} — typecheck + test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, dataflow-hub, scale-hub]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22   # node --test glob patterns need Node >= 21
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            dataflow-hub/package-lock.json
+            scale-hub/package-lock.json
+      # dataflow-hub's gateway test imports the backend's signing module to
+      # prove both copies agree, so backend deps are not needed — only its source.
+      - run: npm ci
+        working-directory: ${{ matrix.service }}
+      - run: npm run typecheck
+        working-directory: ${{ matrix.service }}
+      - run: npm test
+        working-directory: ${{ matrix.service }}
+      - run: npm run build
+        working-directory: ${{ matrix.service }}
+
+  frontend:
+    name: frontend — production build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Real environment files are git-ignored; build against the template.
+      - name: Provide environment files
+        working-directory: frontend/src/environments
+        run: |
+          cp env.example.ts environment.ts
+          cp env.example.ts environment.prod.ts
+      - run: npm ci
+        working-directory: frontend
+      - run: npx ng build --configuration production
+        working-directory: frontend
+
+  compose:
+    name: docker compose files are valid
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Provide empty env files referenced by env_file
+        run: touch backend/.env dataflow-hub/.env
+      - run: docker compose -f docker-compose.yml config -q
+      - run: docker compose -f docker-compose.yml --profile scale --profile files --profile loadtest config -q
+      - run: docker compose -f docker-compose.prod.yml config -q
+
+  backend-redis:
+    name: backend — tests with a real Redis
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      # The rate-limit test skips itself without Redis; here it must run.
+      - run: npm test
+        working-directory: backend
+
+  scale-hub-drill:
+    name: scale-hub — end-to-end drill + short load test (Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Provide empty env files referenced by env_file
+        run: touch backend/.env dataflow-hub/.env
+      - name: Start the scale + files profiles (shards, replica, PSP, toxiproxy, cache, API x2, HAProxy, reconciler, Redpanda, events, object store, CDN)
+        run: docker compose --profile scale --profile files up -d --build --wait --wait-timeout 300 scale-lb scale-reconciler scale-events objectstore scale-cdn
+      - name: Drill (payments, crash, sharding, events, gateway checks)
+        run: docker compose exec -T scale-events node - < scale-hub/scripts/drill.js
+      - name: Load test (50 req/s for 20 s)
+        run: docker compose --profile loadtest run --rm -e RATE=50 -e DURATION=20s k6 run payments.js
+      - name: Logs on failure
+        if: failure()
+        run: docker compose --profile scale --profile files logs --tail 200
+      - name: Stop
+        if: always()
+        run: docker compose --profile scale --profile files --profile loadtest down -v
