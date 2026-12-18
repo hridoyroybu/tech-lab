@@ -1,4 +1,4 @@
-.PHONY: dev prod down logs logs-prod ps clean test smoke scale-up scale-drill scale-load scale-down help scale-files-up scale-files-down ci-local test-pglab e2e-pglab
+.PHONY: dev prod down logs logs-prod ps clean test smoke scale-up scale-drill scale-load scale-down help scale-files-up scale-files-down ci-local inventory-up inventory-down inventory-drill test-inventory e2e-inventory
 
 ## ── Development ─────────────────────────────────────────────
 ## Start backend + dataflow-hub (api + worker) + redis + postgres with hot-reload.
@@ -38,19 +38,27 @@ test:
 	cd dataflow-hub && npm test
 	cd scale-hub && npm test
 
-## Same jobs as GitHub CI, on this machine (throwaway Postgres/Redis in Docker).
-## See docs/TESTING-POSTGRES-LAB.md
+## Same jobs as GitHub CI, on this machine (databases in Docker).
+## See docs/INVENTORY-HUB.md
 ci-local:
 	node scripts/ci/ci.mjs
 
-## PostgreSQL Lab: unit + integration + API functional + UI functional (mocked API)
-test-pglab:
-	node scripts/ci/ci.mjs pglab-backend pglab-ui
+## Inventory Hub: start, stop (keeps the data), and the turn-things-off drill
+INVENTORY = inventory-lb inventory-hub inventory-worker inventory-cache inventory-shard-0-copy inventory-shard-1-copy inventory-shard-0 inventory-shard-1 inventory-catalog
+inventory-up:
+	docker compose --profile inventory up -d --build --wait inventory-hub inventory-worker inventory-lb
+inventory-down:
+	docker compose --profile inventory stop $(INVENTORY)
+inventory-drill:
+	cd inventory-hub && npm run drill
 
-## PostgreSQL Lab end-to-end with your real login (stop the dev backend first:
-## docker compose stop backend)
-e2e-pglab:
-	node scripts/ci/ci.mjs pglab-e2e
+## Inventory Hub: unit + integration + API functional + UI functional (fake backend)
+test-inventory:
+	node scripts/ci/ci.mjs inventory-hub inventory-ui
+
+## Inventory Hub end-to-end with your real login
+e2e-inventory:
+	node scripts/ci/ci.mjs inventory-e2e
 
 ## End-to-end check of DataFlowHub against the running dev stack
 ## (upload → worker → download, idempotency, gateway guard, delete).
@@ -97,8 +105,10 @@ help:
 	@echo "  make logs-prod  Follow prod logs"
 	@echo "  make test       Unit tests (backend + dataflow-hub)"
 	@echo "  make ci-local   Same jobs as GitHub CI, locally (add E2E: node scripts/ci/ci.mjs --e2e)"
-	@echo "  make test-pglab PostgreSQL Lab: unit, integration, API + UI functional"
-	@echo "  make e2e-pglab  PostgreSQL Lab end-to-end with your real login"
+	@echo "  make inventory-up / inventory-down  Start / stop Inventory Hub"
+	@echo "  make inventory-drill  Turn shards, an API copy and the cache off and check the rest"
+	@echo "  make test-inventory  Inventory Hub: unit, integration, API + UI functional"
+	@echo "  make e2e-inventory  Inventory Hub end-to-end with your real login"
 	@echo "  make smoke      End-to-end check against the running dev stack"
 	@echo "  make scale-up   Start scale-hub (shards, mock PSP, api, reconciler, Redpanda, events)"
 	@echo "  make scale-drill  Payments/sharding drill against scale-hub"

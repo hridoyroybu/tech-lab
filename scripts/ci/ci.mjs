@@ -2,18 +2,17 @@
 // Runs the CI jobs from jobs.mjs — on GitHub Actions and on your machine.
 //
 //   node scripts/ci/ci.mjs                 all jobs CI runs (no E2E)
-//   node scripts/ci/ci.mjs --e2e           … plus PostgreSQL Lab E2E with your login
-//   node scripts/ci/ci.mjs pglab-backend   only some jobs (ids: see `list`)
+//   node scripts/ci/ci.mjs --e2e           … plus Inventory Hub E2E with your login
+//   node scripts/ci/ci.mjs inventory-hub   only some jobs (ids: see `list`)
 //   node scripts/ci/ci.mjs list            show the jobs
 //   node scripts/ci/ci.mjs --install       also run `npm ci` (CI always does)
 //
-// Locally, PostgreSQL and Redis come from throwaway Docker containers on
-// ports 55432 / 56379 (removed afterwards), so your dev data is never touched.
-// In GitHub Actions they come from the workflow's service containers.
+// Locally, Redis comes from a throwaway Docker container on port 56379 (removed
+// afterwards); in GitHub Actions from the workflow's service container.
+// The inventory-hub job uses the Docker Compose profile "inventory" in both places.
 // At the end a summary table is printed (and written to the GitHub job summary).
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JOBS } from './jobs.mjs';
@@ -52,16 +51,11 @@ if (IN_CI && selected.some(j => j.localOnly)) {
 // ── services ────────────────────────────────────────────────
 
 const LOCAL = {
-  postgres: { name: 'techlab-ci-postgres', port: 55432 },
   redis: { name: 'techlab-ci-redis', port: 56379 },
 };
 
 function serviceEnv(services) {
   const env = {};
-  if (services.includes('postgres')) {
-    const port = IN_CI ? 5432 : LOCAL.postgres.port;
-    env.PGLAB_TEST_DATABASE_URL = `postgresql://dataflow:dataflow_secret@127.0.0.1:${port}/techlab_test`;
-  }
   if (services.includes('redis')) {
     env.TEST_REDIS_URL = `redis://127.0.0.1:${IN_CI ? 6379 : LOCAL.redis.port}`;
   }
@@ -78,16 +72,10 @@ async function startLocalService(kind) {
   if (IN_CI || started.has(kind)) return;
   const { name, port } = LOCAL[kind];
   docker('rm', '-f', name);
-  const run = kind === 'postgres'
-    ? docker('run', '-d', '--rm', '--name', name, '-p', `127.0.0.1:${port}:5432`,
-        '-e', 'POSTGRES_USER=dataflow', '-e', 'POSTGRES_PASSWORD=dataflow_secret', '-e', 'POSTGRES_DB=postgres',
-        'postgres:15-alpine')
-    : docker('run', '-d', '--rm', '--name', name, '-p', `127.0.0.1:${port}:6379`, 'redis:7-alpine');
+  const run = docker('run', '-d', '--rm', '--name', name, '-p', `127.0.0.1:${port}:6379`, 'redis:7-alpine');
   if (run.status !== 0) throw new Error(`Could not start ${kind} in Docker (is Docker running?)\n${run.stderr}`);
   started.add(kind);
-  const probe = kind === 'postgres'
-    ? ['exec', name, 'pg_isready', '-U', 'dataflow', '-h', '127.0.0.1']
-    : ['exec', name, 'redis-cli', 'ping'];
+  const probe = ['exec', name, 'redis-cli', 'ping'];
   for (let i = 0; i < 60; i++) {
     if (docker(...probe).status === 0) {
       console.log(`  ✓ throwaway ${kind} ready on 127.0.0.1:${port}`);
@@ -101,14 +89,6 @@ async function startLocalService(kind) {
 function stopLocalServices() {
   for (const kind of started) docker('rm', '-f', LOCAL[kind].name);
   started.clear();
-}
-
-function portInUse(port) {
-  return new Promise(resolve => {
-    const s = net.connect(port, '127.0.0.1');
-    s.once('connect', () => { s.destroy(); resolve(true); });
-    s.once('error', () => resolve(false));
-  });
 }
 
 // ── running steps ───────────────────────────────────────────
@@ -162,11 +142,6 @@ async function runJob(job) {
   let ok = true;
   try {
     for (const kind of job.services ?? []) await startLocalService(kind);
-    if (job.id === 'pglab-e2e' && await portInUse(3000)) {
-      throw new Error('Port 3000 is in use (probably the dev Docker backend, which uses your dev data).\n' +
-        '  E2E starts its own backend on the TEST database. Stop the other one first:\n' +
-        '    docker compose stop backend        (start it again later with: docker compose start backend)');
-    }
     for (const step of job.steps) {
       if (!IN_CI && step.ciOnly) continue;
       if (!IN_CI && step.install && !flags.has('--install')) continue;
@@ -202,7 +177,7 @@ function summary(results) {
       ` · **Tests:** ${rows.reduce((n, r) => n + r.passed, 0)} passed, ${rows.reduce((n, r) => n + r.failed, 0)} failed,` +
       ` ${rows.reduce((n, r) => n + r.skipped, 0)} skipped`,
   ];
-  if (!IN_CI && !selected.some(j => j.id === 'pglab-e2e')) {
+  if (!IN_CI && !selected.some(j => j.id === 'inventory-e2e')) {
     lines.push('', '_E2E (real login) not run. Add `--e2e` to include it._');
   }
   const md = lines.join('\n');

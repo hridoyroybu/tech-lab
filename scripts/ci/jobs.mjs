@@ -13,10 +13,10 @@
 //   tests     'node' | 'jest' | 'playwright' → its output is parsed for the summary
 //   layer     test layer shown in the summary
 //
-// Job fields: services ('postgres' | 'redis'), localOnly, optIn (needs a flag locally).
+// Job fields: services ('redis'), localOnly, optIn (needs a flag locally).
 
 /** @typedef {{ name: string, cwd: string, run: string, install?: boolean, ciOnly?: boolean, localRun?: string, tests?: 'node'|'jest'|'playwright', layer?: string, env?: Record<string,string> }} Step */
-/** @typedef {{ id: string, title: string, services?: ('postgres'|'redis')[], steps: Step[], localOnly?: boolean, optIn?: string }} Job */
+/** @typedef {{ id: string, title: string, services?: 'redis'[], steps: Step[], localOnly?: boolean, optIn?: string }} Job */
 
 const serviceJob = (svc) => ({
   id: svc,
@@ -46,16 +46,20 @@ export const JOBS = [
   },
 
   {
-    id: 'pglab-backend',
-    title: 'PostgreSQL Lab — unit, integration, API functional',
-    services: ['postgres'],
+    // Its tests need three databases and a cache: the same containers as the app,
+    // but databases of their own ("inventory_test"). They keep running afterwards;
+    // stop them with: docker compose --profile inventory stop
+    id: 'inventory-hub',
+    title: 'inventory-hub — typecheck, unit, integration, API functional, build',
     steps: [
-      { name: 'install', cwd: 'backend', run: 'npm ci', install: true },
-      { name: 'unit', cwd: 'backend', run: 'npm run test:pglab:unit', tests: 'node', layer: 'Unit' },
-      { name: 'integration (real PostgreSQL)', cwd: 'backend', run: 'npm run test:pglab:integration', tests: 'node', layer: 'Integration',
-        env: { PGLAB_REQUIRE_DB: '1' } },
-      { name: 'API functional (HTTP + real PostgreSQL)', cwd: 'backend', run: 'npm run test:pglab:functional', tests: 'node', layer: 'Functional (API)',
-        env: { PGLAB_REQUIRE_DB: '1' } },
+      { name: 'install', cwd: 'inventory-hub', run: 'npm ci', install: true },
+      { name: 'typecheck', cwd: 'inventory-hub', run: 'npm run typecheck' },
+      { name: 'unit', cwd: 'inventory-hub', run: 'npm run test:unit', tests: 'node', layer: 'Unit' },
+      { name: 'env files referenced by env_file', cwd: '.', ciOnly: true, run: 'touch backend/.env dataflow-hub/.env' },
+      { name: 'databases and cache', cwd: '.', run: 'docker compose --profile inventory up -d --wait inventory-catalog inventory-shard-0 inventory-shard-1 inventory-cache' },
+      { name: 'integration (real databases)', cwd: 'inventory-hub', run: 'npm run test:integration', tests: 'node', layer: 'Integration' },
+      { name: 'API functional (HTTP + real databases)', cwd: 'inventory-hub', run: 'npm run test:functional', tests: 'node', layer: 'Functional (API)' },
+      { name: 'build', cwd: 'inventory-hub', run: 'npm run build' },
     ],
   },
 
@@ -75,8 +79,8 @@ export const JOBS = [
   },
 
   {
-    id: 'pglab-ui',
-    title: 'PostgreSQL Lab — UI functional (Playwright, mocked API)',
+    id: 'inventory-ui',
+    title: 'Inventory Hub — UI functional (Playwright, fake backend)',
     steps: [
       { name: 'environment files from template', cwd: 'frontend/src/environments', ciOnly: true,
         run: 'cp env.example.ts environment.ts && cp env.example.ts environment.prod.ts' },
@@ -93,19 +97,19 @@ export const JOBS = [
     steps: [
       { name: 'env files referenced by env_file', cwd: '.', ciOnly: true, run: 'touch backend/.env dataflow-hub/.env' },
       { name: 'dev compose', cwd: '.', run: 'docker compose -f docker-compose.yml config -q' },
-      { name: 'dev compose, all profiles', cwd: '.', run: 'docker compose -f docker-compose.yml --profile scale --profile files --profile loadtest config -q' },
+      { name: 'dev compose, all profiles', cwd: '.', run: 'docker compose -f docker-compose.yml --profile scale --profile inventory --profile files --profile loadtest config -q' },
       { name: 'prod compose', cwd: '.', run: 'docker compose -f docker-compose.prod.yml config -q' },
     ],
   },
 
   // Local only: needs YOUR login (Google / Cognito). GitHub has no one to log in.
   {
-    id: 'pglab-e2e',
-    title: 'PostgreSQL Lab — end-to-end (Playwright, real login)',
+    id: 'inventory-e2e',
+    title: 'Inventory Hub — end-to-end (Playwright, real login)',
     localOnly: true,
     optIn: '--e2e',
-    services: ['postgres', 'redis'],
     steps: [
+      { name: 'start the system', cwd: '.', run: 'docker compose --profile inventory up -d --wait inventory-hub inventory-worker inventory-lb backend' },
       { name: 'end-to-end journeys', cwd: 'frontend', run: 'npm run e2e', tests: 'playwright', layer: 'End-to-end' },
     ],
   },

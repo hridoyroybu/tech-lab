@@ -7,7 +7,7 @@
     "ci:local:e2e": "node scripts/ci/ci.mjs --e2e",
     "ci:list": "node scripts/ci/ci.mjs list",
     "ci:act": "act pull_request",
-    "test:pglab": "node scripts/ci/ci.mjs pglab-backend pglab-ui",
-    "e2e:pglab": "node scripts/ci/ci.mjs pglab-e2e"
+    "test:inventory": "node scripts/ci/ci.mjs inventory-hub inventory-ui",
+    "e2e:inventory": "node scripts/ci/ci.mjs inventory-e2e"
   }
 }

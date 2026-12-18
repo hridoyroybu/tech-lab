@@ -52,26 +52,18 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: node scripts/ci/ci.mjs run backend-redis
 
-  pglab-backend:
-    name: PostgreSQL Lab — unit, integration, API functional
+  # Starts its databases and cache with Docker Compose (see jobs.mjs).
+  inventory-hub:
+    name: inventory-hub — unit, integration, API functional
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:15-alpine
-        env:
-          POSTGRES_USER: dataflow
-          POSTGRES_PASSWORD: dataflow_secret
-          POSTGRES_DB: postgres
-        ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U dataflow" --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - run: node scripts/ci/ci.mjs run pglab-backend
+          cache-dependency-path: inventory-hub/package-lock.json
+      - run: node scripts/ci/ci.mjs run inventory-hub
 
   frontend:
     name: frontend — unit tests (Jest) + production build
@@ -85,8 +77,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: node scripts/ci/ci.mjs run frontend
 
-  pglab-ui:
-    name: PostgreSQL Lab — UI functional (Playwright, mocked API)
+  inventory-ui:
+    name: Inventory Hub — UI functional (Playwright, fake backend)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -95,7 +87,7 @@ jobs:
           node-version: 20
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: node scripts/ci/ci.mjs run pglab-ui
+      - run: node scripts/ci/ci.mjs run inventory-ui
       # These tests use a fake token and a mocked API, so the report holds no secrets.
       - name: Upload Playwright report on failure
         if: failure()
@@ -137,5 +129,5 @@ jobs:
         if: always()
         run: docker compose --profile scale --profile files --profile loadtest down -v
 
-# The PostgreSQL Lab end-to-end journeys need a real login, so they run only
-# on your machine: node scripts/ci/ci.mjs --e2e   (see docs/TESTING-POSTGRES-LAB.md)
+# The Inventory Hub end-to-end journeys need a real login, so they run only
+# on your machine: node scripts/ci/ci.mjs --e2e   (see docs/INVENTORY-HUB.md)
