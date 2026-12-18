@@ -1,17 +1,13 @@
-// Playwright — END-TO-END tests for the PostgreSQL Lab: real browser → Angular
-// → backend → PostgreSQL, with your REAL login (Cognito / "Login with Google").
+// Playwright: END-TO-END tests of the Inventory Hub: real browser → Angular →
+// gateway → load balancer → inventory-hub → databases, with your REAL login.
 // Local only: it needs a person to log in once.
 //
+//   docker compose --profile inventory up -d     start the system first
 //   npm run e2e                 login check (opens Chrome if needed) + journeys
 //   npm run e2e:login           only (re)do the login
 //
-// What it starts:
-//   - backend on :3000 via `npm run e2e:server` → lab data in the TEST database
-//     (techlab_test). If something already listens on :3000 (e.g. the dev Docker
-//     backend, which uses your dev data) the run stops instead of reusing it:
-//     docker compose stop backend
-//   - Angular dev server on :4200 (an already running `ng serve` is reused; it
-//     talks to :3000, which is then the test backend).
+// The tests use the running system. They remove the order they create; its
+// stock changes stay in the history, like for any real order.
 //
 // Your session is saved in e2e/.auth/user.json (git-ignored, contains tokens).
 import { defineConfig } from '@playwright/test';
@@ -26,7 +22,7 @@ export const AUTH_FILE = 'e2e/.auth/user.json';
 export default defineConfig({
   testDir: './e2e/real',
   outputDir: './test-results/e2e',
-  // One shared test database: run journeys one after another.
+  // All journeys share the running system: one after another.
   fullyParallel: false,
   workers: 1,
   retries: 0,
@@ -60,15 +56,6 @@ export default defineConfig({
     },
   ],
   webServer: [
-    {
-      command: 'npm --prefix ../backend run e2e:server',
-      url: 'http://localhost:3000/health',
-      // Never reuse: a backend already on :3000 may be using your dev database.
-      reuseExistingServer: false,
-      timeout: 120_000,
-      stdout: 'ignore',
-      stderr: 'pipe',
-    },
     {
       command: 'npx ng serve --port 4200',
       url: 'http://localhost:4200',

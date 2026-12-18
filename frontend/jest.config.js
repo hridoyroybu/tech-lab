@@ -6,7 +6,7 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/setup-jest.ts'],
   testMatch: ['<rootDir>/src/**/*.spec.ts'],
   testPathIgnorePatterns: ['/node_modules/', '/e2e/', '/dist'],
-  collectCoverageFrom: ['src/features/postgres-lab/**/*.ts', '!src/**/*.spec.ts', '!src/**/testing/**'],
+  collectCoverageFrom: ['src/features/inventory-hub/**/*.ts', '!src/**/*.spec.ts', '!src/**/testing/**'],
   coverageDirectory: 'coverage/unit',
   reporters: ['default'],
 };

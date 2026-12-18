@@ -1,0 +1,42 @@
+<form class="card" (ngSubmit)="save()" data-testid="order-form">
+  <h3>{{ order ? 'Edit ' + order.orderId : 'New order' }}</h3>
+  <div class="fields">
+    <label>Region
+      <select name="regionId" [(ngModel)]="regionId" [disabled]="!!order" required>
+        @for (r of state.me()?.regions ?? []; track r.regionId) { <option [value]="r.regionId">{{ r.name }} (shard {{ r.shardId }})</option> }
+      </select>
+    </label>
+    <label>Customer
+      <input name="customerId" list="ih-customers" [(ngModel)]="customerId" (ngModelChange)="customerTyped($event)"
+             placeholder="Type a name, then choose" autocomplete="off" required>
+      <span class="muted" data-testid="customer-name">{{ customerName || 'Choose from the list' }}</span>
+    </label>
+    <label>Priority
+      <select name="priority" [(ngModel)]="priority">@for (p of priorities; track p) { <option [value]="p">{{ p }}</option> }</select>
+    </label>
+    <label>Order date <input name="orderDate" type="date" [(ngModel)]="orderDate"></label>
+  </div>
+  <datalist id="ih-customers">@for (c of customers; track c.customerId) { <option [value]="c.customerId">{{ c.name }} · {{ c.city }}</option> }</datalist>
+  <datalist id="ih-products">@for (p of products; track p.sku) { <option [value]="p.sku">{{ p.name }} · {{ f.num(p.onHand - p.reserved) }} available</option> }</datalist>
+
+  @for (l of lines; track l; let i = $index) {
+    <div class="order-line">
+      <label>Product {{ i + 1 }}
+        <input [name]="'sku' + i" list="ih-products" [(ngModel)]="l.sku" placeholder="SKU" autocomplete="off">
+      </label>
+      <label>Quantity <input [name]="'quantity' + i" type="number" min="1" [(ngModel)]="l.quantity"></label>
+      <span class="muted">
+        @if (product(l.sku); as p) { {{ p.name }} · {{ f.exact(p.unitPrice) }} · {{ f.num(p.onHand - p.reserved) }} available }
+      </span>
+      <button class="link danger" type="button" (click)="removeLine(i)" [disabled]="lines.length === 1" [attr.aria-label]="'Remove product ' + (i + 1)">Remove</button>
+    </div>
+  }
+  <button class="link" type="button" (click)="addLine()">+ Add product</button>
+
+  <label class="note">Note (optional) <input name="note" [(ngModel)]="note" maxlength="300"></label>
+  <div class="actions">
+    <button class="btn primary" type="submit" [disabled]="busy">{{ order ? 'Save order' : 'Create order' }}</button>
+    <button class="btn" type="button" (click)="cancelled.emit()">Close</button>
+    <strong>Total {{ f.exact(total) }}</strong>
+  </div>
+</form>

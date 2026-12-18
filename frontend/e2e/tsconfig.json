@@ -3,7 +3,8 @@
   "compilerOptions": {
     "noEmit": true,
     "types": ["node"],
+    "resolveJsonModule": true,
     "noPropertyAccessFromIndexSignature": false
   },
-  "include": ["./**/*.ts", "../playwright.*.config.ts", "../src/features/postgres-lab/testing/*.ts"]
+  "include": ["./**/*.ts", "../playwright.*.config.ts"]
 }

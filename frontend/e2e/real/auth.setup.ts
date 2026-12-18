@@ -23,14 +23,14 @@ const DEBUG_PORT = 9333;
 const PROFILE_DIR = path.resolve('e2e/.auth/chrome-profile');
 const LOGIN_WAIT_MS = 5 * 60_000;
 
-/** True when the lab page loads its data with this session. */
+/** True when the Inventory Hub page loads its data with this session. */
 async function sessionWorks(page: Page): Promise<boolean> {
-  const summary = page.waitForResponse(r => r.url().includes('/api/postgres-lab/summary'), { timeout: 30_000 })
+  const me = page.waitForResponse(r => r.url().endsWith('/inventory/me'), { timeout: 30_000 })
     .catch(() => null);
-  await page.goto('/postgres-lab');
-  const res = await summary;
+  await page.goto('/inventory-hub');
+  const res = await me;
   if (res?.status() === 200) return true;
-  console.log(`  Session check: ${res ? `summary answered ${res.status()}` : 'no summary request seen'}; page is ${page.url()}`);
+  console.log(`  Session check: ${res ? `the backend answered ${res.status()}` : 'no request seen'}; page is ${page.url()}`);
   return false;
 }
 
@@ -90,7 +90,7 @@ async function loginInNormalChrome(): Promise<void> {
     '--no-first-run',
     '--no-default-browser-check',
     '--new-window',
-    `${APP}/postgres-lab`,
+    `${APP}/inventory-hub`,
   ], { stdio: 'ignore', detached: process.platform !== 'win32' });
 
   console.log(
@@ -144,5 +144,5 @@ setup('signed-in session', async ({ browser }) => {
   const works = await sessionWorks(await ctx.newPage());
   await ctx.storageState({ path: AUTH_FILE });
   await ctx.close();
-  expect(works, 'logged in, but the lab API still refuses the token').toBe(true);
+  expect(works, 'logged in, but the backend still refuses the token').toBe(true);
 });

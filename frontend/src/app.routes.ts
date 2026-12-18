@@ -227,10 +227,15 @@ export const routes: Routes = [
     loadChildren: () => import('./features/normalization/normalization.routes').then(m => m.NORMALIZATION_ROUTES),
   },
   {
-    path: 'postgres-lab',
-    title: 'PostgreSQL Fulfillment Lab — Tech Lab',
+    path: 'inventory-hub',
+    title: 'Inventory Hub — Tech Lab',
     canActivate: [authGuard],
-    loadChildren: () => import('./features/postgres-lab/postgres-lab.routes').then(m => m.POSTGRES_LAB_ROUTES),
+    loadChildren: () => import('./features/inventory-hub/inventory-hub.routes').then(m => m.INVENTORY_HUB_ROUTES),
+  },
+  {
+    // Old address of this page.
+    path: 'postgres-lab',
+    redirectTo: 'inventory-hub',
   },
   {
     path: 'orm-lab',
