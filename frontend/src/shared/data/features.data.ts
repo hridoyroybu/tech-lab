@@ -355,6 +355,15 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     label: 'Architecture',
     features: [
       {
+        title: 'Low Level Design',
+        description: 'From a short problem to good classes: a six-step method, how to read class, sequence and state diagrams, and seven worked examples (parking lot, vending machine, shared expenses, LRU cache, cinema seats, elevator, and a real order from Inventory Hub). The demos run the same code you read.',
+        route: '/low-level-design',
+        icon: '🧱',
+        tags: ['LLD', 'Class Diagram', 'Sequence Diagram', 'State Diagram', 'OOP', 'Interview'],
+        group: 'Architecture',
+        simulated: true,
+      },
+      {
         title: 'MVC · MVP · MVVM',
         description: 'MVC, MVP, and MVVM explained using the actual files in this codebase — the Express backend as MVC, the Angular frontend as MVVM, and MVP as a conceptual contrast.',
         route: '/patterns',
@@ -364,17 +373,17 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
         simulated: true,
       },
       {
-        title: 'SOLID Principles',
-        description: 'Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, Dependency Inversion — each with a bad vs good TypeScript example and a toggle to flip between them.',
+        title: 'Design Principles',
+        description: 'SOLID, KISS, YAGNI and DRY. For each one: press a change request and see which classes you would have to edit, before and after. Three code examples each, when not to use it, and a quiz.',
         route: '/solid',
         icon: '🏗️',
-        tags: ['SOLID', 'SRP', 'OCP', 'LSP', 'ISP', 'DIP', 'Clean Code', 'OOP'],
+        tags: ['SOLID', 'KISS', 'YAGNI', 'DRY', 'SRP', 'OCP', 'LSP', 'ISP', 'DIP', 'Clean Code'],
         group: 'Architecture',
         simulated: true,
       },
       {
         title: 'GoF Design Patterns',
-        description: 'The 12 most practical Gang of Four patterns — Singleton, Factory, Builder, Prototype, Adapter, Decorator, Facade, Proxy, Observer, Strategy, Command, and State — each with a visual UML diagram, TypeScript implementation, and real-world examples. Three patterns include a live interactive demo.',
+        description: 'The 12 most practical Gang of Four patterns. Each one starts with the problem and the code without the pattern, then shows the diagram, the code with it, a live demo, where it is used in this project, and when not to use it.',
         route: '/design-patterns',
         icon: '🧩',
         tags: ['Singleton', 'Factory', 'Observer', 'Strategy', 'Decorator', 'Command', 'State', 'GoF'],

@@ -1,6 +1,6 @@
-// Playwright — UI functional tests for the PostgreSQL Lab with a MOCKED API.
+// Playwright: UI tests of the Inventory Hub and the Architecture pages with a FAKE backend.
 // Only the Angular dev server runs; every backend call is answered by the
-// test (e2e/ui/support/mock-lab.ts), so these are fast, deterministic and need
+// test (e2e/ui/support/mock-inventory.ts), so these are fast, deterministic and need
 // no login, database or backend. Safe for CI.
 //
 //   npm run test:ui          headless
@@ -27,7 +27,8 @@ export default defineConfig({
     ['json', { outputFile: 'test-results/ui/results.json' }],
   ],
   use: {
-    baseURL: 'http://localhost:4200',
+    // PW_BASE_URL: test another running copy of the app, for example on port 4300.
+    baseURL: process.env['PW_BASE_URL'] ?? 'http://localhost:4200',
     launchOptions: { slowMo },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

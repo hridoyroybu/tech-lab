@@ -114,9 +114,10 @@ export class SidebarComponent {
       label: 'Architecture',
       icon: '🏛',
       items: [
-        { label: 'MVC · MVP · MVVM',  route: '/patterns',        icon: '📐', simulated: true },
+        { label: 'Low Level Design', route: '/low-level-design', icon: '🧱', simulated: true },
+        { label: 'Design Principles', route: '/solid', icon: '🏗️', simulated: true },
         { label: 'GoF Patterns (12)', route: '/design-patterns', icon: '🧩', simulated: true },
-        { label: 'SOLID Principles',  route: '/solid',           icon: '🏗️', simulated: true },
+        { label: 'MVC · MVP · MVVM', route: '/patterns', icon: '📐', simulated: true },
       ],
     },
     {

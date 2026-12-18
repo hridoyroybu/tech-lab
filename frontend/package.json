@@ -6,6 +6,7 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
+    "examples": "node scripts/example-code.mjs",
     "test": "jest",
     "test:unit": "jest",
     "test:ui": "playwright test -c playwright.ui.config.ts",

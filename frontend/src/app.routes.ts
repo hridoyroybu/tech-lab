@@ -246,12 +246,18 @@ export const routes: Routes = [
 
   {
     path: 'solid',
-    title: 'SOLID Principles — Tech Lab',
+    title: 'Design Principles: SOLID, KISS, YAGNI — Tech Lab',
     canActivate: [authGuard],
     loadChildren: () => import('./features/solid/solid.routes').then(m => m.SOLID_ROUTES),
   },
 
   // ── Architecture ──────────────────────────────────────
+  {
+    path: 'low-level-design',
+    title: 'Low Level Design — Tech Lab',
+    canActivate: [authGuard],
+    loadChildren: () => import('./features/low-level-design/low-level-design.routes').then(m => m.LOW_LEVEL_DESIGN_ROUTES),
+  },
   {
     path: 'patterns',
     title: 'MVC, MVP, MVVM — Tech Lab',

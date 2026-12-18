@@ -376,19 +376,43 @@ export const PLAIN_INTROS: Record<string, PlainIntro> = {
       { term: 'Composition', meaning: 'Building behaviour by combining objects instead of inheriting from a parent class.' },
     ],
     takeaways: [
-      'Learn the problem each pattern solves before the code.',
+      'Learn the problem first. If you do not have the problem, you do not need the pattern.',
       'You already use many: event listeners are Observer, middleware chains and wrappers are close to Decorator.',
       'Use a pattern when it removes real complexity, not to look clever.',
     ],
     mistake: 'Forcing patterns into simple code. Three classes and an interface for something a single function could do is worse, not better.',
   },
 
+  'low-level-design': {
+    simple:
+      'Think of a restaurant. High level design says: we need a kitchen, a bar and a cash desk. Low level design looks inside the kitchen: who cooks, who washes, who calls "order ready", and what each person must know to do the job. In code these people are classes.',
+    problem:
+      'Without a plan, one class ends up doing everything. The first version is quick, but every later wish ("free parking on Sunday") breaks something else. A good low level design gives every rule one home, so you know where to change it.',
+    terms: [
+      { term: 'Class', meaning: 'A plan for things of the same kind: what they remember and what they can do.' },
+      { term: 'Interface', meaning: 'A promise: "I can do this", without saying how. Like a power socket: it does not care what you plug in.' },
+      { term: 'Class diagram', meaning: 'A picture of the classes and how they are connected.' },
+      { term: 'Sequence diagram', meaning: 'A picture of who calls whom, from top to bottom in time.' },
+      { term: 'State diagram', meaning: 'A picture of the life of one thing: free → held → booked.' },
+      { term: 'UML', meaning: 'The official drawing language for these pictures. You need only a small part of it.' },
+    ],
+    takeaways: [
+      'Ask first, draw second, code last.',
+      'A class needs something to remember and a rule to guard. Otherwise it is only data.',
+      'A design is good when a new wish means few edits.',
+    ],
+    mistake: 'Making a class for every noun in the text. Three good classes are better than twelve empty ones.',
+  },
+
   solid: {
     simple:
-      'SOLID is five rules of thumb for writing classes that are easy to change. In short: give each part one job, add new features by adding code rather than editing old code, make sure a child class can stand in for its parent, keep interfaces small, and depend on promises (interfaces) instead of concrete tools.',
+      'Principles are rules of thumb for code that is easy to change. SOLID says how to cut code into parts: one job per part, add instead of edit, keep promises, small promises, and depend on promises instead of tools. KISS, YAGNI and DRY keep you from overdoing it: choose the simple way, build only what is needed today, and write every rule down once.',
     problem:
-      'Code that does too much, or is tightly tied to specific tools, breaks in unexpected places when you change it and is hard to test. SOLID reduces how far a change spreads.',
+      'Code is changed far more often than it is written. Without principles, a small wish touches ten files and breaks two of them. With too many principles, you need ten files to say hello. This page shows both sides.',
     terms: [
+      { term: 'KISS', meaning: 'Keep It Simple: of two ways that work, take the one that is easier to read.' },
+      { term: 'YAGNI', meaning: 'You Aren\'t Gonna Need It: do not build for a future that may never come.' },
+      { term: 'DRY', meaning: 'Don\'t Repeat Yourself: every rule lives in exactly one place.' },
       { term: 'S: Single Responsibility', meaning: 'A class should have one reason to change: it serves one job or one group of users.' },
       { term: 'O: Open/Closed', meaning: 'Add new behaviour by adding new code (a new class), not by editing working code.' },
       { term: 'L: Liskov Substitution', meaning: 'Anywhere a parent type is used, a child type must work too, without surprises.' },
@@ -397,8 +421,8 @@ export const PLAIN_INTROS: Record<string, PlainIntro> = {
       { term: 'Dependency injection', meaning: 'Passing a class the things it needs instead of letting it create them. Angular does this for you.' },
     ],
     takeaways: [
-      'Each rule is about limiting the damage of future changes.',
-      'Dependency Inversion is what makes code easy to test with fakes.',
+      'All of them answer one question: how much must I touch when something changes?',
+      'SOLID pushes you to split, KISS and YAGNI pull you back. You need both.',
       'They are guidelines; apply them where code actually changes often.',
     ],
     mistake: 'Splitting everything into tiny classes and interfaces "for SOLID" before there is any need. Over-design is as hard to change as a big tangle.',

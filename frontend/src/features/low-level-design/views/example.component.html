@@ -1,0 +1,136 @@
+<header class="intro">
+  <span class="big-icon" aria-hidden="true">{{ example.icon }}</span>
+  <div>
+    <h2 class="title">{{ example.title }} <span class="badge-level">{{ example.level }}</span></h2>
+    <p class="soft">You train: {{ example.trains }}</p>
+  </div>
+</header>
+<p class="lead"><app-inline [text]="example.problem" /></p>
+
+<nav class="jump" aria-label="Parts of this example">
+  @for (s of sections; track s.id) { <button type="button" (click)="jump(s.id)">{{ $index + 1 }}. {{ s.title }}</button> }
+</nav>
+
+<section class="block" id="lld-ask">
+  <h2 tabindex="-1"><span class="num">{{ numberOf('ask') }}</span>Ask first</h2>
+  <p class="soft">Think of your own questions before you open these.</p>
+  @for (q of example.questions; track q.ask) {
+    <details class="ask">
+      <summary>{{ q.ask }}</summary>
+      <p><strong>{{ q.answer }}</strong> <app-inline [text]="q.why" /></p>
+    </details>
+  }
+  <div class="two after">
+    <div><h4>The rules we agreed on</h4><ul class="plain">@for (r of example.rules; track r) { <li><app-inline [text]="r" /></li> }</ul></div>
+    <div><h4>Not now</h4><ul class="plain soft">@for (n of example.notNow; track n) { <li>{{ n }}</li> }</ul></div>
+  </div>
+</section>
+
+<section class="block" id="lld-classes">
+  <h2 tabindex="-1"><span class="num">{{ numberOf('classes') }}</span>Find the classes</h2>
+  <table class="grid-table">
+    <thead><tr><th>In the text</th><th>In the code</th><th>Why</th></tr></thead>
+    <tbody>
+      @for (w of example.words; track w.word) {
+        <tr><td>{{ w.word }}</td><td data-label="In the code"><strong>{{ w.becomes }}</strong></td><td><app-inline [text]="w.why" /></td></tr>
+      }
+    </tbody>
+  </table>
+</section>
+
+<section class="block" id="lld-diagram">
+  <h2 tabindex="-1"><span class="num">{{ numberOf('diagram') }}</span>Class diagram</h2>
+  <p class="lead"><app-inline [text]="example.diagramTip" /></p>
+  <app-class-diagram [diagram]="example.diagram" [label]="'Class diagram: ' + example.title" />
+  <ul class="legend" aria-label="Lines">
+    <li><svg width="46" height="14" aria-hidden="true"><path d="M2 7H32" class="dash" /><path d="M32 1 L44 7 L32 13Z" class="hollow" /></svg>keeps the promise of</li>
+    <li><svg width="46" height="14" aria-hidden="true"><path d="M18 7H44" /><path d="M2 7L10 3L18 7L10 11Z" class="full" /></svg>is made of</li>
+    <li><svg width="46" height="14" aria-hidden="true"><path d="M18 7H44" /><path d="M2 7L10 3L18 7L10 11Z" class="hollow" /></svg>has</li>
+    <li><svg width="46" height="14" aria-hidden="true"><path d="M2 7H43" class="dash" /><path d="M36 2 L44 7 L36 12" class="open" /></svg>uses for a moment</li>
+  </ul>
+</section>
+
+<section class="block" id="lld-flow">
+  <h2 tabindex="-1"><span class="num">{{ numberOf('flow') }}</span>What happens</h2>
+  <p class="lead">{{ example.flow.title }}. Press "Next step" and read along.</p>
+  <app-sequence-diagram [data]="example.flow.data" [label]="example.flow.title" />
+</section>
+
+<section class="block" id="lld-demo">
+  <h2 tabindex="-1"><span class="num">{{ numberOf('demo') }}</span>Try it</h2>
+  @if (example.id === 'inventory-order') {
+    <p class="lead">This one is not a demo. It is a running service with real databases. Open an order that is "pending" and press <strong>Allocate</strong>; the steps you saw above are shown there.</p>
+    <a class="go" routerLink="/inventory-hub/orders">Open Inventory Hub orders</a>
+    <p class="soft">Needs the inventory containers: <code>docker compose --profile inventory up -d</code></p>
+  } @else {
+    <p class="lead">The buttons call the classes from the code below. The black box shows the real calls.</p>
+    @switch (example.id) {
+      @case ('parking-lot') { <app-parking-demo /> }
+      @case ('vending-machine') { <app-vending-demo (state)="onState($event)" /> }
+      @case ('lru-cache') { <app-lru-demo /> }
+      @case ('seat-booking') { <app-seat-demo /> }
+      @case ('split-expenses') { <app-split-demo /> }
+      @case ('elevator') { <app-elevator-demo (state)="onState($event)" /> }
+    }
+  }
+</section>
+
+@if (example.states; as states) {
+  <section class="block" id="lld-states">
+    <h2 tabindex="-1"><span class="num">{{ numberOf('states') }}</span>{{ states.title }}</h2>
+    <p class="lead"><app-inline [text]="states.text" /></p>
+    <app-flow-diagram [data]="states.data" [active]="demoState" [label]="states.title" />
+  </section>
+}
+
+<section class="block" id="lld-code">
+  <h2 tabindex="-1"><span class="num">{{ numberOf('code') }}</span>Code</h2>
+  @if (example.code.length > 1) {
+    <div class="pick files" role="group" aria-label="Files">
+      @for (c of example.code; track c.title) { <button type="button" [class.on]="file === $index" [attr.aria-pressed]="file === $index" (click)="file = $index">{{ shortName(c.title) }}</button> }
+    </div>
+  }
+  @if (example.code[file]; as c) {
+    @if (c.note) { <p class="lead"><app-inline [text]="c.note" /></p> }
+    <app-code [code]="c.text" [title]="c.title" />
+  }
+</section>
+
+<section class="block" id="lld-why">
+  <h2 tabindex="-1"><span class="num">{{ numberOf('why') }}</span>Why like this?</h2>
+  <table class="grid-table">
+    <thead><tr><th>Question</th><th>We chose</th><th>Instead of</th><th>Because</th></tr></thead>
+    <tbody>
+      @for (d of example.decisions; track d.question) {
+        <tr><td>{{ d.question }}</td><td data-label="We chose"><app-inline [text]="d.chosen" /></td><td data-label="Instead of"><app-inline [text]="d.instead" /></td><td data-label="Because"><app-inline [text]="d.why" /></td></tr>
+      }
+    </tbody>
+  </table>
+  <h3 class="after">Principles and patterns you just used</h3>
+  <ul class="plain">
+    @for (i of example.ideas; track i.name) {
+      <li>@if (i.link) { <a [routerLink]="i.link.path" [queryParams]="{ p: i.link.id }">{{ i.name }}</a> } @else { <strong>{{ i.name }}</strong> }: <app-inline [text]="i.where" /></li>
+    }
+  </ul>
+</section>
+
+<section class="block" id="lld-whatif">
+  <h2 tabindex="-1"><span class="num">{{ numberOf('whatif') }}</span>What if …?</h2>
+  <p class="soft">The best test of a design. Guess first: which classes must change?</p>
+  @for (w of example.whatIf; track w.change) {
+    <details class="ask">
+      <summary><app-inline [text]="w.change" /></summary>
+      <p><app-inline [text]="w.answer" /> <span class="touches">Touches: {{ w.touches }}</span></p>
+    </details>
+  }
+  <div class="warn after">
+    <strong>Common mistakes</strong>
+    <ul class="plain">@for (m of example.mistakes; track m) { <li><app-inline [text]="m" /></li> }</ul>
+  </div>
+</section>
+
+@if (next; as n) {
+  <a class="go" [routerLink]="[]" [queryParams]="{ view: n.id }">Next example: {{ n.title }}</a>
+} @else {
+  <a class="go" [routerLink]="[]" [queryParams]="{ view: 'practice' }">Now design one yourself</a>
+}
