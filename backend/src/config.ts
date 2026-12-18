@@ -25,14 +25,14 @@ function gatewaySecret(): string {
 }
 
 /**
- * Separate secret for scale-hub (/scale). Not set in production → the route
- * is disabled (scale-hub is a local lab service). In development a known
- * default matches docker-compose.yml.
+ * Secrets for the local lab services: scale-hub (/scale) and inventory-hub
+ * (/inventory). Each has its own. Not set in production → the route is
+ * disabled. In development a known default matches docker-compose.yml.
  */
-function scaleSecret(): string | null {
-  const value = process.env['SCALE_HMAC_SECRET'];
+function labSecret(name: string, devDefault: string): string | null {
+  const value = process.env[name];
   if (value) return value;
-  return process.env['NODE_ENV'] === 'production' ? null : 'dev-scale-hmac-secret';
+  return process.env['NODE_ENV'] === 'production' ? null : devDefault;
 }
 
 const COGNITO_REGION      = require_env('COGNITO_REGION');
@@ -59,7 +59,9 @@ export const config = Object.freeze({
   DATAFLOW_HUB_URL:      process.env['DATAFLOW_HUB_URL'] ?? 'http://localhost:3100',
   GATEWAY_HMAC_SECRET:   gatewaySecret(),
   SCALE_HUB_URL:         process.env['SCALE_HUB_URL'] ?? 'http://localhost:3200',
-  SCALE_HMAC_SECRET:     scaleSecret(),
+  SCALE_HMAC_SECRET:     labSecret('SCALE_HMAC_SECRET', 'dev-scale-hmac-secret'),
+  INVENTORY_HUB_URL:     process.env['INVENTORY_HUB_URL'] ?? 'http://localhost:3400',
+  INVENTORY_HMAC_SECRET: labSecret('INVENTORY_HMAC_SECRET', 'dev-inventory-hmac-secret'),
   POSTGRES_LAB_DATABASE_URL:
     process.env['POSTGRES_LAB_DATABASE_URL']
     ?? process.env['DATABASE_URL']

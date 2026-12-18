@@ -1,0 +1,41 @@
+{
+  "name": "inventory-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Inventory management microservice: NestJS + TypeORM, sharded by region, cached, load balanced",
+  "main": "dist/main.js",
+  "scripts": {
+    "dev": "ts-node-dev --respawn --transpile-only src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run test:unit",
+    "test:unit": "node -r ts-node/register/transpile-only --test \"test/unit/*.test.ts\"",
+    "test:integration": "node -r ts-node/register/transpile-only --test --test-concurrency=1 \"test/integration/*.test.ts\"",
+    "test:functional": "node -r ts-node/register/transpile-only --test --test-concurrency=1 \"test/functional/*.test.ts\"",
+    "test:all": "npm run test:unit && npm run test:integration && npm run test:functional",
+    "drill": "node scripts/drill.cjs",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.2.13",
+    "@nestjs/core": "^11.2.13",
+    "@nestjs/platform-express": "^11.2.13",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "ioredis": "^5.11.1",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "typeorm": "^1.1.4"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.9.3"
+  }
+}

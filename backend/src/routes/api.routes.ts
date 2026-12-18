@@ -16,7 +16,6 @@ import { httpCacheRouter } from './http-cache.routes';
 import { mqRouter } from './mq.routes';
 import { lbRouter } from './lb.routes';
 import { concurrencyRouter } from './concurrency.routes';
-import { postgresLabRouter } from './postgres-lab.routes';
 
 export const apiRouter = Router();
 
@@ -45,4 +44,3 @@ apiRouter.use('/http-cache', httpCacheRouter);
 apiRouter.use('/mq', mqRouter);
 apiRouter.use('/lb', lbRouter);
 apiRouter.use('/concurrency', concurrencyRouter);
-apiRouter.use('/postgres-lab', postgresLabRouter);

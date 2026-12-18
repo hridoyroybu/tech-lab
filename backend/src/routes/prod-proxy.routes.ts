@@ -22,3 +22,15 @@ export const scaleProxyRouter = createSignedProxy({
   secret: () => config.SCALE_HMAC_SECRET,
   forwardHeaders: ['x-chaos', 'x-min-lsn'],
 });
+
+/**
+ * /inventory/* → inventory-hub (through its HAProxy load balancer). Signed with
+ * INVENTORY_HMAC_SECRET. `x-read-after-write: 1` asks for a read from the
+ * primary database, right after the user changed something.
+ */
+export const inventoryProxyRouter = createSignedProxy({
+  service: 'inventory-hub',
+  target: () => config.INVENTORY_HUB_URL,
+  secret: () => config.INVENTORY_HMAC_SECRET,
+  forwardHeaders: ['x-read-after-write'],
+});

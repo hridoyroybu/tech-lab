@@ -44,6 +44,9 @@ services:
       # /scale → scale-hub load balancer (only answers when the "scale" profile is up)
       SCALE_HUB_URL: http://scale-lb:3200
       SCALE_HMAC_SECRET: ${SCALE_HMAC_SECRET:-dev-scale-hmac-secret}
+      # /inventory → inventory-hub load balancer (profile "inventory")
+      INVENTORY_HUB_URL: http://inventory-lb:3400
+      INVENTORY_HMAC_SECRET: ${INVENTORY_HMAC_SECRET:-dev-inventory-hmac-secret}
     volumes:
       - ./backend/src:/app/src:ro
     depends_on:
@@ -496,6 +499,212 @@ services:
         limits:
           memory: 384M
 
+  # ══ inventory-hub (profile "inventory") ═══════════════════════════
+  # Not started by plain `docker compose up`. Start with:
+  #   docker compose --profile inventory up -d --build
+  # Budget ≈ 1 GB. Load balancer status: http://127.0.0.1:8405
+  #
+  #   gateway → inventory-lb → 2 × inventory-hub → catalog + shard 0 + shard 1
+  #                                                (each shard has a read copy)
+
+  inventory-catalog:
+    image: postgres:15-alpine
+    profiles: ["inventory"]
+    environment: &inventory-pg-env
+      POSTGRES_USER: inventory
+      POSTGRES_PASSWORD: ${INVENTORY_PG_PASSWORD:-inventory_secret}
+      POSTGRES_DB: inventory
+      # Plain byte order for sorting, so PostgreSQL and the code sort ids the same way.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8 --lc-collate=C"
+    command: &inventory-pg-cmd ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=60", "-c", "work_mem=4MB", "-c", "effective_cache_size=128MB",
+                                "-c", "max_wal_size=256MB", "-c", "hba_file=/etc/inventory/pg_hba.conf", "-c", "wal_keep_size=256MB", "-c", "max_wal_senders=4"]
+    volumes:
+      - inventory_catalog_data:/var/lib/postgresql/data
+      - ./inventory-hub/postgres/pg_hba.conf:/etc/inventory/pg_hba.conf:ro
+    healthcheck: &inventory-pg-health
+      test: ["CMD-SHELL", "pg_isready -U inventory -d inventory"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports: ["127.0.0.1:5450:5432"]
+    networks: [techlab]
+    deploy: &inventory-pg-deploy
+      resources:
+        limits:
+          memory: 192M
+
+  inventory-shard-0:
+    image: postgres:15-alpine
+    profiles: ["inventory"]
+    environment: *inventory-pg-env
+    command: *inventory-pg-cmd
+    volumes:
+      - inventory_shard0_data:/var/lib/postgresql/data
+      - ./inventory-hub/postgres/pg_hba.conf:/etc/inventory/pg_hba.conf:ro
+    healthcheck: *inventory-pg-health
+    ports: ["127.0.0.1:5451:5432"]
+    networks: [techlab]
+    deploy: *inventory-pg-deploy
+
+  inventory-shard-1:
+    image: postgres:15-alpine
+    profiles: ["inventory"]
+    environment: *inventory-pg-env
+    command: *inventory-pg-cmd
+    volumes:
+      - inventory_shard1_data:/var/lib/postgresql/data
+      - ./inventory-hub/postgres/pg_hba.conf:/etc/inventory/pg_hba.conf:ro
+    healthcheck: *inventory-pg-health
+    ports: ["127.0.0.1:5452:5432"]
+    networks: [techlab]
+    deploy: *inventory-pg-deploy
+
+  # Read-only copies: PostgreSQL streams every change of the shard to them.
+  inventory-shard-0-copy:
+    image: postgres:15-alpine
+    profiles: ["inventory"]
+    user: postgres
+    entrypoint: &inventory-copy-entrypoint ["/bin/sh", "/etc/inventory/replica-entrypoint.sh"]
+    environment:
+      <<: *inventory-pg-env
+      PGDATA: /var/lib/postgresql/data
+      PRIMARY_HOST: inventory-shard-0
+    volumes:
+      - inventory_shard0_copy_data:/var/lib/postgresql/data
+      - ./inventory-hub/postgres/replica-entrypoint.sh:/etc/inventory/replica-entrypoint.sh:ro
+    depends_on:
+      inventory-shard-0: { condition: service_healthy }
+    healthcheck: *inventory-pg-health
+    networks: [techlab]
+    deploy: *inventory-pg-deploy
+
+  inventory-shard-1-copy:
+    image: postgres:15-alpine
+    profiles: ["inventory"]
+    user: postgres
+    entrypoint: *inventory-copy-entrypoint
+    environment:
+      <<: *inventory-pg-env
+      PGDATA: /var/lib/postgresql/data
+      PRIMARY_HOST: inventory-shard-1
+    volumes:
+      - inventory_shard1_copy_data:/var/lib/postgresql/data
+      - ./inventory-hub/postgres/replica-entrypoint.sh:/etc/inventory/replica-entrypoint.sh:ro
+    depends_on:
+      inventory-shard-1: { condition: service_healthy }
+    healthcheck: *inventory-pg-health
+    networks: [techlab]
+    deploy: *inventory-pg-deploy
+
+  # Cache only: 32 MB, nothing saved to disk, oldest entries are dropped when full.
+  inventory-cache:
+    image: redis:7-alpine
+    profiles: ["inventory"]
+    command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    ports: ["127.0.0.1:6391:6379"]   # used by the tests (database 1)
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+  # Creates or updates the tables, then stops. The API waits for it.
+  inventory-migrate:
+    build: &inventory-build
+      context: ./inventory-hub
+      target: development
+    image: &inventory-image tech-lab-inventory-hub
+    profiles: ["inventory"]
+    command: ["node", "-r", "ts-node/register/transpile-only", "src/main.ts"]
+    environment: &inventory-env
+      ROLE: migrate
+      PORT: "3400"
+      CATALOG_URL: postgresql://inventory:${INVENTORY_PG_PASSWORD:-inventory_secret}@inventory-catalog:5432/inventory
+      SHARD_URLS: postgresql://inventory:${INVENTORY_PG_PASSWORD:-inventory_secret}@inventory-shard-0:5432/inventory,postgresql://inventory:${INVENTORY_PG_PASSWORD:-inventory_secret}@inventory-shard-1:5432/inventory
+      REPLICA_URLS: postgresql://inventory:${INVENTORY_PG_PASSWORD:-inventory_secret}@inventory-shard-0-copy:5432/inventory,postgresql://inventory:${INVENTORY_PG_PASSWORD:-inventory_secret}@inventory-shard-1-copy:5432/inventory
+      REDIS_URL: redis://inventory-cache:6379
+      GATEWAY_HMAC_SECRET: ${INVENTORY_HMAC_SECRET:-dev-inventory-hmac-secret}
+    volumes: &inventory-src
+      - ./inventory-hub/src:/app/src:ro
+    depends_on:
+      inventory-catalog: { condition: service_healthy }
+      inventory-shard-0: { condition: service_healthy }
+      inventory-shard-1: { condition: service_healthy }
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 320M
+
+  inventory-hub:
+    build: *inventory-build
+    image: *inventory-image
+    profiles: ["inventory"]
+    command: &inventory-cmd ["./node_modules/.bin/ts-node-dev", "--respawn", "--transpile-only", "--poll", "--interval", "1000", "src/main.ts"]
+    environment:
+      <<: *inventory-env
+      ROLE: api
+    # INVENTORY_ADMIN_EMAILS: who may change data (see inventory-hub/.env.example).
+    env_file:
+      - path: ./inventory-hub/.env
+        required: false
+    volumes: *inventory-src
+    depends_on: &inventory-needs
+      inventory-migrate: { condition: service_completed_successfully }
+      # Only started, not healthy: the service also works without them.
+      inventory-shard-0-copy: { condition: service_started }
+      inventory-shard-1-copy: { condition: service_started }
+      inventory-cache: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3400/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    networks: [techlab]
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          memory: 320M
+
+  inventory-worker:
+    build: *inventory-build
+    image: *inventory-image
+    profiles: ["inventory"]
+    command: *inventory-cmd
+    environment:
+      <<: *inventory-env
+      ROLE: worker
+    volumes: *inventory-src
+    depends_on: *inventory-needs
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+
+  inventory-lb:
+    image: haproxy:2.9-alpine
+    profiles: ["inventory"]
+    ports:
+      - "127.0.0.1:3400:3400"
+      - "127.0.0.1:8405:8405"
+    volumes:
+      - ./inventory-hub/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      inventory-hub: { condition: service_healthy }
+    networks: [techlab]
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
 volumes:
   redis_data:
   postgres_data:
@@ -506,6 +715,11 @@ volumes:
   scale_files_data:
   scale_replica0_data:
   scale_redpanda_data:
+  inventory_catalog_data:
+  inventory_shard0_data:
+  inventory_shard1_data:
+  inventory_shard0_copy_data:
+  inventory_shard1_copy_data:
 
 networks:
   techlab:

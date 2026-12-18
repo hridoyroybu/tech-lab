@@ -11,11 +11,11 @@ import { authRouter } from './routes/auth.routes';
 import { apiRouter } from './routes/api.routes';
 import { graphqlHandler, graphqlAuth } from './routes/graphql.routes';
 import healthRouter from './routes/health.routes';
-import { verifyToken } from './auth/middleware';
+import { attachVerifiedEmail, verifyToken } from './auth/middleware';
 import { corsDemoRouter } from './routes/cors-demo.routes';
 import { sseRouter } from './routes/sse.routes';
 import { metricsRouter } from './routes/metrics.routes';
-import { prodProxyRouter, scaleProxyRouter } from './routes/prod-proxy.routes';
+import { inventoryProxyRouter, prodProxyRouter, scaleProxyRouter } from './routes/prod-proxy.routes';
 import { prodRateLimit } from './middleware/prod-rate-limit';
 import { metricsMiddleware } from './middleware/metrics.middleware';
 import { registerPostHandlers } from './sockets/posts.socket';
@@ -72,6 +72,8 @@ app.use(cors(corsOptions));
 app.use('/prod', verifyToken, prodRateLimit(100, 60), prodProxyRouter);
 // scale-hub lab (payments sandbox): 300 requests / 60 s per user, own bucket.
 app.use('/scale', verifyToken, prodRateLimit(300, 60, { name: 'scale' }), scaleProxyRouter);
+// inventory-hub: needs the user's email to know who is an inventory admin.
+app.use('/inventory', verifyToken, attachVerifiedEmail, prodRateLimit(300, 60, { name: 'inventory' }), inventoryProxyRouter);
 
 app.use(express.json());
 
