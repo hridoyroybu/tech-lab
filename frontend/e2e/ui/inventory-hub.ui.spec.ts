@@ -43,12 +43,6 @@ test.describe('dashboard', () => {
     await openInventory(page, '', { prepare: m => m.failNext('GET /dashboard', 503, 'Shard 1 is not reachable') });
     await expect(page.getByTestId('dashboard-error')).toHaveText('Shard 1 is not reachable');
   });
-
-  test('the old address leads to the new page', async ({ page }) => {
-    await openInventory(page);
-    await page.goto('/postgres-lab');
-    await expect(page).toHaveURL(/\/inventory-hub$/);
-  });
 });
 
 test.describe('orders', () => {

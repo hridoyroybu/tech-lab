@@ -233,11 +233,6 @@ export const routes: Routes = [
     loadChildren: () => import('./features/inventory-hub/inventory-hub.routes').then(m => m.INVENTORY_HUB_ROUTES),
   },
   {
-    // Old address of this page.
-    path: 'postgres-lab',
-    redirectTo: 'inventory-hub',
-  },
-  {
     path: 'orm-lab',
     title: 'ORM With Prisma Concepts — Tech Lab',
     canActivate: [authGuard],
