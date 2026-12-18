@@ -91,7 +91,7 @@ tech-lab/
 ├── backend/               # Primary Express backend API
 ├── dataflow-hub/          # Asynchronous processing service and workers
 ├── frontend/              # Angular 17 web application
-├── Documentations/        # Additional project documentation
+├── docs/                 # Project documentation (Inventory Hub, review notes)
 ├── docker-compose.yml     # Local orchestration for backend services
 └── README.md
 ```

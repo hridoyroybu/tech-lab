@@ -41,6 +41,104 @@ The folders in `inventory-hub/src`:
 A good reading order: `database/entities/order.entity.ts` → `stock/allocation-planner.ts` → `stock/stock-keeper.ts`
 → `orders/order-workflow.ts` → `orders/saga-runner.ts`. The tab **How it works** explains each idea.
 
+## Tables
+
+The **catalog** database holds what every shard needs to know. Each **shard** holds the storages, stock and orders
+of its regions. Solid lines are real foreign keys. Dotted lines are links the database can't check, because the
+other row may live in another database, so the code checks them.
+
+```mermaid
+erDiagram
+    %% catalog database
+    regions {
+        text region_id PK "DHK, SYL, CTG, KHL"
+        int shard_id "which shard holds it"
+    }
+    products {
+        text sku PK
+        int unit_price_cents
+        int reorder_point
+        bool archived
+    }
+    customers {
+        text customer_id PK
+        text segment "consumer, business, enterprise"
+    }
+
+    %% every shard
+    storages {
+        text storage_id PK
+        text region_id
+        int capacity_units
+        int pick_priority "lower is used first"
+    }
+    inventory {
+        text storage_id PK, FK
+        text sku PK
+        int on_hand
+        int reserved "CHECK reserved <= on_hand"
+    }
+    orders {
+        text order_id PK "starts with the region, e.g. DHK-ORD-..."
+        text customer_id
+        text status "pending ... shipped, cancelled"
+        uuid allocation_id
+        int_array remote_shards
+    }
+    order_lines {
+        text order_id PK, FK
+        int line_no PK
+        text sku
+        int quantity
+        int allocated_qty
+        int shipped_qty
+    }
+    reservations {
+        text order_id PK
+        int line_no PK
+        text storage_id PK, FK
+        uuid allocation_id PK
+        int quantity
+        text status "held, shipped"
+    }
+    shipments {
+        text shipment_id PK
+        text order_id
+        text storage_id FK
+        text status "created, packed, shipped"
+    }
+    stock_movements {
+        bigint movement_id PK
+        text storage_id
+        text sku
+        text reason "receive, remove, count, reserve, release, ship"
+        int delta_on_hand
+        int delta_reserved
+    }
+
+    regions ||..o{ storages : "has"
+    customers ||..o{ orders : "places"
+    products ||..o{ inventory : "stocked as"
+    storages ||--o{ inventory : "stores"
+    orders ||--|{ order_lines : "contains"
+    order_lines ||..o{ reservations : "held by"
+    storages ||--o{ reservations : "reserved in"
+    orders ||..o{ shipments : "sent as"
+    storages ||--o{ shipments : "leaves from"
+    inventory ||..o{ stock_movements : "history"
+```
+
+Rules the database itself enforces (in `database/migrations/`), so even a bug in the code can't break them:
+
+- `inventory`: `CHECK (reserved <= on_hand)`, the last line of defence against overselling, and neither can go below 0.
+- `order_lines`: `CHECK (shipped_qty <= allocated_qty AND allocated_qty <= quantity)`.
+- Statuses, priorities, segments and movement reasons only accept their listed values.
+- Composite keys: `inventory (storage_id, sku)`, `order_lines (order_id, line_no)`,
+  `reservations (order_id, line_no, storage_id, allocation_id)`.
+
+Not drawn: `order_sagas` and `saga_participants` (orders that need two shards), `import_jobs` (sample data), and
+`gateway_nonces` (each signed request from the gateway is accepted only once).
+
 ## Choices worth knowing
 
 - **Stock changes refuse when a database is down; lists and the dashboard keep answering** (and say what is missing or old).

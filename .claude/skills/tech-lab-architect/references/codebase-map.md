@@ -10,8 +10,8 @@ tech-lab/
 ├── docker-compose.yml       dev: backend, dataflow-hub, dataflow-hub-worker, redis, postgres
 ├── docker-compose.prod.yml  prod: + frontend (nginx); backend no longer publishes ports
 ├── Makefile            dev / prod / down / logs / clean
-├── Documentations/     (git-ignored) interview prep + postgres-lab notes
-└── tools/              (git-ignored) PDF builder for interview prep
+├── docs/               INVENTORY-HUB.md, REVIEW-NOTES.md; INTERVIEW-PREP.md is git-ignored (personal)
+└── tools/              (git-ignored) PDF builder for docs/INTERVIEW-PREP.md
 ```
 
 There are no tests, no CI workflows, no linters configured in any package.
