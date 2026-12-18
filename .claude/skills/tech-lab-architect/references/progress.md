@@ -4,6 +4,23 @@ User-facing summary of all uncommitted work: `docs/REVIEW-NOTES.md`. Open hazard
 
 Newest entry on top. Each entry: what was done, what was verified, what is next. Keep it short; details live in the other references and in the code.
 
+## 2026-12-17 — Architecture section: Low Level Design, Design Principles, Design Patterns (done, uncommitted)
+
+- New page `/low-level-design` (`?view=`): method, reading diagrams, 7 worked examples, practice. `/solid` is now "Design Principles" (SOLID + KISS, YAGNI, DRY, `?p=`) with a change-request simulator and a quiz. `/design-patterns` (`?p=`) starts with the problem; each of the 12 patterns has a live demo.
+- Content is plain data (`features/*/content/*.ts`); diagrams are drawn from data by `shared/components/diagrams`. Frames in sequence diagrams count from 1.
+- The pages show the code their demos run: after changing `features/*/examples/*.ts`, run `npm run examples`.
+- Tests check diagram layout, code syntax, highlighted lines, and that every "in this project" quote still exists in the real file. If such a test fails after a refactoring, update the quote on the page.
+- UI tests: `e2e/ui/architecture.ui.spec.ts` (14). `PW_BASE_URL` tests another running copy of the app.
+- Known: the app sidebar has no phone layout (always about 230 px), so all pages are squeezed below about 760 px.
+
+## 2026-12-15 — inventory-hub replaces the PostgreSQL lab (done, uncommitted)
+
+Guide: `docs/INVENTORY-HUB.md`. Page `/inventory-hub` (tabs Dashboard, Orders, Shipments, Admin, Monitoring, How it works); `/postgres-lab` redirects there.
+- Tests: 31 unit, 25 integration, 29 API, 5 gateway, 6 Jest, 20 browser (fake backend), failure drill 7/7. The 4 real-login journeys are written but not run yet (saved login expired).
+- The old lab is disconnected (route, CI, scripts). Its files and its tables (`postgres_lab` schema, `techlab_test` database) are waiting for the owner to delete them. Never drop `indexing_lab`: the indexing page uses it (`backend/src/lib/indexing-lab-pool.ts`).
+
+Gotchas: a read copy needs `max_connections` ≥ its primary; a copy that was off too long must be cloned again (remove only its own volume); decorators need a class to be defined above its use; the gateway strips `/inventory`, so the service's routes are at the root. Lock a storage with FOR NO KEY UPDATE, never FOR UPDATE: inserting a reservation needs a key-share lock on it (foreign key), and the full lock deadlocks deliveries against allocations (fixed 2026-12-17, `test/integration/same-moment.test.ts`).
+
 ## 2026-12-11 — labs ✅ (uncommitted)
 
 All verified by `make scale-drill` (16 sections, ALL PASSED) + 28 scale-hub unit tests.

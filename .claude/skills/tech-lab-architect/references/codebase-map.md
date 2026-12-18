@@ -41,11 +41,11 @@ Browser ──(Bearer Cognito access token)──► backend :3000
 ## backend/ (Server 1)
 
 - Entry: `src/index.ts` — metrics middleware, cors-demo, sse, metrics (pre-auth); `cors()`, `express.json()`; `/health`, `/auth`, `/api` (all behind `verifyToken`), `/prod` proxy, `/graphql`; Socket.io; Redis pub/sub relay to Socket.io; starts 3 fake upstream servers (3001–3003) for the LB demo.
-- Config: `src/config.ts` — required: `COGNITO_REGION`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `COGNITO_DOMAIN`, `FRONTEND_URL`, `JWT_ISSUER`. Optional: AWS creds/table/bucket, `DATAFLOW_HUB_URL`, `GATEWAY_HMAC_SECRET` (falls back to a default!), `POSTGRES_LAB_DATABASE_URL`.
+- Config: `src/config.ts` — required: `COGNITO_REGION`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `COGNITO_DOMAIN`, `FRONTEND_URL`, `JWT_ISSUER`. Optional: AWS creds/table/bucket, `DATAFLOW_HUB_URL`, `GATEWAY_HMAC_SECRET` (falls back to a default!), `POSTGRES_LAB_DATABASE_URL` (indexing demo), `INVENTORY_HUB_URL`, `INVENTORY_HMAC_SECRET`.
 - Auth: `src/auth/cognito.ts` (jose remote JWKS; access vs id token check), `src/auth/middleware.ts`.
-- Libs: `lib/redis.ts` (client + subscriber singletons), `lib/postgres-lab.ts` (612 LOC fulfilment lab, own `postgres_lab` schema, `FOR UPDATE` allocation), `lib/metrics.ts` (in-memory 500-entry buffer), `lib/upstream-servers.ts` + `lib/lb-algorithms.ts` (LB demo), `lib/dynamodb.ts`.
+- Libs: `lib/redis.ts` (client + subscriber singletons), `lib/indexing-lab-pool.ts` (connection of the indexing page), `lib/metrics.ts` (in-memory 500-entry buffer), `lib/upstream-servers.ts` + `lib/lb-algorithms.ts` (LB demo), `lib/dynamodb.ts`.
 - Middleware: `metrics.middleware.ts`, `prod-rate-limit.ts` (Redis sorted-set sliding window, fail-open).
-- Routes under `/api`: dynamodb, s3, redis, lambda, n-plus-one, acid (in-memory accounts), http-demo, push (in-memory subscriptions), rate-limit (in-memory maps: token bucket/fixed/sliding), indexing (real Postgres), server-security, sql-injection (better-sqlite3 in-memory), http-cache, mq (BullMQ queue **and worker in the API process**), lb, concurrency (Redis locks with Lua), postgres-lab.
+- Routes under `/api`: dynamodb, s3, redis, lambda, n-plus-one, acid (in-memory accounts), http-demo, push (in-memory subscriptions), rate-limit (in-memory maps: token bucket/fixed/sliding), indexing (real Postgres), server-security, sql-injection (better-sqlite3 in-memory), http-cache, mq (BullMQ queue **and worker in the API process**), lb, concurrency (Redis locks with Lua).
 - Sockets: `sockets/posts.socket.ts` — threads/replies stored in arrays (max 100/1000).
 - Dockerfile: multi-stage on `node:20-bookworm-slim` (dev-deps → builder → development / production).
 
@@ -66,6 +66,7 @@ Browser ──(Bearer Cognito access token)──► backend :3000
 - Angular 17 standalone components, `provideHttpClient(withInterceptors([authInterceptor]))`, lazy `loadChildren` per feature, `authGuard` on almost all pages.
 - Core: `core/auth` (Cognito PKCE flow, token storage, refresh), `core/http/auth.interceptor.ts` (adds Bearer access token unless already set), `core/socket`, `core/push`, `core/aws` (Cognito Identity Pool creds for direct S3/DynamoDB), `core/theme`.
 - Feature catalogue lives in `shared/data/features.data.ts` (title, description, route, tags, group, `simulated` flag). Groups: frontend, browser APIs, networking/HTTP, security, database, backend, AWS, patterns.
+- Lesson building blocks: `shared/components/diagrams` (class, sequence and flow diagrams from data), `shared/components/code-view`, `shared/components/inline-text`, `shared/styles/lesson.scss`. Used by `low-level-design`, `solid` and `design-patterns`.
 - DataFlowHub UI: `features/dataflow-hub/` — layout, dashboard (health + upload + recent jobs + sample CSV), job-list, job-detail, `services/dfh-api.service.ts` (base `${apiBaseUrl}/prod`). `upload/dfh-upload.component.ts` exists but is **not routed**.
 - Environments: `environment.ts` (dev, `apiBaseUrl: http://localhost:3000`), `environment.prod.ts` (`apiBaseUrl: ''`, relies on nginx proxy). Both git-ignored; `env.example.ts` is the template.
 - Prod serving: `frontend/Dockerfile` (ng build → nginx 1.27-alpine, non-root) + `nginx/nginx.conf` (proxies `/api|/auth|/health` and `/socket.io` only).
@@ -76,7 +77,7 @@ Browser ──(Bearer Cognito access token)──► backend :3000
 
 | Store | Used by | Notes |
 |---|---|---|
-| Postgres `dataflow_hub` db | dataflow-hub tables; backend `postgres_lab` schema + indexing demo | single instance, creds hard-coded in compose |
+| Postgres `dataflow_hub` db | dataflow-hub tables; backend `indexing_lab` schema (indexing demo) | single instance, creds hard-coded in compose |
 | Redis | BullMQ (dfh + backend mq demo), rate limiting, pub/sub demo, concurrency locks, redis demo | single instance; prod config `allkeys-lru` (unsafe for BullMQ) |
 | SQLite in-memory | sql-injection demo | per process |
 | AWS DynamoDB / S3 / Lambda / Cognito | aws demo pages, auth | requires real AWS account — stack cannot run fully offline |
@@ -96,3 +97,7 @@ Browser ──(Bearer Cognito access token)──► backend :3000
 | `mock-psp/server.js` | Zero-dep PSP simulator; fault modes via `PUT /admin/mode` |
 
 API (port 3200, localhost only): `POST /accounts`, `GET /accounts/:id`, `GET /accounts/:id/ledger`, `POST /accounts/:id/payments` (Idempotency-Key required; 201 final / 202 pending / 200 replay), `GET /accounts/:id/payments[/:pid]`, `GET /admin/shards`, `GET /admin/payments?status=`, `GET /admin/invariants`, `GET|PUT /admin/psp/mode`, `GET /health/live|ready`.
+
+## inventory-hub (added 2026-12-15)
+
+NestJS + TypeORM, one image with roles `api` (×2 behind HAProxy :3400), `worker`, `migrate`. Databases on 127.0.0.1: catalog :5450, shard 0 :5451, shard 1 :5452, plus one read copy per shard; cache Redis :6391. Reached through the gateway at `/inventory` (login, verified email, rate limit, HMAC). Folder guide: `docs/INVENTORY-HUB.md`.

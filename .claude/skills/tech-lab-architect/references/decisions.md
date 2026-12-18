@@ -4,6 +4,18 @@ Append new ADRs; never rewrite an accepted one — mark it **Superseded by ADR-n
 
 ---
 
+## ADR-009 — PostgreSQL lab becomes its own service, inventory-hub
+- **Date:** 2026-12-15 · **Status:** Accepted (user approved the plan)
+- **Decision:** the fulfilment lab moved out of `backend` into `inventory-hub` (NestJS 11 + TypeORM, classes with one job). Compose profile `inventory`.
+  - **Shard by region**, not by hash: ids start with the region (`DHK-ORD-1042`), most orders are filled inside one region, and it is easy to see. Accepted cost: shards are uneven, and "all regions" asks every shard.
+  - Products and customers are in one shared **catalog** database; orders keep a copy of the customer name so search needs one database.
+  - An order may take stock from any region, so allocation across shards is a **saga** (reserve → confirm, or give back) finished by the worker after a crash. No two-phase commit.
+  - **CAP per feature:** stock changes refuse when a shard is down; lists and dashboard answer from the read copy or the last good result and say so.
+  - One streaming **read copy** per shard; reads within 5 s of a user's own change go to the primary (`x-read-after-write`).
+  - **Admins** = `INVENTORY_ADMIN_EMAILS`. The gateway takes the email from the verified ID token (`X-Id-Token`), never from the client.
+- **Consequences:** ~600 MB RAM and ~1.5 GB disk with 100,000 orders. PostgreSQL 15 sorts with C collation here so JS and SQL sort alike when merging shards.
+- **Revisit when:** one region outgrows its shard (then split by region + hash).
+
 ## ADR-001 — New `scale-hub` service; keep dataflow-hub for ingestion
 - **Date:** 2026-12-11 · **Status:** Accepted (chosen by the user)
 - **Context:** dataflow-hub is a focused CSV-ingestion service (API + BullMQ worker). The backend-heavy goals (payments under failure, sharding, CAP, load tests) are a different bounded context.

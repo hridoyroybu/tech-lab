@@ -60,3 +60,7 @@ Everything runs with Docker Compose. One `compose.yaml` at the root with **profi
 | 3001 | Grafana (move the LB demo upstreams off 3001–3003 or keep them internal) |
 | 16686 | Jaeger UI |
 | 8474 | Toxiproxy API (internal; UI goes through scale-api) |
+
+## Profile `inventory` (added 2026-12-15)
+
+inventory-catalog, inventory-shard-0/1, inventory-shard-0/1-copy, inventory-cache, inventory-migrate (one-shot), inventory-hub ×2, inventory-worker, inventory-lb. About 600 MB RAM. All ports on 127.0.0.1, nothing restarts by itself. Volumes `tech-lab_inventory_*`.
