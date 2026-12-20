@@ -3,13 +3,14 @@ import { RouterOutlet } from '@angular/router';
 import { NavComponent } from './shared/components/nav/nav.component';
 import { SidebarComponent } from './shared/components/sidebar/sidebar.component';
 import { FooterComponent } from './shared/components/footer/footer.component';
+import { MessagePopupsComponent } from './shared/components/message-popups/message-popups.component';
 import { PushRegistrationService } from './core/push/push-registration.service';
 import { ThemeService } from './core/theme/theme.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavComponent, SidebarComponent, FooterComponent],
+  imports: [RouterOutlet, NavComponent, SidebarComponent, FooterComponent, MessagePopupsComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })

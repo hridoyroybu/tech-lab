@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { getMessaging, getToken, onMessage } from 'firebase/messaging';
 import { VAPID_KEY } from '../environments/environment';
+import { MessagePopupsService, toPopupText } from '../shared/components/message-popups/message-popups.service';
 
 @Injectable({
     providedIn: 'root'
@@ -8,6 +9,9 @@ import { VAPID_KEY } from '../environments/environment';
 export class NotificationService {
 
     private messaging = getMessaging();
+    private listening = false;
+
+    constructor(private popups: MessagePopupsService) { }
 
     async requestPermission() {
 
@@ -25,9 +29,11 @@ export class NotificationService {
 
 
     listenForegroundMessages() {
+        // The Dev Guide page calls this each time it opens. Listening twice
+        // would show every message twice, so only the first call subscribes.
+        if (this.listening) return;
+        this.listening = true;
 
-        onMessage(this.messaging, payload => {
-            console.log('Foreground message:', payload);
-        });
+        onMessage(this.messaging, payload => this.popups.show(toPopupText(payload)));
     }
 }
