@@ -1,4 +1,4 @@
-import { MAX_POPUPS, MessagePopupsService, POPUP_MS, toPopupText } from './message-popups.service';
+import { MessagePopupsService, toPopupText } from './message-popups.service';
 
 describe('toPopupText', () => {
   it('uses the notification title and body', () => {
@@ -16,12 +16,14 @@ describe('MessagePopupsService', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  it('shows a popup and closes it by itself after a while', () => {
+  it('keeps a popup on screen until the user closes it', () => {
     const svc = new MessagePopupsService();
     svc.show({ title: 'Hello', body: '' });
+
+    jest.advanceTimersByTime(60 * 60 * 1000); // an hour later
     expect(svc.popups().map(p => p.title)).toEqual(['Hello']);
 
-    jest.advanceTimersByTime(POPUP_MS);
+    svc.dismiss(svc.popups()[0].id);
     expect(svc.popups()).toEqual([]);
   });
 
@@ -33,9 +35,9 @@ describe('MessagePopupsService', () => {
     expect(svc.popups().map(p => p.title)).toEqual(['B']);
   });
 
-  it(`keeps at most ${MAX_POPUPS} popups, dropping the oldest`, () => {
+  it('never drops a message the user has not closed', () => {
     const svc = new MessagePopupsService();
     for (const t of ['1', '2', '3', '4', '5']) svc.show({ title: t, body: '' });
-    expect(svc.popups().map(p => p.title)).toEqual(['3', '4', '5']);
+    expect(svc.popups().map(p => p.title)).toEqual(['1', '2', '3', '4', '5']);
   });
 });

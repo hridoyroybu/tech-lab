@@ -7,11 +7,6 @@ export interface MessagePopup {
   body: string;
 }
 
-/** How long a popup stays before it closes by itself. */
-export const POPUP_MS = 8000;
-/** Older popups are dropped beyond this, so a burst cannot fill the screen. */
-export const MAX_POPUPS = 3;
-
 /** The parts of a Firebase message we read (same shape as its MessagePayload). */
 export interface IncomingMessage {
   notification?: { title?: string; body?: string };
@@ -39,8 +34,8 @@ export class MessagePopupsService {
 
   show(text: { title: string; body: string }): void {
     const popup: MessagePopup = { id: this.nextId++, ...text };
-    this.popups.update(list => [...list, popup].slice(-MAX_POPUPS));
-    setTimeout(() => this.dismiss(popup.id), POPUP_MS);
+    // No timer and no limit: a popup stays until the user closes it.
+    this.popups.update(list => [...list, popup]);
   }
 
   dismiss(id: number): void {

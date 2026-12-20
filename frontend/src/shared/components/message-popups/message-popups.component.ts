@@ -25,10 +25,10 @@ import { MessagePopupsService } from './message-popups.service';
       position: fixed; top: 72px; right: 20px; z-index: 1000;
       display: flex; flex-direction: column; gap: 10px;
       width: min(360px, calc(100vw - 40px));
-      pointer-events: none;
+      max-height: calc(100vh - 92px); overflow-y: auto;  /* many messages scroll */
     }
     .mp-popup {
-      pointer-events: auto;
+      flex-shrink: 0;
       display: flex; align-items: flex-start; gap: 10px;
       padding: 12px 12px 12px 14px;
       background: var(--bg-surface); color: var(--text-primary);
