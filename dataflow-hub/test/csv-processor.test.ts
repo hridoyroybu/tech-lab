@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 import { Readable, Writable } from 'node:stream';
 import { parse } from 'csv-parse/sync';
 import { CsvError } from 'csv-parse';
-import { processCsv, validateRecord, applyTransforms } from '../src/services/csv-processor.service';
+import { processCsv, validateRecord, applyTransforms, detectDelimiter, BadHeaderError } from '../src/services/csv-processor.service';
+import { utf8FileName } from '../src/lib/file-name';
 
 /**
  * Writable that collects text. `slow` completes each write asynchronously,
@@ -135,6 +136,79 @@ test('malformed CSV rejects with a CsvError (treated as non-retryable by the wor
       invalidOut: sink().stream,
     }),
     (err: Error) => err instanceof CsvError,
+  );
+});
+
+test('a row with too few or too many values is an invalid row, not a failed file', async () => {
+  const valid = sink();
+  const invalid = sink();
+  const stats = await processCsv({
+    ...csvInput('id,email,amount\n1,a@x.io,10\n2,b@x.io\n3,c@x.io,30,EXTRA\n4,d@x.io,40\n'),
+    processingType: 'validation',
+    rules: {},
+    validOut: valid.stream,
+    invalidOut: invalid.stream,
+  });
+  assert.deepEqual(stats, { totalRows: 4, validRows: 2, invalidRows: 2 });
+  const bad = parse(invalid.text(), { columns: true }) as Record<string, string>[];
+  assert.equal(bad[0]._error, 'Row has 2 values, the header has 3 (line 3)');
+  assert.equal(bad[1]._error, 'Row has 4 values, the header has 3 (line 4)');
+  assert.equal(bad[1].amount, '30');
+});
+
+test('detectDelimiter picks the separator of the header line', () => {
+  assert.equal(detectDelimiter('a,b,c\n1,2,3'), ',');
+  assert.equal(detectDelimiter('\uFEFFa;b;c\r\n1,5;2;3'), ';');
+  assert.equal(detectDelimiter('a\tb\tc\n'), '\t');
+  assert.equal(detectDelimiter('"x;y",b,c\n'), ',', 'separators inside quotes do not count');
+  assert.equal(detectDelimiter('single'), ',');
+});
+
+test('semicolon files are split into columns', async () => {
+  const valid = sink();
+  const stats = await processCsv({
+    ...csvInput('id;email\n1;a@x.io\n'),
+    delimiter: ';',
+    processingType: 'validation',
+    rules: { requiredFields: ['email'] },
+    validOut: valid.stream,
+    invalidOut: sink().stream,
+  });
+  assert.deepEqual(stats, { totalRows: 1, validRows: 1, invalidRows: 0 });
+  assert.match(valid.text(), /^id,email\n1,a@x.io/);
+});
+
+test('dedup without rules and without an email column compares whole rows', async () => {
+  const invalid = sink();
+  const stats = await processCsv({
+    ...csvInput('id,name\n1,Ada\n2,Bob\n1, ada \n'),
+    processingType: 'dedup',
+    rules: {},
+    validOut: sink().stream,
+    invalidOut: invalid.stream,
+  });
+  assert.deepEqual(stats, { totalRows: 3, validRows: 2, invalidRows: 1 });
+  assert.match(invalid.text(), /Duplicate row for all columns/);
+});
+
+test('utf8FileName repairs names that multer read as Latin-1', () => {
+  const sent = 'গ্রাহক-ডেটা.csv';
+  assert.equal(utf8FileName(Buffer.from(sent, 'utf8').toString('latin1')), sent);
+  assert.equal(utf8FileName('plain.csv'), 'plain.csv');
+  assert.equal(utf8FileName('café.csv'), 'café.csv', 'real Latin-1 names stay');
+  assert.equal(utf8FileName(sent), sent, 'already correct names stay');
+});
+
+test('a header with the same column twice fails clearly instead of losing a column', async () => {
+  await assert.rejects(
+    processCsv({
+      ...csvInput('email,name,email\na@x.io,Ada,b@x.io\n'),
+      processingType: 'validation',
+      rules: {},
+      validOut: sink().stream,
+      invalidOut: sink().stream,
+    }),
+    (err: Error) => err instanceof BadHeaderError && /"email" appears twice/.test(err.message),
   );
 });
 

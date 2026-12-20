@@ -13,11 +13,6 @@ export const DATAFLOW_HUB_ROUTES: Routes = [
         title: 'DataFlowHub — Dashboard',
       },
       {
-        path: 'upload',
-        loadComponent: () => import('./upload/dfh-upload.component').then(m => m.DfhUploadComponent),
-        title: 'DataFlowHub — Upload',
-      },
-      {
         path: 'jobs',
         loadComponent: () => import('./job-list/dfh-job-list.component').then(m => m.DfhJobListComponent),
         title: 'DataFlowHub — Jobs',

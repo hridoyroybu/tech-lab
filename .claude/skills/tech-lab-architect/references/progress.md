@@ -4,6 +4,14 @@ User-facing summary of all uncommitted work: `docs/REVIEW-NOTES.md`. Open hazard
 
 Newest entry on top. Each entry: what was done, what was verified, what is next. Keep it short; details live in the other references and in the code.
 
+## 2026-12-18 — dataflow-hub fix pass (done, uncommitted)
+
+- CSV: rows with too few/too many values → invalid rows with the reason (`relax_column_count` + `on_record`), not a failed job; outputs written with the file's real header (before, the invalid file took its columns from the first bad row); separator detected from the header (`,` `;` tab `|`); dedup without `uniqueBy` → `email` column if present, else the whole row; a repeated header name fails clearly (`BadHeaderError`, not retried).
+- API: non-UUID job id → 404 (was 500); job list returns row counts and error message; non-English upload names repaired (`lib/file-name.ts`, multer reads them as Latin-1); `/health` has a `worker` check (BullMQ `getWorkers`) plus queue counts.
+- Frontend: plain intro box (`dataflow-hub`), worker hint, real totals, live refresh while jobs move, Jobs page paging + rows column, duplicate Upload tab/component removed (no redirect).
+- Verified: dataflow-hub 21 unit tests, smoke 27/27 (6 new checks), frontend jest 260, UI suite 41 (5 new in `dataflow-hub.ui.spec.ts`).
+- The worker container was stopped (since 2026-12-17) and is left stopped as found. Start: `docker compose start dataflow-hub-worker`.
+
 ## 2026-12-17 — Architecture section: Low Level Design, Design Principles, Design Patterns (done, uncommitted)
 
 - New page `/low-level-design` (`?view=`): method, reading diagrams, 7 worked examples, practice. `/solid` is now "Design Principles" (SOLID + KISS, YAGNI, DRY, `?p=`) with a change-request simulator and a quiz. `/design-patterns` (`?p=`) starts with the problem; each of the 12 patterns has a live demo.

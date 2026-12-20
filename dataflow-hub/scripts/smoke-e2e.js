@@ -168,6 +168,28 @@ if (mode) {
   check('malformed CSV fails without retries', badDone?.status === 'failed' && (badDone?.retry_count ?? 0) === 0,
     `status ${badDone?.status} retries ${badDone?.retry_count}`);
 
+  // 6b. Real-world files: bad rows, other separators, names, ids
+  const ragged = await upload('name,email\nAda,ada@example.com\nBob\nCy,cy@example.com,EXTRA\nDee,dee@example.com\n', 'ragged.csv');
+  const raggedDone = await waitFor(ragged.job.id, j => ['completed', 'failed'].includes(j?.status));
+  check('rows with missing/extra values become invalid rows, the file still completes',
+    raggedDone?.status === 'completed' && raggedDone?.valid_rows === 2 && raggedDone?.invalid_rows === 2,
+    `status ${raggedDone?.status} ${raggedDone?.valid_rows}/${raggedDone?.invalid_rows} ${raggedDone?.error_message ?? ''}`);
+  const semi = await upload('name;email\nAda;ada@example.com\n', 'excel-export.csv');
+  const semiDone = await waitFor(semi.job.id, j => ['completed', 'failed'].includes(j?.status));
+  check('semicolon-separated file is split into columns', semiDone?.valid_rows === 1 && semiDone?.invalid_rows === 0,
+    `${semiDone?.valid_rows}/${semiDone?.invalid_rows}`);
+  const unicodeName = 'গ্রাহক-ডেটা.csv';
+  const named = await upload('name,email\nAda,ada@example.com\n', unicodeName);
+  const namedJob = await waitFor(named.job.id, j => !!j?.file_name);
+  check('non-English file name kept', namedJob?.file_name === unicodeName, JSON.stringify(namedJob?.file_name));
+  const listed = await (await call('GET', '/jobs?limit=20')).json();
+  const listedRagged = (listed.data || []).find(j => j.id === ragged.job.id);
+  check('job list includes row counts', listedRagged?.valid_rows === 2 && listedRagged?.invalid_rows === 2, JSON.stringify(listedRagged));
+  const badId = await call('GET', '/jobs/not-a-job-id');
+  check('unknown job id → 404, not 500', badId.status === 404, `status ${badId.status}`);
+  const health = await (await fetch(BASE + '/health')).json();
+  check('health reports the worker', health.checks?.worker?.ok === true, JSON.stringify(health.checks?.worker));
+
   // 7. Delete while running (large file so the worker is mid-flight)
   let large = 'name,email\n';
   for (let i = 0; i < 300_000; i++) large += `user${i},user${i}@example.com\n`;

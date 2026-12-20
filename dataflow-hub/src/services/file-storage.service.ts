@@ -3,6 +3,7 @@ import path from 'path';
 import crypto from 'crypto';
 import multer from 'multer';
 import { config } from '../config';
+import { utf8FileName } from '../lib/file-name';
 
 // Ensure upload directory exists
 if (!fs.existsSync(config.UPLOAD_DIR)) {
@@ -40,6 +41,7 @@ export const uploadMiddleware = multer({
     fields: 10,
   },
   fileFilter: (_req, file, cb) => {
+    file.originalname = utf8FileName(file.originalname);
     // Only accept CSV files. The extension is required: the MIME type is
     // whatever the client claims, so on its own it proves nothing (and
     // browsers send different types for .csv — text/csv, application/

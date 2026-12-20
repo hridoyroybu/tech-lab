@@ -1,6 +1,6 @@
 import { Job as BullJob, UnrecoverableError } from 'bullmq';
 import { CsvError } from 'csv-parse';
-import { csvProcessor, InputFileMissingError, outputPathsFor, removeQuietly } from '../services/csv-processor.service';
+import { BadHeaderError, csvProcessor, InputFileMissingError, outputPathsFor, removeQuietly } from '../services/csv-processor.service';
 import { pool } from '../db/pool';
 import { logger } from '../lib/logger';
 import { Job } from '../types';
@@ -119,7 +119,7 @@ export default async function jobProcessor(bullJob: BullJob): Promise<unknown> {
     }
 
     // Bad input will fail the same way every time — don't burn retries on it.
-    const retryable = !(error instanceof CsvError || error instanceof InputFileMissingError);
+    const retryable = !(error instanceof CsvError || error instanceof BadHeaderError || error instanceof InputFileMissingError);
     const willRetry = retryable && attempt < maxAttempts;
 
     if (willRetry) {

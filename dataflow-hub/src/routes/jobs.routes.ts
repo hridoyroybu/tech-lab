@@ -13,6 +13,13 @@ import { getCsvQueue } from '../queue/queue';
 const router = Router();
 
 const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9_-]{8,100}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Job ids are UUIDs. Anything else can't be a job: answer 404 here instead of
+// letting PostgreSQL reject the value (which surfaced as a 500).
+router.param('id', (_req, _res, next, id: string) => {
+  next(UUID_RE.test(id) ? undefined : new NotFoundError('Job', id));
+});
 
 /** Parse an integer query param, falling back to `fallback` and clamping into [min, max]. */
 function intParam(value: unknown, fallback: number, min: number, max: number): number {

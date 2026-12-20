@@ -144,7 +144,8 @@ export class JobService {
     const user = await this.getOrCreateUser(userCtx);
 
     const { rows } = await pool.query(
-      `SELECT id, file_name, processing_type, status, progress, created_at
+      `SELECT id, file_name, processing_type, status, progress,
+              total_rows, valid_rows, invalid_rows, error_message, created_at, completed_at
          FROM jobs
         WHERE organization_id = $1 AND deleted_at IS NULL
         ORDER BY created_at DESC

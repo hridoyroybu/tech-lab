@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { DfhApiService } from '../services/dfh-api.service';
+import { DFH_TERMINAL_STATUSES, DfhApiService, DfhJob } from '../services/dfh-api.service';
 
 @Component({
   selector: 'app-dfh-job-list',
@@ -22,6 +22,7 @@ import { DfhApiService } from '../services/dfh-api.service';
               <th>Type</th>
               <th>Status</th>
               <th>Progress</th>
+              <th>Rows</th>
               <th>Created</th>
               <th>Actions</th>
             </tr>
@@ -36,6 +37,15 @@ import { DfhApiService } from '../services/dfh-api.service';
                   <div class="progress-fill" [style.width]="job.progress + '%'"></div>
                 </div>
               </td>
+              <td class="rows-col">
+                @if (job.status === 'completed') {
+                  {{ job.valid_rows ?? 0 }} valid / {{ job.invalid_rows ?? 0 }} invalid
+                } @else if (job.status === 'failed') {
+                  <span class="failed-reason" [title]="job.error_message ?? ''">{{ job.error_message || 'failed' }}</span>
+                } @else {
+                  –
+                }
+              </td>
               <td class="date-col">{{ job.created_at | date:'short' }}</td>
               <td>
                 <a [routerLink]="['/dataflow-hub/jobs', job.id]" class="action-link">View Details</a>
@@ -43,6 +53,12 @@ import { DfhApiService } from '../services/dfh-api.service';
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <div class="pager" *ngIf="totalPages > 1">
+        <button type="button" class="btn btn-secondary" (click)="goTo(page - 1)" [disabled]="page <= 1">Previous</button>
+        <span>Page {{ page }} of {{ totalPages }} · {{ total }} jobs</span>
+        <button type="button" class="btn btn-secondary" (click)="goTo(page + 1)" [disabled]="page >= totalPages">Next</button>
       </div>
       
       <ng-template #noJobs>
@@ -85,27 +101,79 @@ import { DfhApiService } from '../services/dfh-api.service';
     .progress-fill { height: 100%; background: var(--brand); transition: width 0.3s; }
     
     .date-col { color: var(--text-muted); font-size: 0.875rem; }
+    .rows-col { font-size: 0.85rem; color: var(--text-secondary); max-width: 18rem; }
+    .failed-reason { color: var(--error-text); display: inline-block; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+    .pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; color: var(--text-secondary); font-size: 0.875rem; }
+    .pager .btn-secondary { margin-top: 0; }
+    .pager .btn-secondary:disabled { opacity: 0.5; cursor: default; }
     .action-link { color: var(--text-link); text-decoration: none; font-size: 0.875rem; font-weight: 500; }
     .action-link:hover { text-decoration: underline; }
     
     .empty-state { text-align: center; padding: 4rem 2rem; background: var(--bg-surface); border-radius: var(--radius-md); border: 1px dashed var(--border-strong); color: var(--text-muted); }
   `]
 })
-export class DfhJobListComponent implements OnInit {
-  jobs: any[] = [];
+export class DfhJobListComponent implements OnInit, OnDestroy {
+  static readonly PAGE_SIZE = 10;
+  /** While a job on this page is still moving, refresh every few seconds. */
+  private static readonly LIVE_REFRESH_MS = 3000;
+
+  jobs: DfhJob[] = [];
+  page = 1;
+  total = 0;
+  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private destroyed = false;
 
   constructor(private api: DfhApiService) {}
 
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.total / DfhJobListComponent.PAGE_SIZE));
+  }
+
   ngOnInit() {
-    this.loadJobs();
+    void this.loadJobs();
+  }
+
+  ngOnDestroy() {
+    this.destroyed = true;
+    if (this.refreshTimer) clearTimeout(this.refreshTimer);
+  }
+
+  goTo(page: number) {
+    this.page = Math.min(Math.max(1, page), this.totalPages);
+    void this.loadJobs();
   }
 
   async loadJobs() {
+    if (this.refreshTimer) clearTimeout(this.refreshTimer);
+    this.refreshTimer = null;
     try {
-      const result = await this.api.getJobs();
+      const size = DfhJobListComponent.PAGE_SIZE;
+      const result = await this.api.getJobs(size, (this.page - 1) * size);
       this.jobs = result.data;
+      this.total = result.pagination?.total ?? result.data.length;
+      // Jobs were deleted and this page is now past the end: show the last page.
+      if (this.jobs.length === 0 && this.page > 1) {
+        this.goTo(this.totalPages);
+        return;
+      }
     } catch (err) {
       console.error('Failed to load jobs', err);
     }
+    const moving = this.jobs.some(job => !DFH_TERMINAL_STATUSES.includes(job.status));
+    if (moving && !this.destroyed) {
+      this.refreshTimer = setTimeout(() => {
+        if (document.hidden) this.loadJobsWhenVisible();
+        else void this.loadJobs();
+      }, DfhJobListComponent.LIVE_REFRESH_MS);
+    }
+  }
+
+  private loadJobsWhenVisible() {
+    const onVisible = () => {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', onVisible);
+      if (!this.destroyed) void this.loadJobs();
+    };
+    document.addEventListener('visibilitychange', onVisible);
   }
 }

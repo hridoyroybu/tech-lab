@@ -297,6 +297,28 @@ export const PLAIN_INTROS: Record<string, PlainIntro> = {
   },
 
   // ── Data ─────────────────────────────────────────────────────
+  'dataflow-hub': {
+    simple:
+      'Think of a dry cleaner. You hand in your clothes, get a ticket, and go home. The cleaning happens in the back, and later you check the ticket to see if it is ready. DataFlow Hub does the same with CSV files: the upload gives you a ticket (a job), a worker in the back checks every row, and the page shows the progress.',
+    problem:
+      'Checking a big file (say 500,000 customers) takes a while. If the web server did it while the browser waits, the request would time out, the server would be busy for everyone else, and a crash halfway would lose the work. So the server only saves the file and answers at once; the slow part runs separately, survives crashes, and is retried when something fails.',
+    terms: [
+      { term: 'CSV', meaning: 'A text file that is a table: one line per row, values separated by commas (or semicolons).' },
+      { term: 'Job', meaning: 'One upload and the work to do on it. It has a status: queued, processing, completed, failed…' },
+      { term: 'Queue', meaning: 'A waiting line of jobs, kept in Redis (BullMQ). The API puts jobs in; workers take them out.' },
+      { term: 'Worker', meaning: 'A separate program that takes jobs from the queue and does the slow work. If it is off, jobs just wait.' },
+      { term: 'Valid / invalid rows', meaning: 'The result: one file with the good rows, one with the bad rows and the reason for each.' },
+      { term: 'Retry', meaning: 'If a job fails for a passing reason (database busy), it is tried again later. A broken file is not retried.' },
+      { term: 'Idempotency key', meaning: 'A unique id per upload click. If the same upload arrives twice (double click, network retry), only one job is made.' },
+    ],
+    takeaways: [
+      'Answer fast, work later: slow work does not belong inside the web request.',
+      'Running a job twice must be safe, because crashes and retries make it happen.',
+      'One bad row should never sink the whole file.',
+    ],
+    mistake: 'Doing the heavy work inside the upload request. It works with 10 rows and falls over with 100,000.',
+  },
+
   normalization: {
     simple:
       'Normalization means storing each fact in exactly one place. Instead of writing a customer\'s address on every order they make, you write it once in a customers table and let orders point to it. Then a change needs one edit, not many.',

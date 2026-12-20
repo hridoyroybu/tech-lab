@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import { Readable, Transform, Writable } from 'stream';
 import { once } from 'events';
 import { pipeline } from 'stream/promises';
-import { parse } from 'csv-parse';
+import { parse, Options as ParseOptions } from 'csv-parse';
 import { stringify, Stringifier } from 'csv-stringify';
 import { config } from '../config';
 import { Job, ProcessingType } from '../types';
@@ -56,9 +56,40 @@ export interface ProcessCsvOptions {
    */
   onProgress?: (percent: number) => Promise<void>;
   progressIntervalMs?: number;
+  /** Column separator. Default `,`. See `detectDelimiter`. */
+  delimiter?: string;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Separators we recognise. Excel in many European locales saves CSV with `;`. */
+const DELIMITERS = [',', ';', '\t', '|'] as const;
+
+/**
+ * Guess the column separator from the header line: the candidate that appears
+ * most often outside quotes wins; `,` when there is a tie or none appears.
+ * Only the header is used — it is the one line we know has every column.
+ */
+export function detectDelimiter(sample: string): string {
+  const counts = new Map<string, number>(DELIMITERS.map(d => [d, 0]));
+  let inQuotes = false;
+  for (const ch of sample.replace(/^\uFEFF/, '')) {
+    if (ch === '"') inQuotes = !inQuotes;
+    else if (!inQuotes && (ch === '\n' || ch === '\r')) break;
+    else if (!inQuotes && counts.has(ch)) counts.set(ch, counts.get(ch)! + 1);
+  }
+  let best = ',';
+  for (const [delimiter, count] of counts) {
+    if (count > counts.get(best)!) best = delimiter;
+  }
+  return best;
+}
+
+/** What the parser hands to the loop: the row, and why its shape is wrong (if it is). */
+interface ParsedRow {
+  record: Record<string, string>;
+  shapeError?: string;
+}
 
 /**
  * Stream a CSV from `input`, validate/transform every row, and write valid and
@@ -74,17 +105,21 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * - Dedup keeps a SHA-1 digest (28 chars) per key instead of the raw key, so
  *   memory per row is small and fixed. Upload size (MAX_FILE_SIZE) bounds the
  *   number of rows, so the set is bounded too.
+ * - A row with too few or too many values is an *invalid row* (with the reason),
+ *   not a reason to fail the whole file. Only a file the parser can't read at
+ *   all (e.g. a quote that never closes) fails the job.
  */
 export async function processCsv(opts: ProcessCsvOptions): Promise<CsvStats> {
   const {
     input, totalBytes, processingType, rules, validOut, invalidOut,
-    onProgress, progressIntervalMs = 500,
+    onProgress, progressIntervalMs = 500, delimiter = ',',
   } = opts;
 
   const requiredFields = rules.requiredFields ?? [];
   const emailFields = rules.emailFields ?? [];
   const numericFields = rules.numericFields ?? [];
-  const uniqueBy = rules.uniqueBy?.length ? rules.uniqueBy : ['email'];
+  // Without `uniqueBy`: compare the email column if there is one, otherwise the whole row.
+  let uniqueBy: string[] | null = rules.uniqueBy?.length ? rules.uniqueBy : null;
   const seenKeys = new Set<string>();
 
   let bytesRead = 0;
@@ -95,14 +130,39 @@ export async function processCsv(opts: ProcessCsvOptions): Promise<CsvStats> {
     },
   });
 
-  const parser = parse({ columns: true, skip_empty_lines: true, bom: true });
+  // The header, exactly as in the file. Both outputs use it, so every output
+  // row has every column, even when the row itself was too short.
+  let header: string[] = [];
+  const parser = parse({
+    columns: (names: string[]) => {
+      const repeated = names.find((name, i) => names.indexOf(name) !== i);
+      if (repeated !== undefined) throw new BadHeaderError(`Column "${repeated}" appears twice in the header`);
+      return (header = names);
+    },
+    skip_empty_lines: true,
+    bom: true,
+    delimiter,
+    // Keep rows whose number of values doesn't match the header; on_record
+    // marks them so they end up in the invalid file with a clear reason.
+    relax_column_count: true,
+    on_record: ((record: Record<string, string>, context: { error?: { record?: unknown[]; columns?: unknown[] }; lines: number }): ParsedRow => {
+      const problem = context.error;
+      if (!problem) return { record };
+      const got = problem.record?.length ?? 0;
+      const expected = problem.columns?.length ?? 0;
+      return { record, shapeError: `Row has ${got} values, the header has ${expected} (line ${context.lines})` };
+    }) as ParseOptions['on_record'],
+  });
   // Forward upstream errors into the parser so the `for await` below rejects.
   input.on('error', err => parser.destroy(err));
   counter.on('error', err => parser.destroy(err));
   input.pipe(counter).pipe(parser);
 
-  const validStringifier = stringify({ header: true });
-  const invalidStringifier = stringify({ header: true });
+  const validStringifier = stringify();
+  const invalidStringifier = stringify();
+  let validHeaderWritten = false;
+  let invalidHeaderWritten = false;
+  const cells = (row: Record<string, string>) => header.map(column => row[column] ?? '');
   const validDone = pipeline(validStringifier, validOut);
   const invalidDone = pipeline(invalidStringifier, invalidOut);
   // If an output fails mid-run (e.g. disk full) these reject before we await
@@ -118,20 +178,23 @@ export async function processCsv(opts: ProcessCsvOptions): Promise<CsvStats> {
   let lastProgressAt = Date.now();
 
   try {
-    for await (const record of parser as AsyncIterable<Record<string, string>>) {
+    for await (const { record, shapeError } of parser as AsyncIterable<ParsedRow>) {
       totalRows++;
 
       const processed = applyTransforms(record, rules, processingType === 'transform');
       const errors = validateRecord(processed, { requiredFields, emailFields, numericFields });
+      if (shapeError) errors.unshift(shapeError);
 
       if (processingType === 'dedup') {
+        uniqueBy ??= header.includes('email') ? ['email'] : header;
+        const keyName = rules.uniqueBy?.length || uniqueBy.length === 1 ? uniqueBy.join(' + ') : 'all columns';
         const parts = uniqueBy.map(field => String(processed[field] ?? '').trim().toLowerCase());
         if (parts.every(part => part === '')) {
           errors.push(`Missing dedup key: ${uniqueBy.join(', ')}`);
         } else {
           const digest = crypto.createHash('sha1').update(parts.join('\u0000')).digest('base64');
           if (seenKeys.has(digest)) {
-            errors.push(`Duplicate row for ${uniqueBy.join(' + ')}`);
+            errors.push(`Duplicate row for ${keyName}`);
           } else {
             seenKeys.add(digest);
           }
@@ -140,10 +203,18 @@ export async function processCsv(opts: ProcessCsvOptions): Promise<CsvStats> {
 
       if (errors.length === 0) {
         validRows++;
-        await writeWithBackpressure(validStringifier, processed);
+        if (!validHeaderWritten) {
+          validHeaderWritten = true;
+          await writeWithBackpressure(validStringifier, header);
+        }
+        await writeWithBackpressure(validStringifier, cells(processed));
       } else {
         invalidRows++;
-        await writeWithBackpressure(invalidStringifier, { ...processed, _error: errors.join('; ') });
+        if (!invalidHeaderWritten) {
+          invalidHeaderWritten = true;
+          await writeWithBackpressure(invalidStringifier, [...header, '_error']);
+        }
+        await writeWithBackpressure(invalidStringifier, [...cells(processed), errors.join('; ')]);
       }
 
       if (onProgress && Date.now() - lastProgressAt >= progressIntervalMs) {
@@ -169,8 +240,8 @@ export async function processCsv(opts: ProcessCsvOptions): Promise<CsvStats> {
   return { totalRows, validRows, invalidRows };
 }
 
-async function writeWithBackpressure(stream: Stringifier, record: Record<string, string>): Promise<void> {
-  if (!stream.write(record)) {
+async function writeWithBackpressure(stream: Stringifier, row: string[]): Promise<void> {
+  if (!stream.write(row)) {
     await once(stream, 'drain');
   }
 }
@@ -269,12 +340,14 @@ export class CsvProcessorService {
     const invalidTmp = `${outputs.invalid.filePath}.tmp`;
 
     const { size } = await fs.promises.stat(inputFilePath);
+    const delimiter = detectDelimiter(await readStart(inputFilePath, 64 * 1024));
 
     let stats: CsvStats;
     try {
       stats = await processCsv({
         input: fs.createReadStream(inputFilePath),
         totalBytes: size,
+        delimiter,
         processingType: job.processing_type,
         rules: (job.validation_rules ?? {}) as ValidationRules,
         validOut: fs.createWriteStream(validTmp),
@@ -347,11 +420,31 @@ export class CsvProcessorService {
   }
 }
 
+/** The header row can't be used (e.g. a column name appears twice) — retrying cannot help. */
+export class BadHeaderError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'BadHeaderError';
+  }
+}
+
 /** The uploaded file is gone — retrying cannot help. */
 export class InputFileMissingError extends Error {
   constructor(filePath: string) {
     super(`Input file ${path.basename(filePath)} not found`);
     this.name = 'InputFileMissingError';
+  }
+}
+
+/** The first `maxBytes` of a file as text (enough to see the header line). */
+async function readStart(filePath: string, maxBytes: number): Promise<string> {
+  const handle = await fs.promises.open(filePath, 'r');
+  try {
+    const buffer = Buffer.alloc(maxBytes);
+    const { bytesRead } = await handle.read(buffer, 0, maxBytes, 0);
+    return buffer.subarray(0, bytesRead).toString('utf8');
+  } finally {
+    await handle.close();
   }
 }
 
