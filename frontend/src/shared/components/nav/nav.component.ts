@@ -4,7 +4,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeMode, ThemeService } from '../../../core/theme/theme.service';
-import { ALL_FEATURES, FeatureItem } from '../../data/features.data';
+import { FeatureItem } from '../../data/features.data';
+import { availableFeatures } from '../../../core/config/app-mode';
 
 interface SearchResult extends FeatureItem {
   matchedTag?: string;
@@ -52,7 +53,7 @@ export class NavComponent implements OnDestroy {
     const q = this.searchQuery.trim().toLowerCase();
     if (!q) return [];
 
-    return ALL_FEATURES
+    return availableFeatures()
       .filter(f =>
         f.title.toLowerCase().includes(q) ||
         f.description.toLowerCase().includes(q) ||

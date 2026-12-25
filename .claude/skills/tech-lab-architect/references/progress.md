@@ -4,6 +4,15 @@ User-facing summary of all uncommitted work: `docs/REVIEW-NOTES.md`. Open hazard
 
 Newest entry on top. Each entry: what was done, what was verified, what is next. Keep it short; details live in the other references and in the code.
 
+## 2026-12-20 — one switch for local vs online + GitHub Pages deploy (done, uncommitted)
+
+- Switch: `hasBackend` in `frontend/src/environments/environment*.ts` (missing = true). Only `frontend/src/core/config/app-mode.ts` reads it: `HAS_BACKEND`, `AUTH_VIA_BACKEND`, `isPageAvailable()`, `availableGroups()/availableFeatures()`.
+- Labels: `features.data.ts` is the only list (sidebar derives its labels from it). jwt fixed to simulated → 19 simulated / 23 real.
+- Online (false): sidebar toggle locked to Simulated, home + ⌘K search filtered, `withBackendGuard()` in `app.routes.ts` sends real labs to `/local-only`, no push sync, login goes straight to Cognito `/oauth2/token` (needs a public app client with no secret). Interceptor never sends our token to `/oauth2/token`.
+- Firebase worker registered relative to the base href with Firebase's own scope (works under `/tech-lab/`, doesn't replace sw-push.js on `/`).
+- Deploy: `.github/workflows/deploy-pages.yml` → `scripts/write-pages-env.mjs` writes git-ignored `environment.pages.ts`, `ng build --configuration pages --base-href /<repo>/`, 404.html copy. Setup in `docs/DEPLOY.md`.
+- Verified: jest 277, both type checks, UI suite 42 (+4 online-mode tests with `PW_APP_MODE=pages` against `ng serve --configuration pages`), pages build has `<base href="/tech-lab/">`. Not verified: real Cognito/Firebase online (needs the user's console setup).
+
 ## 2026-12-18 — dataflow-hub fix pass (done, uncommitted)
 
 - CSV: rows with too few/too many values → invalid rows with the reason (`relax_column_count` + `on_record`), not a failed job; outputs written with the file's real header (before, the invalid file took its columns from the first bad row); separator detected from the header (`,` `;` tab `|`); dedup without `uniqueBy` → `email` column if present, else the whole row; a repeated header name fails clearly (`BadHeaderError`, not retried).

@@ -2,26 +2,33 @@
 
   @if (user) {
     <!-- Filter toggle -->
-    <div class="filter-bar" role="group" aria-label="Filter by type">
+    <div class="filter-bar" role="group" aria-label="Filter by type"
+         [attr.title]="hasBackend ? null : 'Online version: browser-only pages'">
       <button
         class="filter-btn"
         [class.active]="filter() === 'all'"
-        (click)="setFilter('all')">
+        (click)="setFilter('all')"
+        [disabled]="!hasBackend">
         All
       </button>
       <button
         class="filter-btn filter-btn--real"
         [class.active]="filter() === 'real'"
-        (click)="setFilter('real')">
+        (click)="setFilter('real')"
+        [disabled]="!hasBackend">
         🔌 Real
       </button>
       <button
         class="filter-btn filter-btn--sim"
         [class.active]="filter() === 'simulated'"
-        (click)="setFilter('simulated')">
+        (click)="setFilter('simulated')"
+        [disabled]="!hasBackend">
         🎭 Simulated
       </button>
     </div>
+    @if (!hasBackend) {
+      <p class="filter-note">Online version: browser-only pages.</p>
+    }
 
     <div class="nav-groups">
       @for (group of filteredGroups(); track group.label) {

@@ -19,8 +19,19 @@ export class NotificationService {
 
         if (permission === 'granted') {
 
+            // Register the worker relative to the app's base address, so it is
+            // found both at '/' locally and under '/tech-lab/' on GitHub Pages.
+            // (Firebase's default looks only at the site root.) The scope is the
+            // one Firebase uses by default, so it never replaces the Web Push
+            // page's own worker (sw-push.js), which owns scope '/'.
+            const serviceWorkerRegistration = await navigator.serviceWorker.register(
+                'firebase-messaging-sw.js',
+                { scope: 'firebase-cloud-messaging-push-scope' },
+            );
+
             const token = await getToken(this.messaging, {
-                vapidKey: VAPID_KEY.key
+                vapidKey: VAPID_KEY.key,
+                serviceWorkerRegistration,
             });
 
             console.log('FCM Token:', token);

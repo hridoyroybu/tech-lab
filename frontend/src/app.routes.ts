@@ -1,14 +1,21 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { AuthCallbackComponent } from './core/auth/auth-callback.component';
+import { withBackendGuard } from './core/config/backend.guard';
 
-export const routes: Routes = [
+// withBackendGuard: online (no backend) the pages that need it go to /local-only.
+export const routes: Routes = withBackendGuard([
   {
     path: '',
     title: 'Tech Lab',
     loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent),
   },
   { path: 'callback', title: 'Signing in… — Tech Lab', component: AuthCallbackComponent },
+  {
+    path: 'local-only',
+    title: 'Runs locally — Tech Lab',
+    loadComponent: () => import('./features/local-only/local-only.component').then(m => m.LocalOnlyComponent),
+  },
   {
     path: 'dev-guide',
     title: 'Developer Guide — Tech Lab',
@@ -307,4 +314,4 @@ export const routes: Routes = [
     title: '404 — Tech Lab',
     loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent),
   },
-];
+]);

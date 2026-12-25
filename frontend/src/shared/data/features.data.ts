@@ -129,7 +129,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
         icon: '🔐',
         tags: ['JWT', 'Auth', 'Cognito', 'JWKS', 'Claims'],
         group: 'Frontend',
-        simulated: false,
+        simulated: true,
       },
       {
         title: 'Web Workers',
