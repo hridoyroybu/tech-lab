@@ -1,0 +1,46 @@
+name: Frontend tests
+
+# The frontend test jobs, written once and used by two workflows:
+#   ci.yml            on pull requests, and after a merge into develop
+#   deploy-pages.yml  before publishing: the site goes online only if they pass
+# It never starts by itself.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: frontend — unit tests (Jest) + production build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: node scripts/ci/ci.mjs run frontend
+
+  inventory-ui:
+    name: Inventory Hub — UI functional (Playwright, fake backend)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: node scripts/ci/ci.mjs run inventory-ui
+      # These tests use a fake token and a mocked API, so the report holds no secrets.
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-ui-report
+          path: |
+            frontend/playwright-report/ui
+            frontend/test-results/ui
+          retention-days: 7

@@ -1,5 +1,5 @@
 // ONE list of CI jobs, used by both:
-//   - GitHub Actions (.github/workflows/ci.yml runs `node scripts/ci/ci.mjs run <job>`)
+//   - GitHub Actions (ci.yml and frontend-tests.yml run `node scripts/ci/ci.mjs run <job>`)
 //   - your machine (`node scripts/ci/ci.mjs`, or `npm run ci:local` in frontend/)
 // so the two can never drift apart. Change a step here and both follow.
 //
