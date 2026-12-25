@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { getMessaging, getToken, onMessage } from 'firebase/messaging';
 import { VAPID_KEY } from '../environments/environment';
+import { isPushConfigured } from './push-config';
 import { MessagePopupsService, toPopupText } from '../shared/components/message-popups/message-popups.service';
 
 @Injectable({
@@ -8,12 +9,14 @@ import { MessagePopupsService, toPopupText } from '../shared/components/message-
 })
 export class NotificationService {
 
-    private messaging = getMessaging();
+    /** Off until the Firebase values are filled in; nothing below runs then. */
+    private enabled = isPushConfigured();
     private listening = false;
 
     constructor(private popups: MessagePopupsService) { }
 
     async requestPermission() {
+        if (!this.enabled) return;
 
         const permission = await Notification.requestPermission();
 
@@ -29,7 +32,7 @@ export class NotificationService {
                 { scope: 'firebase-cloud-messaging-push-scope' },
             );
 
-            const token = await getToken(this.messaging, {
+            const token = await getToken(getMessaging(), {
                 vapidKey: VAPID_KEY.key,
                 serviceWorkerRegistration,
             });
@@ -42,9 +45,9 @@ export class NotificationService {
     listenForegroundMessages() {
         // The Dev Guide page calls this each time it opens. Listening twice
         // would show every message twice, so only the first call subscribes.
-        if (this.listening) return;
+        if (!this.enabled || this.listening) return;
         this.listening = true;
 
-        onMessage(this.messaging, payload => this.popups.show(toPopupText(payload)));
+        onMessage(getMessaging(), payload => this.popups.show(toPopupText(payload)));
     }
 }
