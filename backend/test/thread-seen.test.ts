@@ -3,6 +3,7 @@
  * Test wiring only: identity is set directly here because the real auth step
  * needs Cognito tokens. Nothing in src/ accepts unauthenticated sockets.
  */
+import './support/fake-env'; // first: src/config.ts reads it
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';

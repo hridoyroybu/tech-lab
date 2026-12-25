@@ -22,7 +22,7 @@ const PREFIX = { environment: '', firebaseConfig: 'FIREBASE_', VAPID_KEY: 'VAPID
 
 let section = '';
 const missing = [];
-const out = template.split('\n').map(line => {
+const out = template.split(/\r?\n/).map(line => {
   const head = line.match(/^export const (\w+)/);
   if (head) section = head[1];
 
@@ -45,3 +45,11 @@ writeFileSync(new URL('environment.pages.ts', dir), out);
 if (!existsSync(new URL('environment.ts', dir))) writeFileSync(new URL('environment.ts', dir), template);
 console.log('Wrote src/environments/environment.pages.ts (hasBackend: false).');
 if (missing.length) console.log(`Not set (kept as placeholders): ${missing.join(', ')}`);
+
+// On GitHub, stop rather than publish a site nobody can log in to.
+const NEEDED = ['COGNITO_REGION', 'COGNITO_USER_POOL_ID', 'COGNITO_CLIENT_ID', 'COGNITO_AUTH_DOMAIN'];
+const absent = NEEDED.filter(name => missing.includes(name));
+if (process.env.GITHUB_ACTIONS === 'true' && absent.length) {
+  console.error(`::error::Login needs these repository Variables: ${absent.join(', ')}. See docs/DEPLOY.md.`);
+  process.exit(1);
+}

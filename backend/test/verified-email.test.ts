@@ -1,4 +1,5 @@
 // The email decides who is an inventory admin, so it must be impossible to fake.
+import './support/fake-env'; // first: src/config.ts reads it
 import assert from 'node:assert/strict';
 import { afterEach, mock, test } from 'node:test';
 import type { Request, Response } from 'express';

@@ -5,6 +5,8 @@ The online version is the **browser-only** part of the lab: the pages marked "si
 Address: `https://<your-github-user>.github.io/tech-lab/`
 Workflow: [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml). It runs on every push to `main` that touches `frontend/`, and has a "Run workflow" button.
 
+Tests: [`ci.yml`](../.github/workflows/ci.yml) runs the frontend tests on pull requests that change `frontend/`. A change that only touches the backend starts nothing. To run the backend tests on GitHub, use Actions → CI → **Run workflow**.
+
 ## The one switch
 
 `hasBackend` in `frontend/src/environments/environment*.ts` decides how the app runs. If the line is missing, it counts as `true`.
@@ -38,6 +40,8 @@ A page counts as simulated when `simulated: true` is set in `frontend/src/shared
    - `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_APP_ID`, `FIREBASE_MEASUREMENT_ID`
    - `VAPID_KEY`: the Firebase web push key
 3. On a free GitHub account, Pages only works for **public** repositories. Your real config files stay out of git (they are git-ignored), so making the repo public does not expose them. A public repo also shows its whole git history, so check that for secrets first.
+
+Add the Variables **before** merging to `main`. Without the four `COGNITO_…` ones the deploy stops with an error, so a site with a broken login is never published.
 
 The workflow sets the login return address itself: `https://<user>.github.io/<repo>/callback`.
 
