@@ -3,3 +3,8 @@ dist
 .env
 *.log
 .angular
+dist-*
+coverage
+test-results
+playwright-report
+e2e/.auth

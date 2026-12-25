@@ -1,4 +1,5 @@
 import { Component, signal } from '@angular/core';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 import { CommonModule } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { HttpInspectorComponent } from '../http-inspector/http-inspector.component';
@@ -10,13 +11,11 @@ type HttpTab = 'basics' | 'inspector' | 'cache' | 'versions';
 @Component({
   selector: 'app-http',
   standalone: true,
-  imports: [
-    CommonModule,
+  imports: [CommonModule,
     PageHeaderComponent,
     HttpInspectorComponent,
     HttpCacheComponent,
-    HttpVersionsComponent,
-  ],
+    HttpVersionsComponent, PlainIntroComponent],
   templateUrl: './http.component.html',
   styleUrl: './http.component.scss',
 })

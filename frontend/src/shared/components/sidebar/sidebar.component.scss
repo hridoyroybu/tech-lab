@@ -165,6 +165,22 @@
     background: #1e293b;
     border-color: #334155;
   }
+
+  // Online (no backend): the filter is fixed, so the buttons are locked.
+  &:disabled {
+    cursor: not-allowed;
+    &:not(.active) { opacity: 0.45; }
+    &:hover:not(.active) { background: transparent; color: #475569; }
+  }
+}
+
+.filter-note {
+  margin: 0;
+  padding: 0.35rem 0.75rem 0.5rem;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  color: #94a3b8;
+  border-bottom: 1px solid #1e293b;
 }
 
 // ── Type dot (visible in "All" mode only) ──────────────────

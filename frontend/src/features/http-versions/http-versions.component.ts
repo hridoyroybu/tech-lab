@@ -8,6 +8,7 @@ import {
   Input,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
 // ─────────────────────────────────────────────
@@ -223,7 +224,7 @@ const PROTO_INFO: Record<Protocol, { year: string; transport: string; innovation
   http3: {
     year: '2022',
     transport: 'QUIC / UDP',
-    innovation: '0-RTT + independent QUIC streams',
+    innovation: '1-RTT setup (0-RTT on resume) + independent QUIC streams',
     connections: '1 QUIC connection, 8 independent streams',
     accent: '#22c55e',
   },
@@ -235,7 +236,7 @@ const PROTO_INFO: Record<Protocol, { year: string; transport: string; innovation
 @Component({
   selector: 'app-http-versions',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent],
+  imports: [CommonModule, PageHeaderComponent, PlainIntroComponent],
   templateUrl: './http-versions.component.html',
   styleUrl: './http-versions.component.scss',
 })
@@ -437,7 +438,7 @@ export class HttpVersionsComponent implements OnDestroy {
             ? `Done! Total: ${s.totalSimMs.toFixed(0)} simulated ms. Notice the queuing delays on connections.`
             : proto === 'http2'
               ? `Done! Total: ${s.totalSimMs.toFixed(0)} simulated ms. All streams completed via multiplexing.`
-              : `Done! Total: ${s.totalSimMs.toFixed(0)} simulated ms. Fastest — 0-RTT + independent streams.`;
+              : `Done! Total: ${s.totalSimMs.toFixed(0)} simulated ms. Fastest: one-round-trip setup + independent streams.`;
           this.zone.run(() => { this.tick.update(t => t + 1); this.cdr.detectChanges(); });
           return;
         }

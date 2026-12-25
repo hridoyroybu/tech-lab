@@ -1,6 +1,6 @@
 import {
   Component, OnDestroy, OnInit, AfterViewChecked,
-  ElementRef, ViewChild,
+  ElementRef, HostListener, ViewChild,
 } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,12 +18,24 @@ interface Thread {
   timestamp: string;
 }
 
+interface SeenReceipt {
+  reader: string;
+  seenAt: string;
+}
+
 interface Reply {
   id: string;
   threadId: string;
   author: string;
   content: string;
   timestamp: string;
+  /** Filled in only for my own replies; the server sends nobody else's. */
+  seenBy: SeenReceipt[];
+}
+
+interface SeenEvent extends SeenReceipt {
+  threadId: string;
+  replyIds: string[];
 }
 
 @Component({
@@ -55,6 +67,8 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   private subs: Subscription[] = [];
   private shouldScroll = false;
+  /** Last reply already reported as seen, per thread (avoids repeat messages). */
+  private lastReportedReply: Record<string, string> = {};
   private notificationTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private socket: SocketService, private auth: AuthService) { }
@@ -106,6 +120,10 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
     return this.unreadReplyCounts[threadId] ?? 0;
   }
 
+  seenByNames(reply: Reply): string {
+    return reply.seenBy.map(receipt => receipt.reader).join(', ');
+  }
+
   // ── Guards ────────────────────────────────────────────────────
   get canReply(): boolean {
     return this.replyContent.trim().length > 0 && !!this.activeThreadId && this.connected;
@@ -154,12 +172,23 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
         this.replies = [...this.replies, reply];
         this.newReplyIds.add(reply.id);
         setTimeout(() => this.newReplyIds.delete(reply.id), 1500);
-        if (reply.threadId === this.activeThreadId) {
+        const isOpen = reply.threadId === this.activeThreadId;
+        if (isOpen) this.shouldScroll = true;
+
+        if (isOpen && this.isPageVisible) {
           this.markThreadSeen(reply.threadId);
-          this.shouldScroll = true;
         } else if (!this.isMe(reply.author)) {
           this.incrementUnread(reply.threadId);
         }
+      }),
+
+      // Someone has seen my replies
+      this.socket.on<SeenEvent>('thread:seen').subscribe(({ replyIds, reader, seenAt }) => {
+        const ids = new Set(replyIds);
+        this.replies = this.replies.map(reply =>
+          ids.has(reply.id) && !reply.seenBy.some(receipt => receipt.reader === reader)
+            ? { ...reply, seenBy: [...reply.seenBy, { reader, seenAt }] }
+            : reply);
       }),
 
       this.socket.on<{ notification: string }>('thread:notify-all').subscribe(data => {
@@ -173,6 +202,7 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
 
       this.socket.on<void>('connect').subscribe(() => {
         this.connected = true;
+        this.lastReportedReply = {};
         this.socket.emit('thread:request-history', null);
       }),
 
@@ -195,6 +225,12 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.subs.forEach(s => s.unsubscribe());
     if (this.notificationTimer) clearTimeout(this.notificationTimer);
     this.socket.disconnect();
+  }
+
+  /** Coming back to this tab counts as seeing the thread that is open. */
+  @HostListener('document:visibilitychange')
+  onVisibilityChange(): void {
+    if (this.activeThreadId) this.markThreadSeen(this.activeThreadId);
   }
 
   // ── Actions ───────────────────────────────────────────────────
@@ -271,10 +307,27 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
     };
   }
 
+  private get isPageVisible(): boolean {
+    return document.visibilityState === 'visible';
+  }
+
+  /**
+   * Clears the unread badge and tells the server how far I have read, so the
+   * senders see "Seen". Does nothing while the tab is in the background,
+   * because the messages are not actually on screen then.
+   */
   private markThreadSeen(threadId: string): void {
-    if (!this.unreadReplyCounts[threadId]) return;
-    const { [threadId]: _seen, ...remaining } = this.unreadReplyCounts;
-    this.unreadReplyCounts = remaining;
+    if (!this.isPageVisible) return;
+
+    if (this.unreadReplyCounts[threadId]) {
+      const { [threadId]: _seen, ...remaining } = this.unreadReplyCounts;
+      this.unreadReplyCounts = remaining;
+    }
+
+    const lastFromOthers = this.repliesFor(threadId).filter(r => !this.isMe(r.author)).pop();
+    if (!lastFromOthers || this.lastReportedReply[threadId] === lastFromOthers.id) return;
+    this.lastReportedReply[threadId] = lastFromOthers.id;
+    this.socket.emit('thread:seen', { threadId, lastReplyId: lastFromOthers.id });
   }
 
   private scheduleNotificationDismiss(): void {

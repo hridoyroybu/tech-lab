@@ -150,7 +150,25 @@
             <div class="msg-author">{{ reply.author }}</div>
             }
             <div class="msg-text">{{ reply.content }}</div>
-            <div class="msg-time">{{ reply.timestamp | date:'shortTime' }}</div>
+            <div class="msg-meta">
+              <span class="msg-time">{{ reply.timestamp | date:'shortTime' }}</span>
+              @if (isMe(reply.author)) {
+              @if (reply.seenBy.length === 0) {
+              <span class="msg-status" title="Sent, but nobody has seen it yet">
+                <span aria-hidden="true">✓</span> Unseen
+              </span>
+              } @else {
+              <span class="msg-status msg-status--seen" [title]="'Seen by ' + seenByNames(reply)">
+                <span aria-hidden="true">✓✓</span>
+                @if (activeThread.visibility === 'private') {
+                Seen {{ reply.seenBy[0].seenAt | date:'shortTime' }}
+                } @else {
+                Seen by {{ reply.seenBy.length }}
+                }
+              </span>
+              }
+              }
+            </div>
           </div>
 
         </div>

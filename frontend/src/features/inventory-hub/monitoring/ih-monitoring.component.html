@@ -1,0 +1,107 @@
+@if (error) { <div class="warn">{{ error }}</div> }
+
+@if (data; as d) {
+  <section class="card">
+    <div class="head">
+      <div><h3>Databases</h3><p class="muted">Each region belongs to one shard. The catalog holds what all regions share: products and customers.</p></div>
+      <button class="btn small" type="button" (click)="toggleLive()">{{ live ? 'Pause' : 'Resume' }} live view</button>
+    </div>
+    <div class="shards">
+      @for (s of d.shards; track s.shardId) {
+        <article class="box box-{{ s.shardId }}" [attr.data-testid]="'shard-' + s.shardId">
+          <header><span class="shard shard-{{ s.shardId }}">Shard {{ s.shardId }}</span> <strong>{{ s.regions.join(' + ') }}</strong></header>
+          <div class="big">{{ f.num(orders(s)) }} <span class="muted">orders · {{ share(s) }}%</span></div>
+          <span class="bar"><span [style.width.%]="share(s)" class="fill-{{ s.shardId }}"></span></span>
+          <table>
+            <thead><tr><th></th><th>State</th><th class="r">Size</th><th class="r">Rows read <app-ih-help key="rowsRead" /></th><th class="r">From memory <app-ih-help key="cacheHit" /></th></tr></thead>
+            <tbody>
+              <tr><td>Primary <app-ih-help key="primary" /></td><ng-container [ngTemplateOutlet]="health" [ngTemplateOutletContext]="{ h: s.primary }" /></tr>
+              @if (s.replica) { <tr><td>Read copy <app-ih-help key="readCopy" /></td><ng-container [ngTemplateOutlet]="health" [ngTemplateOutletContext]="{ h: s.replica }" /></tr> }
+            </tbody>
+          </table>
+          <p class="muted">
+            @if (s.replica?.up) {
+              @if (s.replica!.following) { Copy is {{ s.replica!.lagSeconds ?? 0 }} s behind } @else { <strong>Copy stopped following</strong> }
+              <app-ih-help key="lag" /> ·
+            }
+            {{ s.waitingSagas ?? '?' }} unfinished cross-shard order(s) <app-ih-help key="sagas" />
+          </p>
+          <details><summary>Rows per table</summary>
+            @for (r of s.rows; track r.table) { <div class="row"><code>{{ r.table }}</code><span>{{ f.num(r.rows) }}</span></div> }
+          </details>
+        </article>
+      }
+      <article class="box">
+        <header><span class="shard shard-x">Catalog</span> <strong>All regions</strong></header>
+        <p><span class="tag" [class.tag-up]="d.catalog.up" [class.tag-down]="!d.catalog.up">{{ d.catalog.up ? 'up' : 'down' }}</span> {{ d.catalog.sizeMb }} MB</p>
+        <header><span class="shard shard-x">Cache</span> <strong>Redis</strong></header>
+        <p><span class="tag" [class.tag-up]="d.cacheUp" [class.tag-down]="!d.cacheUp">{{ d.cacheUp ? 'up' : 'down' }}</span> keeps the dashboard 10 seconds and the product list 5 minutes</p>
+        <header><strong>Running copies</strong> <app-ih-help key="instance" /></header>
+        @for (i of d.instances; track i.name) {
+          <div class="row"><span>{{ i.role }} <code>{{ i.name }}</code></span><span class="muted">{{ i.memoryMb }} MB{{ i.role === 'api' ? ' · ' + ofInstance(i.name) + ' of last ' + d.requests.length : '' }}</span></div>
+        }
+      </article>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <div><h3>Who answered what</h3><p class="muted">The last 50 requests. One region asks one shard; “all regions” asks both. The second dashboard request comes from the cache.</p></div>
+      <button class="btn primary" type="button" (click)="sendRequests()" [disabled]="sending">{{ sending ? 'Sending…' : 'Send 6 sample requests' }}</button>
+    </div>
+    <div class="table-wrap trail">
+      <table data-testid="trail">
+        <thead><tr><th>Time</th><th>Request</th><th>Databases asked</th><th>Cache</th><th>Answered by <app-ih-help key="instance" /></th><th class="r">Time taken</th></tr></thead>
+        <tbody>
+          @for (r of d.requests; track r.at + r.path) {
+            <tr>
+              <td>{{ f.time(r.at) }}</td>
+              <td><code>{{ r.method }} {{ r.path }}</code> @if (r.status >= 400) { <span class="tag tag-failed">{{ r.status }}</span> }</td>
+              <td>@for (q of r.databases; track q.database) { <span class="shard {{ parse(q.database).css }}" [title]="q.queries + ' queries, ' + q.ms + ' ms'">{{ parse(q.database).label }}</span> {{ ' ' }} }</td>
+              <td>{{ cacheText(r) }}</td><td><code>{{ r.instance }}</code></td><td class="r">{{ r.ms }} ms</td>
+            </tr>
+          } @empty { <tr><td colspan="6" class="muted">No requests yet. Press the button, or use the other tabs.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">The catalog is part of every request, because the one-time request id from the gateway is checked there.</p>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <div><h3>Do indexes matter?</h3><p class="muted">The same question with and without indexes, measured by PostgreSQL on shard 0.</p></div>
+      <button class="btn" type="button" (click)="compareIndexes()">Measure</button>
+    </div>
+    @if (comparisons) {
+      <div class="table-wrap"><table data-testid="indexes">
+        <thead><tr><th>Question</th><th class="r">With index</th><th class="r">Without</th><th class="r">Pages read <app-ih-help key="pagesRead" /></th><th>How PostgreSQL did it</th></tr></thead>
+        <tbody>
+          @for (c of comparisons; track c.title) {
+            <tr><td>{{ c.title }}<small>{{ c.index }}</small></td><td class="r">{{ c.withIndex.ms }} ms</td>
+              <td class="r">{{ c.withoutIndex.ms }} ms<small>{{ faster(c) }}× slower</small></td>
+              <td class="r">{{ f.num(c.withIndex.pagesRead) }}<small>vs {{ f.num(c.withoutIndex.pagesRead) }}</small></td>
+              <td>{{ c.withIndex.steps.join(' ← ') }}<small>without: {{ c.withoutIndex.steps.join(' ← ') }}</small></td></tr>
+          }
+        </tbody>
+      </table></div>
+    }
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <div><h3>Do all numbers agree?</h3><p class="muted">Orders, stock, reservations and history are saved separately. This proves they tell the same story.</p></div>
+      <button class="btn" type="button" (click)="runChecks()">Check</button>
+    </div>
+    @for (c of checks ?? []; track c.name) {
+      <div class="row check"><span><strong>{{ c.name }}</strong><br><span class="muted">{{ c.explanation }}</span></span>
+        <span class="tag" [class.tag-up]="c.ok" [class.tag-down]="c.ok === false">{{ c.ok === null ? 'can’t check now' : c.ok ? 'correct' : c.problems + ' problem(s)' }}</span></div>
+    }
+  </section>
+}
+
+<ng-template #health let-h="h">
+  <td><span class="tag" [class.tag-up]="h.up" [class.tag-down]="!h.up">{{ h.up ? 'up' : 'down' }}</span></td>
+  <td class="r">{{ h.up ? h.sizeMb + ' MB' : '–' }}</td>
+  <td class="r">{{ h.up ? f.num(h.rowsRead) : '–' }}</td>
+  <td class="r">{{ h.cacheHitPct === null ? '–' : h.cacheHitPct + '%' }}</td>
+</ng-template>

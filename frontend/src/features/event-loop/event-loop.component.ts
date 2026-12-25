@@ -1,4 +1,5 @@
 import { Component, OnDestroy } from '@angular/core';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 import { CommonModule } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
@@ -25,7 +26,7 @@ interface ELExample {
 @Component({
   selector: 'app-event-loop',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent],
+  imports: [CommonModule, PageHeaderComponent, PlainIntroComponent],
   templateUrl: './event-loop.component.html',
   styleUrl: './event-loop.component.scss',
 })
@@ -173,7 +174,7 @@ export class EventLoopComponent implements OnDestroy {
         },
         {
           lineIndex: -1, phase: 'done',
-          desc: '✅ Done. Output: start → end → microtask → timeout. Promises always beat setTimeout, regardless of timing.',
+          desc: '✅ Done. Output: start → end → microtask → timeout. A callback from an already-resolved Promise always runs before a setTimeout(0) queued in the same turn, because microtasks drain first. (A Promise that resolves later, e.g. after a network call, can of course finish after the timer.)',
           callStack: [], webApis: [], microtaskQueue: [], taskQueue: [], consoleLog: ['start', 'end', 'microtask', 'timeout'],
         },
       ],

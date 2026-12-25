@@ -1,101 +1,122 @@
-<div class="solid-page">
-
-  <app-page-header
-    [breadcrumbs]="['Architecture', 'SOLID Principles']"
-    title="🏗️ SOLID Principles">
-    <p>Five object-oriented design principles that make code easier to maintain, extend, and test.
-       Each card shows a <strong>bad example</strong> and a <strong>good example</strong> —
-       click the toggle to switch between them.</p>
+<div class="lesson-page">
+  <app-page-header [breadcrumbs]="['Architecture', 'Design Principles']" title="🏗️ Design Principles">
+    <p>SOLID tells you how to cut code into parts. KISS, YAGNI and DRY tell you when to stop. All of them answer one question: how much must I touch when something changes?</p>
   </app-page-header>
+  <app-plain-intro topic="solid" />
 
-  <!-- ── Principle selector ────────────────────────────────────── -->
-  <div class="principle-nav">
-    @for (p of principles; track p.id) {
-      <button class="nav-btn" [class.active]="activeId === p.id" (click)="activeId = p.id">
-        <span class="nav-letter">{{ p.letter }}</span>
-        <span class="nav-name">{{ p.name }}</span>
-      </button>
-    }
-  </div>
-
-  <!-- ── Active principle ───────────────────────────────────────── -->
-  @for (p of principles; track p.id) {
-    @if (activeId === p.id) {
-
-      <div class="principle-card" [class]="'card-' + p.id.toLowerCase()">
-
-        <!-- Header -->
-        <div class="p-header">
-          <div class="p-letter-badge">{{ p.letter }}</div>
-          <div class="p-title-group">
-            <h2 class="p-name">{{ p.name }} Principle</h2>
-            <p class="p-tagline">"{{ p.tagline }}"</p>
-          </div>
-        </div>
-
-        <!-- Definition -->
-        <div class="p-definition">
-          <p>{{ p.definition }}</p>
-        </div>
-
-        <!-- Symptom + Benefit -->
-        <div class="sb-grid">
-          <div class="symptom-box">
-            <span class="sb-label">🚨 Symptom of violation</span>
-            <p>{{ p.symptom }}</p>
-          </div>
-          <div class="benefit-box">
-            <span class="sb-label">✅ Benefit of following it</span>
-            <p>{{ p.benefit }}</p>
-          </div>
-        </div>
-
-        <!-- Code toggle -->
-        <div class="code-section">
-          <div class="code-toggle-bar">
-            <button class="toggle-btn" [class.bad-active]="!showGood[p.id]"  (click)="showGood[p.id] = false">
-              ❌ {{ p.badLabel }}
-            </button>
-            <button class="toggle-btn" [class.good-active]="showGood[p.id]"  (click)="showGood[p.id] = true">
-              ✅ {{ p.goodLabel }}
-            </button>
-          </div>
-
-          @if (!showGood[p.id]) {
-            <pre class="code-block code-bad"><code [textContent]="codes[p.badCodeKey]"></code></pre>
-          } @else {
-            <pre class="code-block code-good"><code [textContent]="codes[p.goodCodeKey]"></code></pre>
+  <nav class="choose" aria-label="Principles">
+    @for (g of groups; track g.name) {
+      <div class="group">
+        <p><strong>{{ g.name }}</strong> {{ g.hint }}</p>
+        <div class="row">
+          @for (p of g.items; track p.id) {
+            <a [routerLink]="[]" [queryParams]="{ p: p.id }" [class.on]="view === 'principle' && principle === p" [attr.aria-current]="view === 'principle' && principle === p ? 'page' : null">
+              <b>{{ p.id }}</b><span>{{ p.id.length > 1 ? p.name.split(': ')[1] : p.name }}</span>
+            </a>
           }
         </div>
-
-        <!-- Real-world examples -->
-        <div class="real-world-section">
-          <span class="rw-label">Real-world examples</span>
-          <div class="rw-chips">
-            @for (rw of p.realWorld; track $index) {
-              <span class="rw-chip">{{ rw }}</span>
-            }
-          </div>
-        </div>
-
       </div>
     }
-  }
-
-  <!-- ── Quick reference ────────────────────────────────────────── -->
-  <section class="ref-section">
-    <h2 class="ref-heading">All five principles at a glance</h2>
-    <div class="ref-grid">
-      @for (p of principles; track p.id) {
-        <div class="ref-card" [class]="'ref-' + p.id.toLowerCase()" (click)="activeId = p.id" role="button">
-          <div class="ref-letter">{{ p.letter }}</div>
-          <div class="ref-body">
-            <strong>{{ p.name }}</strong>
-            <p>{{ p.tagline }}</p>
-          </div>
-        </div>
-      }
+    <div class="group">
+      <p><strong>All together</strong></p>
+      <div class="row">
+        <a [routerLink]="[]" [queryParams]="{ p: 'together' }" [class.on]="view === 'together'"><b>⚖️</b><span>When they disagree</span></a>
+        <a [routerLink]="[]" [queryParams]="{ p: 'quiz' }" [class.on]="view === 'quiz'"><b>?</b><span>Quiz</span></a>
+      </div>
     </div>
-  </section>
+  </nav>
 
+  @switch (view) {
+    @case ('quiz') { <app-principles-quiz /> }
+
+    @case ('together') {
+      <section class="block">
+        <h2>What do you feel? Find the principle</h2>
+        <p class="lead">Nobody thinks "today I will violate Liskov". You notice a small pain first. Start there.</p>
+        <table class="grid-table">
+          <thead><tr><th>You say or hear</th><th>Read about</th></tr></thead>
+          <tbody>
+            @for (s of situations; track s.feel) {
+              <tr><td><app-inline [text]="s.feel" /></td><td>@for (id of s.ids; track id) { <a class="jump-to" [routerLink]="[]" [queryParams]="{ p: id }">{{ nameOf(id) }}</a> }</td></tr>
+            }
+          </tbody>
+        </table>
+      </section>
+      <section class="block">
+        <h2>They pull in different directions</h2>
+        <p class="lead">SOLID alone gives you 40 tiny files. KISS alone gives you one file with 4,000 lines. Good design is the balance, and these questions help to find it.</p>
+        <table class="grid-table">
+          <thead><tr><th>Two principles</th><th>The conflict</th><th>How to decide</th></tr></thead>
+          <tbody>
+            @for (t of tensions; track t.a) { <tr><td>{{ t.a }} ↔ {{ t.b }}</td><td>{{ t.conflict }}</td><td data-label="How to decide">{{ t.answer }}</td></tr> }
+          </tbody>
+        </table>
+      </section>
+      <section class="block">
+        <h2>The most common question: do I need an interface here?</h2>
+        <app-flow-diagram [data]="flow" label="Decision: do I need an interface here?" />
+      </section>
+      <a class="go" [routerLink]="[]" [queryParams]="{ p: 'quiz' }">Test yourself: the quiz</a>
+      <a class="go quiet" routerLink="/low-level-design">See them at work: Low Level Design</a>
+    }
+
+    @default {
+      @for (p of [principle]; track p.id) {
+        <section class="block">
+          <h2 class="name">{{ p.name }}</h2>
+          <p class="plain-words">{{ p.plain }}</p>
+          <div class="two">
+            <div class="tile"><h4>In daily life</h4><p>{{ p.picture }}</p></div>
+            <div class="tile"><h4>Why it matters</h4><p><app-inline [text]="p.why" /></p></div>
+          </div>
+          <p class="soft official">In the books: "{{ p.official }}"</p>
+        </section>
+
+        <section class="block">
+          <h2>Somebody wants a change. What must you touch?</h2>
+          <p class="lead">Press a wish. Red = you must edit this file. Green = a new file. Grey = stays as it is, so it cannot break.</p>
+          <app-change-simulator [principle]="p" />
+        </section>
+
+        <section class="block">
+          <h2>In code</h2>
+          @for (pair of p.pairs; track pair.title) {
+            <article class="pair">
+              <h3>{{ pair.title }} <span class="badge-level">{{ pair.where }}</span></h3>
+              <p><app-inline [text]="pair.story" /></p>
+              <div class="compare">
+                <app-code tone="bad" [title]="'Before: ' + pair.bad.title" [code]="pair.bad.code" [marks]="pair.bad.marks ?? []" />
+                <app-code tone="good" [title]="'After: ' + pair.good.title" [code]="pair.good.code" [marks]="pair.good.marks ?? []" />
+              </div>
+              <div class="tip"><app-inline [text]="pair.lesson" /></div>
+            </article>
+          }
+        </section>
+
+        <section class="block">
+          <h2>In this project</h2>
+          <p class="lead"><app-inline [text]="p.here.text" /></p>
+          <app-code [code]="p.here.code" [title]="p.here.file" />
+        </section>
+
+        <section class="block two">
+          <div>
+            <h2>Signs that you need it</h2>
+            <ul class="plain">@for (s of p.signs; track s) { <li><app-inline [text]="s" /></li> }</ul>
+          </div>
+          <div class="warn"><strong>Too much of it</strong><p><app-inline [text]="p.tooMuch" /></p></div>
+        </section>
+
+        <section class="block">
+          <details class="ask">
+            <summary>Interview question: {{ p.interview.q }}</summary>
+            <p><app-inline [text]="p.interview.a" /></p>
+          </details>
+        </section>
+
+        @if (next; as n) { <a class="go" [routerLink]="[]" [queryParams]="{ p: n.id }">Next: {{ n.name }}</a> }
+        @else { <a class="go" [routerLink]="[]" [queryParams]="{ p: 'together' }">Next: when they disagree</a> }
+      }
+    }
+  }
 </div>

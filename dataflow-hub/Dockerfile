@@ -21,10 +21,16 @@ RUN npm run build
 # ── Stage 4: Production ──
 FROM node:20-alpine AS production
 WORKDIR /app
+ENV NODE_ENV=production
 COPY package.json package-lock.json* ./
-RUN npm install --omit=dev
+RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/src/db/migrations ./dist/db/migrations
-RUN mkdir -p uploads processed
+# Run as the unprivileged "node" user. The upload folders are created owned
+# by it, and a fresh named volume copies that ownership on first mount.
+RUN mkdir -p uploads processed && chown node:node uploads processed
+USER node
 EXPOSE 3100
-CMD ["npm", "start"]
+# Run node directly (not via npm) so SIGTERM reaches the app and it can
+# drain in-flight requests before exiting.
+CMD ["node", "dist/index.js"]

@@ -1,0 +1,34 @@
+<div class="page">
+  <app-page-header [breadcrumbs]="['Database', 'Inventory Hub']" title="Inventory Hub">
+    <p>
+      An inventory system running as its own microservice. Orders and stock are split over two databases by region,
+      behind a load balancer and a cache. Open <strong>Monitoring</strong> to watch which database answers what.
+    </p>
+  </app-page-header>
+
+  <nav class="tabs" aria-label="Inventory Hub">
+    @for (t of tabs; track t.path) {
+      <a [routerLink]="t.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: t.exact }">{{ t.label }}</a>
+    }
+    @if (state.me(); as me) {
+      <span class="who" [class.admin]="me.isAdmin" data-testid="who">{{ me.isAdmin ? 'Admin' : 'View only' }}</span>
+    }
+  </nav>
+
+  @if (state.notice(); as n) {
+    <div class="notice" role="status" data-testid="notice" [class.error]="n.kind === 'error'">
+      <span>{{ n.text }}</span>
+      <button class="link" type="button" (click)="state.notice.set(null)" aria-label="Close message">×</button>
+    </div>
+  }
+
+  @if (job) {
+    <div class="card import" data-testid="import-progress">
+      <strong>{{ job.orderCount ? 'Loading sample data' : 'Removing all data' }}</strong>
+      <span class="muted">{{ job.message }}. Other changes wait until this is done.</span>
+      <span class="bar"><span [style.width.%]="job.progress"></span></span>
+    </div>
+  }
+
+  <router-outlet (activate)="state.notice.set(null)" />
+</div>

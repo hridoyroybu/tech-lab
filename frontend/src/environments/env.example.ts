@@ -4,6 +4,12 @@
 
 export const environment = {
   production: false, // Set to true in environment.prod.ts
+  // The one switch for how the app runs (read only by core/config/app-mode.ts):
+  //   true  = local, with the backend (Docker): every lab is on.
+  //   false = online, browser-only (GitHub Pages): only simulated labs; login talks
+  //           to Cognito directly and needs an app client without a secret.
+  // Missing counts as true.
+  hasBackend: true,
   apiBaseUrl: 'http://localhost:3000',
   cognitoRegion: 'YOUR_COGNITO_REGION',
   cognitoUserPoolId: 'YOUR_USER_POOL_ID',

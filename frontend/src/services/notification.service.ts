@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { getMessaging, getToken, onMessage } from 'firebase/messaging';
 import { VAPID_KEY } from '../environments/environment';
+import { MessagePopupsService, toPopupText } from '../shared/components/message-popups/message-popups.service';
 
 @Injectable({
     providedIn: 'root'
@@ -8,6 +9,9 @@ import { VAPID_KEY } from '../environments/environment';
 export class NotificationService {
 
     private messaging = getMessaging();
+    private listening = false;
+
+    constructor(private popups: MessagePopupsService) { }
 
     async requestPermission() {
 
@@ -15,8 +19,19 @@ export class NotificationService {
 
         if (permission === 'granted') {
 
+            // Register the worker relative to the app's base address, so it is
+            // found both at '/' locally and under '/tech-lab/' on GitHub Pages.
+            // (Firebase's default looks only at the site root.) The scope is the
+            // one Firebase uses by default, so it never replaces the Web Push
+            // page's own worker (sw-push.js), which owns scope '/'.
+            const serviceWorkerRegistration = await navigator.serviceWorker.register(
+                'firebase-messaging-sw.js',
+                { scope: 'firebase-cloud-messaging-push-scope' },
+            );
+
             const token = await getToken(this.messaging, {
-                vapidKey: VAPID_KEY.key
+                vapidKey: VAPID_KEY.key,
+                serviceWorkerRegistration,
             });
 
             console.log('FCM Token:', token);
@@ -25,9 +40,11 @@ export class NotificationService {
 
 
     listenForegroundMessages() {
+        // The Dev Guide page calls this each time it opens. Listening twice
+        // would show every message twice, so only the first call subscribes.
+        if (this.listening) return;
+        this.listening = true;
 
-        onMessage(this.messaging, payload => {
-            console.log('Foreground message:', payload);
-        });
+        onMessage(this.messaging, payload => this.popups.show(toPopupText(payload)));
     }
 }

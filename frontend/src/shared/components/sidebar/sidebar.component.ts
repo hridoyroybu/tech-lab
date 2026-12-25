@@ -2,19 +2,23 @@ import { Component, signal, computed } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/auth/auth.service';
+import { HAS_BACKEND, isSimulatedRoute } from '../../../core/config/app-mode';
 
-interface NavItem {
+interface NavLink {
   label: string;
   route: string;
   icon: string;
-  /** true = pure frontend / browser-only, no real backend calls */
+}
+
+interface NavItem extends NavLink {
+  /** Read from features.data.ts, the one list of real/simulated labels. */
   simulated: boolean;
 }
 
-interface NavGroup {
+interface NavGroup<T = NavItem> {
   label: string;
   icon: string;
-  items: NavItem[];
+  items: T[];
 }
 
 type FilterMode = 'all' | 'real' | 'simulated';
@@ -27,114 +31,120 @@ type FilterMode = 'all' | 'real' | 'simulated';
   styleUrl: './sidebar.component.scss',
 })
 export class SidebarComponent {
-  constructor(private auth: AuthService) {}
+  constructor(private auth: AuthService) { }
 
   get user() {
     return this.auth.getUser();
   }
 
-  filter = signal<FilterMode>('all');
+  /** Online (no backend) only browser-only pages exist, so the filter is fixed. */
+  readonly hasBackend = HAS_BACKEND;
+
+  filter = signal<FilterMode>(HAS_BACKEND ? 'all' : 'simulated');
 
   setFilter(f: FilterMode): void {
+    if (!this.hasBackend) return;
     this.filter.set(f);
   }
 
-  readonly groups: NavGroup[] = [
+  readonly groups: NavGroup[] = withLabels([
     {
       label: 'Web Security',
       icon: '🛡️',
       items: [
-        { label: 'How Internet Works', route: '/internet',         icon: '🌍', simulated: true  },
-        { label: 'How Browsers Work',  route: '/browser',          icon: '🖥️', simulated: true  },
-        { label: 'Server Security',    route: '/server-security',  icon: '🛡️', simulated: false },
-        { label: 'API Security',       route: '/api-security',     icon: '🔑', simulated: true  },
-        { label: 'Hashing',            route: '/hashing',          icon: '#',  simulated: true  },
-        { label: 'CORS',               route: '/cors',             icon: '🌐', simulated: false },
-        { label: 'SQL Injection',      route: '/sql-injection',    icon: '💉', simulated: false },
-        { label: 'Rate Limiting',      route: '/rate-limit',       icon: '🚦', simulated: false },
+        { label: 'How Internet Works', route: '/internet', icon: '🌍' },
+        { label: 'How Browsers Work', route: '/browser', icon: '🖥️' },
+        { label: 'Server Security', route: '/server-security', icon: '🛡️' },
+        { label: 'API Security', route: '/api-security', icon: '🔑' },
+        { label: 'Hashing', route: '/hashing', icon: '#' },
+        { label: 'CORS', route: '/cors', icon: '🌐' },
+        { label: 'SQL Injection', route: '/sql-injection', icon: '💉' },
+        { label: 'Rate Limiting', route: '/rate-limit', icon: '🚦' },
       ],
     },
     {
       label: 'Frontend',
       icon: '🎨',
       items: [
-        { label: 'Accessibility',       route: '/a11y',        icon: '♿', simulated: true  },
-        { label: 'Debounce & Throttle', route: '/debounce',    icon: '⏱', simulated: true  },
-        { label: 'JWT Inspector',       route: '/jwt',         icon: '🔐', simulated: false },
-        { label: 'Browser Storage',     route: '/storage',     icon: '💾', simulated: true  },
-        { label: 'Event Loop',          route: '/event-loop',  icon: '🔄', simulated: true  },
-        { label: 'Web Workers',         route: '/web-workers', icon: '⚙️', simulated: true  },
-        { label: 'Memory Leaks',        route: '/memory-leaks', icon: '🧠', simulated: true  },
+        { label: 'Accessibility', route: '/a11y', icon: '♿' },
+        { label: 'Debounce & Throttle', route: '/debounce', icon: '⏱' },
+        { label: 'JWT Inspector', route: '/jwt', icon: '🔐' },
+        { label: 'Browser Storage', route: '/storage', icon: '💾' },
+        { label: 'Event Loop', route: '/event-loop', icon: '🔄' },
+        { label: 'Web Workers', route: '/web-workers', icon: '⚙️' },
+        { label: 'Memory Leaks', route: '/memory-leaks', icon: '🧠' },
       ],
     },
     {
       label: 'Networking',
       icon: '🔌',
       items: [
-        { label: 'HTTP & HTTPS',       route: '/http',           icon: '🌐', simulated: false },
-        { label: 'Server-Sent Events', route: '/sse',           icon: '📡', simulated: false },
-        { label: 'DNS + TLS',          route: '/dns-tls',        icon: '🔒', simulated: true  },
-        { label: 'Web Push',       route: '/push',           icon: '🔔', simulated: false },
-        { label: 'WebSockets',     route: '/websockets',     icon: '⚡', simulated: false },
-        { label: 'GraphQL',        route: '/graphql',        icon: '◈',  simulated: false },
+        { label: 'HTTP & HTTPS', route: '/http', icon: '🌐' },
+        { label: 'Server-Sent Events', route: '/sse', icon: '📡' },
+        { label: 'DNS + TLS', route: '/dns-tls', icon: '🔒' },
+        { label: 'Web Push', route: '/push', icon: '🔔' },
+        { label: 'WebSockets', route: '/websockets', icon: '⚡' },
+        { label: 'GraphQL', route: '/graphql', icon: '◈' },
       ],
     },
     {
       label: 'Caching',
       icon: '🗃',
       items: [
-        { label: 'Redis', route: '/redis', icon: '🔴', simulated: false },
+        { label: 'Redis', route: '/redis', icon: '🔴' },
       ],
     },
     {
       label: 'Backend Patterns',
       icon: '⚙️',
       items: [
-        { label: 'Message Queues',  route: '/message-queues',  icon: '📬', simulated: false },
-        { label: 'Observability',   route: '/observability',   icon: '📊', simulated: false },
-        { label: 'Load Balancing',  route: '/load-balancing',  icon: '⚖️', simulated: false },
-        { label: 'Concurrency & Locks', route: '/concurrency', icon: '🔒', simulated: false },
+        { label: 'Message Queues', route: '/message-queues', icon: '📬' },
+        { label: 'Observability', route: '/observability', icon: '📊' },
+        { label: 'Load Balancing', route: '/load-balancing', icon: '⚖️' },
+        { label: 'Concurrency & Locks', route: '/concurrency', icon: '🔒' },
       ],
     },
     {
       label: 'Database',
       icon: '🗄️',
       items: [
-        { label: 'N+1 Problem',   route: '/n-plus-one',   icon: '⚡', simulated: false },
-        { label: 'ACID',          route: '/acid',          icon: '🏦', simulated: false },
-        { label: 'Normalization', route: '/normalization', icon: '📐', simulated: true  },
-        { label: 'PostgreSQL Lab', route: '/postgres-lab', icon: 'PG', simulated: false },
-        { label: 'ORM / Prisma',   route: '/orm-lab',      icon: 'OR', simulated: true  },
-        { label: 'DataFlowHub',    route: '/dataflow-hub', icon: 'DF', simulated: false },
-        { label: 'Indexing',      route: '/indexing',      icon: 'IX', simulated: false },
+        { label: 'N+1 Problem', route: '/n-plus-one', icon: '⚡' },
+        { label: 'ACID', route: '/acid', icon: '🏦' },
+        { label: 'Normalization', route: '/normalization', icon: '📐' },
+        { label: 'Inventory Hub', route: '/inventory-hub', icon: 'IH' },
+        { label: 'ORM / Prisma', route: '/orm-lab', icon: 'OR' },
+        { label: 'DataFlowHub', route: '/dataflow-hub', icon: 'DF' },
+        { label: 'Scale Hub', route: '/scale-hub', icon: 'SH' },
+        { label: 'Indexing', route: '/indexing', icon: 'IX' },
       ],
     },
     {
       label: 'Architecture',
       icon: '🏛',
       items: [
-        { label: 'Design Patterns',   route: '/patterns',        icon: '📐', simulated: true },
-        { label: 'GoF Patterns (12)', route: '/design-patterns', icon: '🧩', simulated: true },
-        { label: 'SOLID Principles',  route: '/solid',           icon: '🏗️', simulated: true },
+        { label: 'Low Level Design', route: '/low-level-design', icon: '🧱' },
+        { label: 'Design Principles', route: '/solid', icon: '🏗️' },
+        { label: 'GoF Patterns (12)', route: '/design-patterns', icon: '🧩' },
+        { label: 'MVC · MVP · MVVM', route: '/patterns', icon: '📐' },
       ],
     },
     {
       label: 'Cloud',
       icon: '☁️',
       items: [
-        { label: 'Lambda',    route: '/lambda',   icon: 'λ',  simulated: false },
-        { label: 'DynamoDB',  route: '/dynamodb', icon: '🗄', simulated: false },
-        { label: 'S3 Upload', route: '/s3',       icon: '📦', simulated: false },
+        { label: 'Lambda', route: '/lambda', icon: 'λ' },
+        { label: 'DynamoDB', route: '/dynamodb', icon: '🗄' },
+        { label: 'S3 Upload', route: '/s3', icon: '📦' },
       ],
     },
     {
       label: 'Developer',
       icon: '📖',
       items: [
-        { label: 'Dev Guide', route: '/dev-guide', icon: '🗺️', simulated: true },
+        { label: 'Dev Guide', route: '/dev-guide', icon: '🗺️' },
       ],
     },
-  ];
+  ]);
 
   filteredGroups = computed(() => {
     const f = this.filter();
@@ -150,4 +160,12 @@ export class SidebarComponent {
   isBadgeIcon(icon: string): boolean {
     return ['PG', 'OR', 'DF', 'IX'].includes(icon);
   }
+}
+
+/** Adds each link's real/simulated label from features.data.ts. */
+function withLabels(groups: NavGroup<NavLink>[]): NavGroup[] {
+  return groups.map(g => ({
+    ...g,
+    items: g.items.map(item => ({ ...item, simulated: isSimulatedRoute(item.route) })),
+  }));
 }

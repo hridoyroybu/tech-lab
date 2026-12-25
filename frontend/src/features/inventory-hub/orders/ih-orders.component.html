@@ -1,0 +1,129 @@
+@if (form; as open) {
+  <app-ih-order-form [order]="open.order" (saved)="saved($event)" (cancelled)="form = null" />
+}
+
+<section class="card">
+  <div class="head">
+    <h3>Orders @if (page) { <span class="muted" data-testid="order-total">{{ f.num(page.total) }} found</span> }</h3>
+    @if (state.isAdmin && !form) { <button class="btn primary" type="button" (click)="edit(null)" [disabled]="state.importing()">New order</button> }
+  </div>
+
+  <form class="filters" (ngSubmit)="search()" role="search">
+    <label class="wide">Search
+      <input name="q" [(ngModel)]="filter.q" placeholder="Order number or customer name">
+    </label>
+    <label>Status
+      <select name="status" [(ngModel)]="filter.status" (change)="search()">
+        <option value="">All</option>
+        @for (s of statuses; track s) { <option [value]="s">{{ s }}</option> }
+      </select>
+    </label>
+    <label>Region
+      <select name="regionId" [(ngModel)]="filter.regionId" (change)="search()">
+        <option value="">All</option>
+        @for (r of state.me()?.regions ?? []; track r.regionId) { <option [value]="r.regionId">{{ r.name }}</option> }
+      </select>
+    </label>
+    <label>Priority
+      <select name="priority" [(ngModel)]="filter.priority" (change)="search()">
+        <option value="">All</option>
+        @for (p of priorities; track p) { <option [value]="p">{{ p }}</option> }
+      </select>
+    </label>
+    <label>Product (SKU) <input name="sku" [(ngModel)]="filter.sku" placeholder="ELC-001"></label>
+    <label>From <input name="from" type="date" [(ngModel)]="filter.from"></label>
+    <label>To <input name="to" type="date" [(ngModel)]="filter.to"></label>
+    <div class="actions">
+      <button class="btn primary" type="submit">Search</button>
+      @if (isFiltered) { <button class="btn" type="button" (click)="clearFilter()">Clear</button> }
+    </div>
+  </form>
+
+  @if (page?.unavailableShards?.length) {
+    <div class="warn" data-testid="partial">Shard {{ page!.unavailableShards.join(', ') }} is not reachable, so its orders are missing from this list.</div>
+  }
+
+  <div class="table-wrap" [class.loading]="loading">
+    <table data-testid="orders">
+      <thead>
+        <tr>
+          <th>Order</th><th>Customer</th><th>Status <app-ih-help key="status" /></th><th>Priority <app-ih-help key="priority" /></th>
+          <th>Date</th><th class="r">Units <app-ih-help key="units" /></th><th class="r">Value <app-ih-help key="orderValue" /></th>
+          <th>Shard <app-ih-help key="shard" /></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (o of page?.items ?? []; track o.orderId) {
+          <tr class="clickable" [class.open]="detail?.orderId === o.orderId" (click)="toggle(o)" [attr.data-testid]="'order-' + o.orderId">
+            <td><button class="link" type="button" (click)="$event.stopPropagation(); toggle(o)" [attr.aria-expanded]="detail?.orderId === o.orderId">{{ o.orderId }}</button></td>
+            <td>{{ o.customerName }}<small>{{ o.customerSegment }}</small></td>
+            <td><span class="tag tag-{{ o.status }}">{{ o.status }}</span></td>
+            <td>{{ o.priority }}</td>
+            <td>{{ f.day(o.orderDate) }}</td>
+            <td class="r">{{ f.num(o.units) }}</td>
+            <td class="r">{{ f.exact(o.total) }}</td>
+            <td>
+              <span class="shard shard-{{ state.shardOf(o.regionId) ?? 'x' }}">{{ state.shardOf(o.regionId) }}</span>
+              @for (s of o.remoteShards; track s) { <span class="shard shard-{{ s }}" title="Part of the stock comes from this shard">+{{ s }}</span> }
+            </td>
+          </tr>
+          @if (detail?.orderId === o.orderId) {
+            <tr class="detail"><td colspan="8">
+              @if (detail; as d) {
+                <div class="detail-grid" data-testid="order-detail">
+                  <div>
+                    <h4>Products</h4>
+                    @for (l of d.lines; track l.lineNo) {
+                      <div class="line">
+                        <span><strong>{{ l.sku }}</strong> {{ l.productName }}</span>
+                        <span>{{ l.quantity }} × {{ f.exact(l.unitPrice) }}</span>
+                        <span class="muted">{{ l.shippedQty ? l.shippedQty + ' shipped' : l.allocatedQty ? l.allocatedQty + ' reserved' : 'not reserved' }}</span>
+                      </div>
+                    }
+                    @if (d.note) { <p class="muted">Note: {{ d.note }}</p> }
+                  </div>
+                  <div>
+                    <h4>Where the stock comes from</h4>
+                    @for (s of d.shipments; track s.shipmentId) {
+                      <div class="line">
+                        <span><span class="shard shard-{{ s.shardId }}">{{ s.shardId }}</span> {{ s.storageId }}</span>
+                        <span>{{ s.units }} unit(s)</span>
+                        <span class="tag tag-{{ s.status }}">{{ s.shipmentId }} · {{ s.status }}</span>
+                      </div>
+                    } @empty { <p class="muted">Nothing reserved yet.</p> }
+                    @if (d.unavailableShards.length) { <p class="muted">Shard {{ d.unavailableShards.join(', ') }} did not answer.</p> }
+                  </div>
+                  @if (steps.length) {
+                    <div data-testid="steps">
+                      <h4>What just happened</h4>
+                      <ol class="steps">
+                        @for (s of steps; track $index) { <li><span class="shard shard-{{ s.shardId }}">shard {{ s.shardId }}</span> {{ s.text }}</li> }
+                      </ol>
+                    </div>
+                  }
+                </div>
+                @if (state.isAdmin) {
+                  <div class="actions">
+                    @for (a of actions(o); track a) {
+                      <button class="btn small" type="button" [class.primary]="a === 'allocate' || a === 'ship'" (click)="act(o, a)" [disabled]="busy || state.importing()">{{ a }}</button>
+                    }
+                    @if (canEdit(o)) { <button class="btn small" type="button" (click)="edit(d)">edit</button> }
+                    @if (canDelete(o)) { <button class="btn small danger" type="button" (click)="remove(o)">delete</button> }
+                  </div>
+                }
+              }
+            </td></tr>
+          }
+        } @empty {
+          <tr><td colspan="8" class="muted">{{ loading ? 'Loading…' : 'No orders found.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="actions pager">
+    <button class="btn small" type="button" (click)="previous()" [disabled]="pageNumber === 1 || loading">Previous</button>
+    <span class="muted">Page {{ pageNumber }}</span>
+    <button class="btn small" type="button" (click)="next()" [disabled]="!page?.nextCursor || loading">Next</button>
+  </div>
+</section>

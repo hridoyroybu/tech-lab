@@ -1,0 +1,11 @@
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 14px; }
+.filters label { flex: 1 1 120px; margin: 0; }
+.filters label.wide { flex: 2 1 220px; }
+.loading { opacity: 0.6; }
+.pager { margin-top: 12px; }
+.detail > td { padding: 14px; background: #f8fffe; white-space: normal; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-bottom: 12px; }
+h4 { margin: 0 0 6px; color: #475569; font-size: 0.78rem; }
+.line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 5px 0; border-top: 1px solid #e5edf5; font-size: 0.84rem; }
+.steps { display: grid; gap: 5px; margin: 0; padding-left: 18px; font-size: 0.84rem; }
+.btn.small { text-transform: capitalize; }

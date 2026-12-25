@@ -18,12 +18,19 @@ interface Thread {
   timestamp: string;
 }
 
+interface SeenReceipt {
+  reader: string;
+  seenAt: string;
+}
+
 interface Reply {
   id: string;
   threadId: string;
   author: string;
   content: string;
   timestamp: string;
+  /** Who has seen this reply. Only ever sent to the reply's author. */
+  seenBy: SeenReceipt[];
 }
 
 type AuthedSocket = Socket & {
@@ -62,6 +69,11 @@ export function registerPostHandlers(io: Server): void {
     }
   });
 
+  registerThreadEvents(io);
+}
+
+/** Thread events for sockets whose `data.user` was already set by the auth step above. */
+export function registerThreadEvents(io: Server): void {
   io.on('connection', (socket: Socket) => {
     const authedSocket = socket as AuthedSocket;
     const user = authedSocket.data.user;
@@ -120,11 +132,36 @@ export function registerPostHandlers(io: Server): void {
         author: user.email,
         content,
         timestamp: new Date().toISOString(),
+        seenBy: [],
       };
 
       replies.push(reply);
       pruneReplies();
       emitToThreadAudience(io, thread, 'thread:reply', reply);
+    });
+
+    // Read receipts: the client reports the last reply it has on screen, and
+    // everything up to that reply counts as seen. Using "up to this reply"
+    // (not "the whole thread") means a reply that arrives a moment later is
+    // not marked as seen by mistake.
+    authedSocket.on('thread:seen', (data: unknown) => {
+      if (!isThreadSeenPayload(data)) return;
+
+      const thread = threads.find(t => t.id === data.threadId);
+      if (!thread || !canViewThread(user.email, thread)) return;
+
+      const seenAt = new Date().toISOString();
+      const newlySeen = markSeen(thread.id, data.lastReplyId, user.email, seenAt);
+
+      // Each author only hears about their own replies.
+      newlySeen.forEach((replyIds, author) => {
+        io.to(userRoom(author)).emit('thread:seen', {
+          threadId: thread.id,
+          replyIds,
+          reader: user.email,
+          seenAt,
+        });
+      });
     });
 
     authedSocket.on('thread:notify-all', (data: unknown) => {
@@ -173,7 +210,30 @@ function visibleThreadsFor(email: string): Thread[] {
 
 function visibleRepliesFor(email: string): Reply[] {
   const visibleThreadIds = new Set(visibleThreadsFor(email).map(thread => thread.id));
-  return replies.filter(reply => visibleThreadIds.has(reply.threadId));
+  return replies
+    .filter(reply => visibleThreadIds.has(reply.threadId))
+    .map(reply => (reply.author === email ? reply : { ...reply, seenBy: [] }));
+}
+
+/**
+ * Records that `reader` has seen every reply in the thread up to and including
+ * `lastReplyId`. Skips the reader's own replies and ones already seen.
+ * Returns the newly seen reply ids, grouped by author.
+ */
+function markSeen(threadId: string, lastReplyId: string, reader: string, seenAt: string): Map<string, string[]> {
+  const newlySeen = new Map<string, string[]>();
+  const lastIndex = replies.findIndex(r => r.id === lastReplyId && r.threadId === threadId);
+
+  for (let i = 0; i <= lastIndex; i += 1) {
+    const reply = replies[i];
+    if (!reply || reply.threadId !== threadId || reply.author === reader) continue;
+    if (reply.seenBy.some(receipt => receipt.reader === reader)) continue;
+
+    reply.seenBy.push({ reader, seenAt });
+    newlySeen.set(reply.author, [...(newlySeen.get(reply.author) ?? []), reply.id]);
+  }
+
+  return newlySeen;
 }
 
 function canViewThread(email: string, thread: Thread): boolean {
@@ -237,6 +297,14 @@ function isReplyPayload(data: unknown): data is { threadId: string; content: str
     typeof data === 'object' && data !== null &&
     typeof (data as Record<string, unknown>)['threadId'] === 'string' &&
     typeof (data as Record<string, unknown>)['content'] === 'string'
+  );
+}
+
+function isThreadSeenPayload(data: unknown): data is { threadId: string; lastReplyId: string } {
+  return (
+    typeof data === 'object' && data !== null &&
+    typeof (data as Record<string, unknown>)['threadId'] === 'string' &&
+    typeof (data as Record<string, unknown>)['lastReplyId'] === 'string'
   );
 }
 

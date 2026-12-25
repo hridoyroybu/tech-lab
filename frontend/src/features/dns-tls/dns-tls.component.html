@@ -8,6 +8,8 @@
        <strong>TLS</strong> proves the server identity and creates encryption keys before a
        single byte of HTTP content is sent.</p>
   </app-page-header>
+  <app-plain-intro topic="dns-tls" />
+
 
   <!-- ══════════════════════════════════════════════════════════ -->
   <!-- Tab switcher                                              -->
@@ -114,7 +116,7 @@
           <span class="concept-icon">🕵️</span>
           <div>
             <strong>DNS over HTTPS (DoH)</strong>
-            <p>Encrypts DNS queries inside HTTPS. Prevents ISPs from snooping on which domains you visit. Enabled by default in Firefox, Chrome, and Windows 11.</p>
+            <p>Encrypts DNS queries inside HTTPS. Prevents ISPs from snooping on which domains you visit. Firefox turns it on by default in some regions, Chrome uses it automatically when your DNS provider supports it, and Windows 11 can be configured to use it.</p>
           </div>
         </div>
 
@@ -242,7 +244,7 @@
           <span class="concept-icon">📜</span>
           <div>
             <strong>OCSP stapling</strong>
-            <p>Server fetches and caches a signed "this cert is valid" proof from the CA, then includes it in the handshake — faster than the client querying OCSP separately.</p>
+            <p>Server fetches and caches a signed "this cert is valid" proof from the CA, then includes it in the handshake — faster than the client querying OCSP separately. Note: since 2025 several CAs, including Let's Encrypt, have stopped OCSP and rely on revocation lists and short-lived certificates instead.</p>
           </div>
         </div>
 
@@ -258,7 +260,7 @@
           <span class="concept-icon">🆓</span>
           <div>
             <strong>Let's Encrypt</strong>
-            <p>Free, automated CA using the ACME protocol. Certificates are valid for 90 days — short to limit exposure if a key is compromised. Certbot or Caddy auto-renews silently.</p>
+            <p>Free, automated CA using the ACME protocol. Certificates are valid for 90 days today, and industry rules are shrinking all public certificate lifetimes (to 47 days by 2029). Short lifetimes limit the damage of a stolen key, which is why automatic renewal (Certbot, Caddy, cert-manager) matters.</p>
           </div>
         </div>
 

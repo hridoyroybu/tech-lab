@@ -5,9 +5,17 @@
  * to parse in Docker, CloudWatch, or any log aggregator. The logger enriches
  * each entry with a timestamp, level, and optional context fields (requestId,
  * userId, orgId) so logs can be correlated across requests and workers.
+ *
+ * LOG_LEVEL (debug | info | warn | error, default info) filters output.
  */
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+
+const LEVEL_ORDER: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
+
+// Read directly from env (not config) so the logger works before config loads.
+const configured = (process.env['LOG_LEVEL'] ?? 'info').toLowerCase() as LogLevel;
+const minLevel = LEVEL_ORDER[configured] ?? LEVEL_ORDER.info;
 
 interface LogContext {
   requestId?: string;
@@ -17,6 +25,7 @@ interface LogContext {
 }
 
 function write(level: LogLevel, msg: string, context?: LogContext): void {
+  if (LEVEL_ORDER[level] < minLevel) return;
   const entry = {
     timestamp: new Date().toISOString(),
     level,

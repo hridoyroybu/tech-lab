@@ -1,14 +1,21 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { AuthCallbackComponent } from './core/auth/auth-callback.component';
+import { withBackendGuard } from './core/config/backend.guard';
 
-export const routes: Routes = [
+// withBackendGuard: online (no backend) the pages that need it go to /local-only.
+export const routes: Routes = withBackendGuard([
   {
     path: '',
     title: 'Tech Lab',
     loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent),
   },
   { path: 'callback', title: 'Signing in… — Tech Lab', component: AuthCallbackComponent },
+  {
+    path: 'local-only',
+    title: 'Runs locally — Tech Lab',
+    loadComponent: () => import('./features/local-only/local-only.component').then(m => m.LocalOnlyComponent),
+  },
   {
     path: 'dev-guide',
     title: 'Developer Guide — Tech Lab',
@@ -227,10 +234,10 @@ export const routes: Routes = [
     loadChildren: () => import('./features/normalization/normalization.routes').then(m => m.NORMALIZATION_ROUTES),
   },
   {
-    path: 'postgres-lab',
-    title: 'PostgreSQL Fulfillment Lab — Tech Lab',
+    path: 'inventory-hub',
+    title: 'Inventory Hub — Tech Lab',
     canActivate: [authGuard],
-    loadChildren: () => import('./features/postgres-lab/postgres-lab.routes').then(m => m.POSTGRES_LAB_ROUTES),
+    loadChildren: () => import('./features/inventory-hub/inventory-hub.routes').then(m => m.INVENTORY_HUB_ROUTES),
   },
   {
     path: 'orm-lab',
@@ -241,15 +248,21 @@ export const routes: Routes = [
 
   {
     path: 'solid',
-    title: 'SOLID Principles — Tech Lab',
+    title: 'Design Principles: SOLID, KISS, YAGNI — Tech Lab',
     canActivate: [authGuard],
     loadChildren: () => import('./features/solid/solid.routes').then(m => m.SOLID_ROUTES),
   },
 
   // ── Architecture ──────────────────────────────────────
   {
+    path: 'low-level-design',
+    title: 'Low Level Design — Tech Lab',
+    canActivate: [authGuard],
+    loadChildren: () => import('./features/low-level-design/low-level-design.routes').then(m => m.LOW_LEVEL_DESIGN_ROUTES),
+  },
+  {
     path: 'patterns',
-    title: 'Design Patterns — Tech Lab',
+    title: 'MVC, MVP, MVVM — Tech Lab',
     canActivate: [authGuard],
     loadChildren: () => import('./features/patterns/patterns.routes').then(m => m.PATTERNS_ROUTES),
   },
@@ -288,9 +301,17 @@ export const routes: Routes = [
     loadChildren: () => import('./features/dataflow-hub/dataflow-hub.routes').then(m => m.DATAFLOW_HUB_ROUTES),
   },
 
+  // ── Scale Hub (sharding, payments, LB, events) ──────────
+  {
+    path: 'scale-hub',
+    title: 'Scale Hub',
+    canActivate: [authGuard],
+    loadChildren: () => import('./features/scale-hub/scale-hub.routes').then(m => m.SCALE_HUB_ROUTES),
+  },
+
   {
     path: '**',
     title: '404 — Tech Lab',
     loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent),
   },
-];
+]);

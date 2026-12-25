@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 
 interface NetStep {
   num: number;
@@ -15,7 +16,7 @@ interface NetStep {
 @Component({
   selector: 'app-internet',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PlainIntroComponent],
   templateUrl: './internet.component.html',
   styleUrl: './internet.component.scss',
 })

@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 
 interface SecurityPractice {
   id: number;
@@ -16,7 +17,7 @@ interface SecurityPractice {
 @Component({
   selector: 'app-api-security',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PlainIntroComponent],
   templateUrl: './api-security.component.html',
   styleUrl: './api-security.component.scss',
 })

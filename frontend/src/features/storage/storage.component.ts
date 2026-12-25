@@ -1,4 +1,5 @@
 import { Component, OnInit, signal } from '@angular/core';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -14,7 +15,7 @@ interface StorageEntry {
 @Component({
   selector: 'app-storage',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, PlainIntroComponent],
   templateUrl: './storage.component.html',
   styleUrl: './storage.component.scss',
 })

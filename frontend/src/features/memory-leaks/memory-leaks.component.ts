@@ -1,4 +1,5 @@
 import { Component, signal, OnDestroy, NgZone } from '@angular/core';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 import { CommonModule } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
@@ -7,7 +8,7 @@ type TabId = 'listeners' | 'detached' | 'closures' | 'timers';
 @Component({
   selector: 'app-memory-leaks',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent],
+  imports: [CommonModule, PageHeaderComponent, PlainIntroComponent],
   templateUrl: './memory-leaks.component.html',
   styleUrl: './memory-leaks.component.scss',
 })

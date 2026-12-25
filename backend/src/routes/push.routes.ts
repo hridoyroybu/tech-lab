@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import webpush, { PushSubscription } from 'web-push';
+import { logger } from '../lib/logger';
 
 const router = Router();
 
@@ -18,10 +19,9 @@ if (envPublic && envPrivate) {
   const keys = webpush.generateVAPIDKeys();
   vapidPublicKey = keys.publicKey;
   webpush.setVapidDetails('mailto:demo@tech-lab.dev', keys.publicKey, keys.privateKey);
-  console.log('\n[Push] VAPID keys not found in .env — generated for this session.');
-  console.log('[Push] Subscriptions will break on restart. To persist, add to .env:');
-  console.log(`  VAPID_PUBLIC_KEY=${keys.publicKey}`);
-  console.log(`  VAPID_PRIVATE_KEY=${keys.privateKey}\n`);
+  // Never log the private key: logs are copied around and kept far longer than a session.
+  logger.warn('[Push] VAPID keys not in .env — generated temporary keys; subscriptions break on restart. ' +
+    'Create permanent ones with "npx web-push generate-vapid-keys" and put them in backend/.env.');
 }
 
 // ── In-memory subscription store ─────────────────────────────
@@ -41,7 +41,7 @@ router.post('/subscribe', (req: Request, res: Response) => {
     return;
   }
   subscriptions.set(sub.endpoint, sub);
-  console.log(`[Push] Subscribed: ${sub.endpoint.slice(0, 60)}… (total: ${subscriptions.size})`);
+  logger.info(`[Push] Subscribed: ${sub.endpoint.slice(0, 60)}… (total: ${subscriptions.size})`);
   res.status(201).json({ message: 'Subscribed', total: subscriptions.size });
 });
 
@@ -86,7 +86,7 @@ router.post('/send', async (req: Request, res: Response) => {
         subscriptions.delete(sub.endpoint);
         results.removed++;
       } else {
-        console.error('[Push] sendNotification error:', status, (err as Error).message);
+        logger.error('[Push] sendNotification error:', status, (err as Error).message);
         results.failed++;
       }
     }
