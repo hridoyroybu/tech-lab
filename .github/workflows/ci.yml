@@ -5,13 +5,13 @@ name: CI
 # Actions → CI → Run workflow (or on your machine: node scripts/ci/ci.mjs).
 on:
   push:
-    branches: [main]
+    branches: [develop, main]
     paths:
       - 'frontend/**'
       - 'scripts/ci/**'
       - '.github/workflows/ci.yml'
   pull_request:
-    branches: [main]
+    branches: [develop, main]
     paths:
       - 'frontend/**'
       - 'scripts/ci/**'

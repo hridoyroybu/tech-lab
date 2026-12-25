@@ -5,7 +5,13 @@ The online version is the **browser-only** part of the lab: the pages marked "si
 Address: `https://<your-github-user>.github.io/tech-lab/`
 Workflow: [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml). It runs on every push to `main` that touches `frontend/`, and has a "Run workflow" button.
 
-Tests: [`ci.yml`](../.github/workflows/ci.yml) runs the frontend tests on pull requests that change `frontend/`. A change that only touches the backend starts nothing. To run the backend tests on GitHub, use Actions → CI → **Run workflow**.
+Tests: [`ci.yml`](../.github/workflows/ci.yml) runs the frontend tests on pull requests into `develop` or `main` that change `frontend/`. A change that only touches the backend starts nothing. To run the backend tests on GitHub, use Actions → CI → **Run workflow**.
+
+## From change to live site
+
+1. **Feature branch → `develop`:** open a pull request. CI tests it. Merging publishes nothing.
+2. **Try `develop` on your laptop:** normal mode, and online mode (see below).
+3. **`develop` → `main`:** open a pull request. CI tests it again. Merging publishes the site.
 
 ## The one switch
 
