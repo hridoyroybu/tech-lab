@@ -3,15 +3,15 @@
 The online version is the **browser-only** part of the lab: the pages marked "simulated", plus login. Everything that needs the backend stays on your laptop with Docker.
 
 Address: `https://<your-github-user>.github.io/tech-lab/`
-Workflow: [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml). It runs on every push to `main` that touches `frontend/`, and has a "Run workflow" button.
+Workflow: [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml). It runs on every push to `main` that touches `frontend/`, and has a "Run workflow" button. It runs the frontend tests first and publishes only if they pass.
 
-Tests: [`ci.yml`](../.github/workflows/ci.yml) runs the frontend tests on pull requests into `develop` or `main` that change `frontend/`. A change that only touches the backend starts nothing. To run the backend tests on GitHub, use Actions → CI → **Run workflow**.
+Tests: the frontend tests are in [`frontend-tests.yml`](../.github/workflows/frontend-tests.yml). [`ci.yml`](../.github/workflows/ci.yml) runs them on pull requests into `develop` or `main` that change `frontend/`, and after a merge into `develop`. The deploy runs the same file on `main`. A change that only touches the backend starts nothing. To run the backend tests on GitHub, use Actions → CI → **Run workflow**.
 
 ## From change to live site
 
 1. **Feature branch → `develop`:** open a pull request. CI tests it. Merging publishes nothing.
 2. **Try `develop` on your laptop:** normal mode, and online mode (see below).
-3. **`develop` → `main`:** open a pull request. CI tests it again. Merging publishes the site.
+3. **`develop` → `main`:** open a pull request. CI tests it again. Merging starts the deploy, which publishes the site only if the tests pass. If one fails, the current site stays online.
 
 ## The one switch
 
@@ -43,11 +43,10 @@ A page counts as simulated when `simulated: true` is set in `frontend/src/shared
 2. Go to Settings → Secrets and variables → Actions → **Variables**, and add these. They are public values that end up in the browser:
    - `COGNITO_REGION`, `COGNITO_USER_POOL_ID`, `COGNITO_AUTH_DOMAIN`
    - `COGNITO_CLIENT_ID`: the **new** client from step 2, not your local one
-   - `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_APP_ID`, `FIREBASE_MEASUREMENT_ID`
-   - `VAPID_KEY`: the Firebase web push key
+   - Optional, only for push messages: `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_APP_ID`, `FIREBASE_MEASUREMENT_ID`, and `VAPID_KEY` (the Firebase web push key)
 3. On a free GitHub account, Pages only works for **public** repositories. Your real config files stay out of git (they are git-ignored), so making the repo public does not expose them. A public repo also shows its whole git history, so check that for secrets first.
 
-Add the Variables **before** merging to `main`. Without the four `COGNITO_…` ones the deploy stops with an error, so a site with a broken login is never published.
+Add the Variables **before** merging to `main`. Without the four `COGNITO_…` ones the deploy stops with an error, so a site with a broken login is never published. The Firebase ones never stop a deploy: until they are set, push messages are simply off. To turn them on later, add the Variables and press **Run workflow** on the deploy.
 
 The workflow sets the login return address itself: `https://<user>.github.io/<repo>/callback`.
 
@@ -74,4 +73,6 @@ Firebase's "Authorized domains" list is not needed: it is for Firebase's own log
 - Opening `/tech-lab/dataflow-hub` shows "This lab needs the backend".
 
 ## Turn it off
-Settings → Pages → Source → **None**, or delete the workflow file.
+Settings → Pages → open the menu (⋯) next to the site address → **Unpublish site**. The repository and its settings stay as they are.
+
+The next successful deploy puts the site back online. To keep it off, also disable the workflow: Actions → "Deploy frontend to GitHub Pages" → ⋯ → **Disable workflow**.
