@@ -2,6 +2,8 @@ name: Deploy frontend to GitHub Pages
 
 # Builds the browser-only version (hasBackend: false) and publishes it at
 # https://<user>.github.io/<repo>/. Setup steps: docs/DEPLOY.md.
+# The tests and the build run side by side. Publishing waits for both, so a
+# failed test keeps the current site online.
 on:
   push:
     branches: [main]
@@ -19,6 +21,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  tests:
+    name: Tests
+    permissions:
+      contents: read
+    uses: ./.github/workflows/frontend-tests.yml
+
   build:
     runs-on: ubuntu-latest
     defaults:
@@ -64,7 +72,7 @@ jobs:
           path: frontend/dist/tech-lab-frontend/browser
 
   deploy:
-    needs: build
+    needs: [tests, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

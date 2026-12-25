@@ -4,18 +4,21 @@ name: CI
 # frontend jobs run. The backend and Docker jobs run when you ask for them:
 # Actions → CI → Run workflow (or on your machine: node scripts/ci/ci.mjs).
 on:
+  # Not main: there, deploy-pages.yml runs the same tests before it publishes.
   push:
-    branches: [develop, main]
+    branches: [develop]
     paths:
       - 'frontend/**'
       - 'scripts/ci/**'
       - '.github/workflows/ci.yml'
+      - '.github/workflows/frontend-tests.yml'
   pull_request:
     branches: [develop, main]
     paths:
       - 'frontend/**'
       - 'scripts/ci/**'
       - '.github/workflows/ci.yml'
+      - '.github/workflows/frontend-tests.yml'
   workflow_dispatch:
 
 concurrency:
@@ -79,39 +82,10 @@ jobs:
           cache-dependency-path: inventory-hub/package-lock.json
       - run: node scripts/ci/ci.mjs run inventory-hub
 
+  # Unit tests, production build and browser tests. The deploy runs the same file.
   frontend:
-    name: frontend — unit tests (Jest) + production build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: node scripts/ci/ci.mjs run frontend
-
-  inventory-ui:
-    name: Inventory Hub — UI functional (Playwright, fake backend)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: node scripts/ci/ci.mjs run inventory-ui
-      # These tests use a fake token and a mocked API, so the report holds no secrets.
-      - name: Upload Playwright report on failure
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-ui-report
-          path: |
-            frontend/playwright-report/ui
-            frontend/test-results/ui
-          retention-days: 7
+    name: Frontend
+    uses: ./.github/workflows/frontend-tests.yml
 
   compose:
     name: docker compose files are valid
