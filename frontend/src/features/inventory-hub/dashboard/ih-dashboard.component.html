@@ -1,0 +1,373 @@
+<div class="dash">
+  <div class="dash-head">
+    <div>
+      <h2>Operations dashboard</h2>
+      <p>All regions together. Press <strong>SQL</strong> on a card to see the query each database runs.</p>
+    </div>
+    <div class="dash-head-actions">
+      @if (data) { <span class="muted">Updated {{ f.time(data.generatedAt) }}</span> }
+      <button class="ghost-btn" (click)="load()" [disabled]="loading">{{ loading ? 'Loading...' : 'Refresh' }}</button>
+    </div>
+  </div>
+
+  @if (error) {
+    <div class="dash-error" data-testid="dashboard-error">{{ error }}</div>
+  }
+
+  @if (data) {
+    @if (data.stale) {
+      <div class="dash-stale" data-testid="stale">A database is not reachable. These are the last known numbers, from {{ f.time(data.generatedAt) }}.</div>
+    }
+    @if (isEmpty) {
+      <div class="card empty-card">
+        <h3>No data yet</h3>
+        <p>Load sample data in <a routerLink="/inventory-hub/admin">Admin</a>, or add your own storages, products and customers there.</p>
+      </div>
+    }
+
+    <section class="kpis" data-testid="kpis">
+      <div class="kpi">
+        <span class="kpi-label">Open orders <app-ih-help key="openOrders" /></span>
+        <span class="kpi-value">{{ f.num(data.kpis.openOrders) }}</span>
+        <span class="kpi-sub">{{ f.money(data.kpis.openValue) }} waiting for stock</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Ready to ship <app-ih-help key="readyOrders" /></span>
+        <span class="kpi-value">{{ f.num(data.kpis.readyOrders) }}</span>
+        <span class="kpi-sub">{{ f.money(data.kpis.readyValue) }} allocated</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Shipped revenue <app-ih-help key="shippedValue" /></span>
+        <span class="kpi-value">{{ f.money(data.kpis.shippedValue) }}</span>
+        <span class="kpi-sub">{{ f.num(data.kpis.shippedOrders) }} order(s) shipped</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Fill rate <app-ih-help key="fillRate" /></span>
+        <span class="kpi-value">{{ data.kpis.fillRatePct === null ? '-' : data.kpis.fillRatePct + '%' }}</span>
+        <span class="kpi-sub">{{ f.num(data.kpis.coveredUnits) }} of {{ f.num(data.kpis.orderedUnits) }} units reserved or shipped</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Stock value <app-ih-help key="stockValue" /></span>
+        <span class="kpi-value">{{ f.money(data.kpis.stockValue) }}</span>
+        <span class="kpi-sub">units in stock × price</span>
+      </div>
+      <div class="kpi" [class.kpi-alert]="data.kpis.atRiskOrders > 0">
+        <span class="kpi-label">Value at risk <app-ih-help key="valueAtRisk" /></span>
+        <span class="kpi-value">{{ f.money(data.kpis.valueAtRisk) }}</span>
+        <span class="kpi-sub">
+          @if (data.kpis.atRiskOrders > 0) {
+            <span class="sev sev-critical sev-sm" aria-hidden="true">!</span>
+            {{ f.num(data.kpis.atRiskOrders) }} order(s) can't be filled
+          } @else {
+            <span class="sev sev-good sev-sm" aria-hidden="true">✓</span> every open order can be filled
+          }
+        </span>
+      </div>
+    </section>
+
+    <section class="card insights">
+      <div class="card-head">
+        <h3>What needs attention</h3>
+      </div>
+      <ul>
+        @for (i of data.insights; track i.title) {
+          <li class="insight">
+            <span class="sev sev-{{ i.severity }}" aria-hidden="true">{{ severityIcon(i.severity) }}</span>
+            <div>
+              <span class="sev-label">{{ severityLabel(i.severity) }}</span>
+              <strong>{{ i.title }}</strong>
+              <p>{{ i.detail }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <div class="row two">
+      <!-- ── Order pipeline ───────────────────────────────── -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h3>Order pipeline <app-ih-help key="status" /></h3>
+            <p class="muted">Orders per status</p>
+          </div>
+          <button class="sql-btn" [class.active]="openSql === 'v_order_pipeline'" (click)="toggleSql('v_order_pipeline')">SQL</button>
+        </div>
+        <div class="hbars">
+          @for (p of data.pipeline; track p.status) {
+            <div class="hbar-row" (mousemove)="showTip($event, p.status, f.num(p.orders) + ' order(s)', f.num(p.units) + ' units', f.money(p.value))"
+                 (mouseleave)="hideTip()">
+              <span class="hbar-label">{{ p.status }}</span>
+              <span class="hbar-track">
+                @if (p.orders > 0) {
+                  <span class="hbar" [class.hbar-critical]="p.status === 'backordered'" [style.width.%]="pct(p.orders, pipelineMax)"></span>
+                }
+                <span class="hbar-value">{{ f.num(p.orders) }}</span>
+              </span>
+              <span class="hbar-extra">{{ f.money(p.value) }}</span>
+            </div>
+          }
+        </div>
+        @if (openSql === 'v_order_pipeline') { <pre class="sql">{{ data.sql['v_order_pipeline'] }}</pre> }
+      </section>
+
+      <!-- ── Storage utilisation ─────────────────────────── -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h3>Storage utilisation</h3>
+            <p class="muted">Units on hand vs capacity</p>
+          </div>
+        </div>
+        @if (data.storages.length) {
+          <div class="legend">
+            <span><i class="key key-1"></i>Reserved for orders</span>
+            <span><i class="key key-2"></i>Free stock</span>
+            <span><i class="key key-track"></i>Empty capacity</span>
+          </div>
+          <div class="hbars">
+            @for (s of data.storages; track s.storageId) {
+              <div class="hbar-row"
+                   (mousemove)="showTip($event, s.storageId + ' · ' + s.name + ' (shard ' + s.shardId + ')', f.num(s.reserved) + ' reserved', f.num(s.free) + ' free', f.num(s.capacity - s.onHand) + ' empty of ' + f.num(s.capacity), 'stock value ' + f.money(s.stockValue))"
+                   (mouseleave)="hideTip()">
+                <span class="hbar-label">{{ s.storageId }}</span>
+                <span class="stack-track">
+                  @if (s.reserved > 0) {
+                    <span class="seg seg-1" [style.width.%]="segment(s.reserved, s.capacity)" [class.seg-end]="s.free === 0"></span>
+                  }
+                  @if (s.free > 0) {
+                    <span class="seg seg-2" [style.width.%]="segment(s.free, s.capacity)" [class.seg-gap]="s.reserved > 0"></span>
+                  }
+                </span>
+                <span class="hbar-extra" [class.warn-text]="s.usedPct >= 85">{{ s.usedPct }}%</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="muted">No storages yet.</p>
+        }
+      </section>
+    </div>
+
+    <!-- ── Activity, last 14 days ─────────────────────────── -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h3>Activity, last 14 days</h3>
+          <p class="muted">Two charts, because orders and units are different measures</p>
+        </div>
+        <div class="card-tools">
+          <button class="sql-btn" [class.active]="trendTable" (click)="trendTable = !trendTable">Table</button>
+          <button class="sql-btn" [class.active]="openSql === 'v_daily_activity'" (click)="toggleSql('v_daily_activity')">SQL</button>
+        </div>
+      </div>
+
+      @if (!trendTable) {
+        <div class="row two">
+          <div>
+            <h4>Orders created per day</h4>
+            <div class="cols">
+              <span class="grid-line" style="bottom: 100%"><em>{{ f.num(ordersMax) }}</em></span>
+              <span class="grid-line" style="bottom: 50%"><em>{{ f.num(ordersMax / 2) }}</em></span>
+              <span class="grid-line base"><em>0</em></span>
+              @for (t of data.trend; track t.day) {
+                <div class="col-slot" (mousemove)="showTip($event, f.day(t.day), f.num(t.ordersCreated) + ' order(s) created')" (mouseleave)="hideTip()">
+                  @if (t.ordersCreated > 0) {
+                    <span class="col col-1" [style.height.%]="pct(t.ordersCreated, ordersMax)"></span>
+                  }
+                </div>
+              }
+            </div>
+            <div class="col-axis">
+              @for (t of data.trend; track t.day; let i = $index) {
+                <span>{{ i % 2 === 1 ? f.day(t.day) : '' }}</span>
+              }
+            </div>
+          </div>
+
+          <div>
+            <h4>Units received vs shipped per day</h4>
+            <div class="legend">
+              <span><i class="key key-1"></i>Received</span>
+              <span><i class="key key-2"></i>Shipped</span>
+            </div>
+            <div class="cols">
+              <span class="grid-line" style="bottom: 100%"><em>{{ f.num(unitsMax) }}</em></span>
+              <span class="grid-line" style="bottom: 50%"><em>{{ f.num(unitsMax / 2) }}</em></span>
+              <span class="grid-line base"><em>0</em></span>
+              @for (t of data.trend; track t.day) {
+                <div class="col-slot pair"
+                     (mousemove)="showTip($event, f.day(t.day), f.num(t.unitsReceived) + ' received', f.num(t.unitsShipped) + ' shipped')"
+                     (mouseleave)="hideTip()">
+                  <span class="col col-1" [style.height.%]="pct(t.unitsReceived, unitsMax)" [class.zero]="!t.unitsReceived"></span>
+                  <span class="col col-2" [style.height.%]="pct(t.unitsShipped, unitsMax)" [class.zero]="!t.unitsShipped"></span>
+                </div>
+              }
+            </div>
+            <div class="col-axis">
+              @for (t of data.trend; track t.day; let i = $index) {
+                <span>{{ i % 2 === 1 ? f.day(t.day) : '' }}</span>
+              }
+            </div>
+          </div>
+        </div>
+        <p class="muted note">Received and shipped units come from the stock history. Manual counts are not shown.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Day</th><th class="r">Orders created</th><th class="r">Units received</th><th class="r">Units shipped</th></tr></thead>
+            <tbody>
+              @for (t of data.trend; track t.day) {
+                <tr><td>{{ f.day(t.day) }}</td><td class="r">{{ t.ordersCreated }}</td><td class="r">{{ t.unitsReceived }}</td><td class="r">{{ t.unitsShipped }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (openSql === 'v_daily_activity') { <pre class="sql">{{ data.sql['v_daily_activity'] }}</pre> }
+    </section>
+
+    <!-- ── Stock health & replenishment ───────────────────── -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h3>Stock health and what to reorder</h3>
+          <p class="muted">
+            Hover a <strong>?</strong> to see what a column means. Most urgent products first.
+          </p>
+        </div>
+        <div class="card-tools">
+          <button class="sql-btn" [class.active]="!onlyProblems" (click)="onlyProblems = !onlyProblems">{{ onlyProblems ? 'Show OK products too' : 'Only problems' }}</button>
+          <button class="sql-btn" [class.active]="openSql === 'v_product_demand'" (click)="toggleSql('v_product_demand')">SQL</button>
+        </div>
+      </div>
+      @if (stockRows.length) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Status <app-ih-help key="stockStatus" /></th><th>Product</th>
+                <th class="r">On hand <app-ih-help key="onHand" /></th><th class="r">Reserved <app-ih-help key="reserved" /></th><th class="r">Available <app-ih-help key="available" /></th>
+                <th class="r">Open demand <app-ih-help key="openDemand" /></th><th class="r">Net <app-ih-help key="net" /></th><th class="r">Reorder point <app-ih-help key="reorderPoint" /></th>
+                <th class="r">Shipped 14 days <app-ih-help key="shipped14d" /></th>
+                <th class="r">Days of cover <app-ih-help key="daysOfCover" /></th>
+                <th class="r">Buy <app-ih-help key="suggested" /></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (h of visibleStockRows; track h.sku) {
+                <tr [class.row-short]="h.status === 'short'" [class.row-reorder]="h.status === 'reorder'">
+                  <td>
+                    <span class="badge">
+                      <span class="sev sev-sm" [class.sev-critical]="h.status === 'short'" [class.sev-warning]="h.status === 'reorder'"
+                            [class.sev-good]="h.status === 'ok'" aria-hidden="true">{{ stockIcon(h.status) }}</span>
+                      {{ stockLabel(h.status) }}
+                    </span>
+                  </td>
+                  <td><strong>{{ h.sku }}</strong><small>{{ h.name }}</small></td>
+                  <td class="r">{{ f.num(h.onHand) }}</td>
+                  <td class="r">{{ f.num(h.reserved) }}</td>
+                  <td class="r">{{ f.num(h.available) }}</td>
+                  <td class="r">{{ f.num(h.openDemand) }}@if (h.openOrders) {<small>{{ h.openOrders }} order(s)</small>}</td>
+                  <td class="r strong" [class.neg]="h.net < 0">{{ h.net > 0 ? '+' : '' }}{{ f.num(h.net) }}</td>
+                  <td class="r">{{ h.reorderPoint }}</td>
+                  <td class="r">{{ f.num(h.shipped14d) }}</td>
+                  <td class="r">{{ h.daysOfCover === null ? '-' : h.daysOfCover }}</td>
+                  <td class="r strong">{{ h.suggested ? f.num(h.suggested) : '-' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="muted">{{ data.stockHealth.length ? 'No product needs attention.' : 'No products yet.' }}</p>
+      }
+      @if (stockRows.length > visibleStockRows.length || showAll) {
+        <button class="link" (click)="showAll = !showAll">{{ showAll ? 'Show fewer' : 'Show all ' + f.num(stockRows.length) }}</button>
+      }
+      @if (openSql === 'v_product_demand') { <pre class="sql">{{ data.sql['v_product_demand'] }}</pre> }
+    </section>
+
+    <div class="row two">
+      <!-- ── Orders at risk ───────────────────────────────── -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h3>Orders that can't be filled</h3>
+            <p class="muted">VIP orders get scarce stock first, then the oldest. These are left without.</p>
+          </div>
+        </div>
+        @if (data.atRiskOrders.length) {
+          <div class="table-wrap tall">
+            <table>
+              <thead><tr><th>Order</th><th>Customer</th><th>Priority <app-ih-help key="priority" /></th><th>Blocked by <app-ih-help key="blockedBy" /></th><th class="r">Missing <app-ih-help key="shortUnits" /></th><th class="r">Value <app-ih-help key="orderValue" /></th></tr></thead>
+              <tbody>
+                @for (o of data.atRiskOrders; track o.orderId) {
+                  <tr>
+                    <td><a routerLink="/inventory-hub/orders" [queryParams]="{ q: o.orderId }">{{ o.orderId }}</a></td>
+                    <td>{{ o.customerName }}</td>
+                    <td>{{ o.priority }}</td>
+                    <td>{{ o.blockedBy.join(', ') }}</td>
+                    <td class="r">{{ o.shortUnits }}</td>
+                    <td class="r">{{ f.money(o.value) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (data.blockers.length) {
+            <p class="muted note">
+              @if (data.kpis.atRiskOrders > data.atRiskOrders.length) { First {{ data.atRiskOrders.length }} of {{ f.num(data.kpis.atRiskOrders) }}. }
+              Biggest blocker: <strong>{{ data.blockers[0].sku }}</strong> - receive {{ data.blockers[0].shortUnits }} unit(s)
+              to unblock {{ f.money(data.blockers[0].valueAtRisk) }}.
+            </p>
+          }
+        } @else {
+          <p class="ok-line"><span class="sev sev-good sev-sm" aria-hidden="true">✓</span> Every open order can be filled from current stock.</p>
+        }
+      </section>
+
+      <!-- ── Top customers ────────────────────────────────── -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h3>Top customers</h3>
+            <p class="muted">Order value, cancelled orders excluded</p>
+          </div>
+          <button class="sql-btn" [class.active]="openSql === 'v_customer_totals'" (click)="toggleSql('v_customer_totals')">SQL</button>
+        </div>
+        @if (data.customers.length) {
+          <div class="hbars">
+            @for (c of data.customers; track c.customerId) {
+              <div class="hbar-row wide-label"
+                   (mousemove)="showTip($event, c.name + ' (' + c.segment + ')', f.num(c.orders) + ' order(s)', f.money(c.value) + ' ordered', f.money(c.shippedValue) + ' shipped')"
+                   (mouseleave)="hideTip()">
+                <span class="hbar-label" [title]="c.name">{{ c.name }}</span>
+                <span class="hbar-track">
+                  @if (c.value > 0) { <span class="hbar" [style.width.%]="pct(c.value, customerMax)"></span> }
+                  <span class="hbar-value">{{ f.money(c.value) }}</span>
+                </span>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="muted">No orders yet.</p>
+        }
+        @if (openSql === 'v_customer_totals') { <pre class="sql">{{ data.sql['v_customer_totals'] }}</pre> }
+      </section>
+    </div>
+
+    <p class="muted foot">Fill rate SQL: <button class="link" (click)="toggleSql('v_fill_rate')">{{ openSql === 'v_fill_rate' ? 'hide' : 'show' }}</button></p>
+    @if (openSql === 'v_fill_rate') { <pre class="sql">{{ data.sql['v_fill_rate'] }}</pre> }
+  } @else if (loading) {
+    <div class="card muted">Loading dashboard...</div>
+  }
+
+  @if (tip) {
+    <div class="tooltip" [style.left.px]="tip.x" [style.top.px]="tip.y">
+      @for (line of tip.lines; track line; let first = $first) {
+        <div [class.tip-title]="first">{{ line }}</div>
+      }
+    </div>
+  }
+</div>

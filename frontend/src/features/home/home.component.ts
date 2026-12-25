@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
-import { FEATURE_GROUPS } from '../../shared/data/features.data';
+import { availableGroups } from '../../core/config/app-mode';
 
 @Component({
   selector: 'app-home',
@@ -13,7 +13,8 @@ import { FEATURE_GROUPS } from '../../shared/data/features.data';
 export class HomeComponent {
   constructor(private auth: AuthService) {}
 
-  readonly groups = FEATURE_GROUPS;
+  /** Online (no backend) this holds only the browser-only pages. */
+  readonly groups = availableGroups();
 
   get isLoggedIn(): boolean {
     return this.auth.isAuthenticated();

@@ -1,0 +1,13 @@
+{
+  "name": "tech-lab",
+  "private": true,
+  "description": "Repo-level commands only. Each service keeps its own package.json.",
+  "scripts": {
+    "ci:local": "node scripts/ci/ci.mjs",
+    "ci:local:e2e": "node scripts/ci/ci.mjs --e2e",
+    "ci:list": "node scripts/ci/ci.mjs list",
+    "ci:act": "act pull_request",
+    "test:inventory": "node scripts/ci/ci.mjs inventory-hub inventory-ui",
+    "e2e:inventory": "node scripts/ci/ci.mjs inventory-e2e"
+  }
+}

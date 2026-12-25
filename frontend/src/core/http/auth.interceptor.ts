@@ -11,6 +11,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
+  // Cognito's token endpoint (direct login when there is no backend) must not
+  // get our access token: it doesn't need it, and the extra header would make
+  // the browser's cross-origin request fail.
+  if (req.url.endsWith('/oauth2/token')) {
+    return next(req);
+  }
+
   // If Authorization is already set on the request (e.g. a raw ID token for API Gateway),
   // leave it untouched — don't overwrite with the access token.
   if (req.headers.has('Authorization')) {

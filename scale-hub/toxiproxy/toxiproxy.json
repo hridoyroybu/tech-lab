@@ -1,0 +1,5 @@
+[
+  { "name": "shard0", "listen": "0.0.0.0:15440", "upstream": "pg-shard-0:5432", "enabled": true },
+  { "name": "shard1", "listen": "0.0.0.0:15441", "upstream": "pg-shard-1:5432", "enabled": true },
+  { "name": "psp",    "listen": "0.0.0.0:13300", "upstream": "mock-psp:3300",   "enabled": true }
+]

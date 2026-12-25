@@ -1,5 +1,6 @@
 # ── Stage 1: deps ────────────────────────────────────────────
-# Install all deps, then copy prod-only deps aside for the final stage.
+# Install all deps (build tools are needed for native modules such as
+# better-sqlite3 when no prebuilt binary matches).
 FROM node:20-bookworm-slim AS dev-deps
 WORKDIR /app
 COPY package*.json ./
@@ -13,7 +14,13 @@ FROM dev-deps AS builder
 COPY . .
 RUN npm run build
 
-# ── Stage 3: development (hot-reload) ────────────────────────
+# ── Stage 3: prod-deps ───────────────────────────────────────
+# Reuse the already-compiled native modules, then drop devDependencies
+# (typescript, ts-node-dev, @types/*) so they never reach the runtime image.
+FROM dev-deps AS prod-deps
+RUN npm prune --omit=dev
+
+# ── Stage 4: development (hot-reload) ────────────────────────
 FROM node:20-bookworm-slim AS development
 WORKDIR /app
 COPY --from=dev-deps /app/node_modules ./node_modules
@@ -21,21 +28,22 @@ COPY . .
 EXPOSE 3000
 CMD ["npm", "run", "dev"]
 
-# ── Stage 4: production (minimal image) ──────────────────────
+# ── Stage 5: production (minimal image) ──────────────────────
 FROM node:20-bookworm-slim AS production
 WORKDIR /app
+ENV NODE_ENV=production
 
-# Non-root user
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
+COPY --from=builder --chown=node:node /app/dist ./dist
+COPY --chown=node:node package.json ./
 
-COPY --from=builder /app/dist ./dist
-COPY --from=dev-deps /app/node_modules ./node_modules
-COPY package.json ./
-
-USER appuser
+# The official Node image already ships an unprivileged `node` user.
+# (Debian has no BusyBox `addgroup -S` / `adduser -S`.)
+USER node
 EXPOSE 3000
 
+# bookworm-slim has no wget/curl — use Node's built-in fetch instead.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://localhost:3000/health || exit 1
+  CMD node -e "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
 CMD ["node", "dist/index.js"]

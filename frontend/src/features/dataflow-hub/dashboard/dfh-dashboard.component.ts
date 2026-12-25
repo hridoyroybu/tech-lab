@@ -1,8 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { DfhApiService, DfhHealth, DfhJob } from '../services/dfh-api.service';
+import { DFH_TERMINAL_STATUSES, DfhApiService, DfhHealth, DfhJob } from '../services/dfh-api.service';
 
 @Component({
   selector: 'app-dfh-dashboard',
@@ -15,8 +15,8 @@ import { DfhApiService, DfhHealth, DfhJob } from '../services/dfh-api.service';
           <p class="eyebrow">CSV processing pipeline</p>
           <h1>DataFlowHub</h1>
           <p class="lede">
-            Upload customer CSV data, store the job in PostgreSQL, push work to Redis/BullMQ, and let a worker validate,
-            deduplicate, or normalize rows without blocking the API request.
+            Upload a CSV. The API saves it and answers at once with a job. A separate worker then checks every row in the
+            background and splits the file into valid rows and invalid rows (each with its reason).
           </p>
           <div class="flow-strip" aria-label="Pipeline steps">
             <span>Gateway</span>
@@ -44,6 +44,9 @@ import { DfhApiService, DfhHealth, DfhJob } from '../services/dfh-api.service';
               <span class="check-message">{{ check.message }}</span>
             </div>
           </div>
+          <p class="worker-hint" *ngIf="health?.checks?.['worker'] && !health?.checks?.['worker']?.ok">
+            Jobs will wait until the worker runs. Start it with <code>docker compose start dataflow-hub-worker</code>.
+          </p>
           <ng-template #healthLoading>
             <p class="muted">{{ healthError || 'Checking DataFlowHub services...' }}</p>
           </ng-template>
@@ -107,18 +110,26 @@ import { DfhApiService, DfhHealth, DfhJob } from '../services/dfh-api.service';
           </div>
 
           <div class="stat-grid">
-            <div class="stat"><span>{{ jobs.length }}</span><small>Total</small></div>
-            <div class="stat"><span>{{ countStatus('processing') + countStatus('queued') }}</span><small>Active</small></div>
+            <div class="stat"><span>{{ totalJobs }}</span><small>All jobs</small></div>
+            <div class="stat"><span>{{ activeCount }}</span><small>Active</small></div>
             <div class="stat"><span>{{ countStatus('completed') }}</span><small>Done</small></div>
             <div class="stat"><span>{{ countStatus('failed') }}</span><small>Failed</small></div>
           </div>
+
+          <p class="muted stat-note" *ngIf="totalJobs > jobs.length">Active, done and failed count the {{ jobs.length }} newest jobs.</p>
 
           <div class="job-list" *ngIf="jobs.length > 0; else emptyJobs">
             <a class="job-row" *ngFor="let job of jobs" [routerLink]="['/dataflow-hub/jobs', job.id]">
               <span class="file-name">{{ job.file_name }}</span>
               <span class="badge" [ngClass]="job.status">{{ job.status }}</span>
               <span class="progress"><span [style.width.%]="job.progress"></span></span>
-              <span class="rows">{{ job.valid_rows ?? 0 }} valid / {{ job.invalid_rows ?? 0 }} invalid</span>
+              @if (job.status === 'failed' && job.error_message) {
+                <span class="rows failed-reason">{{ job.error_message }}</span>
+              } @else if (job.status === 'completed') {
+                <span class="rows">{{ job.valid_rows ?? 0 }} valid / {{ job.invalid_rows ?? 0 }} invalid</span>
+              } @else {
+                <span class="rows">{{ job.progress }}%</span>
+              }
             </a>
           </div>
           <ng-template #emptyJobs>
@@ -227,6 +238,9 @@ import { DfhApiService, DfhHealth, DfhJob } from '../services/dfh-api.service';
     .stat { border: 1px solid var(--border); border-radius: 6px; padding: 0.65rem; background: var(--bg-subtle); }
     .stat span { display: block; font-size: 1.2rem; font-weight: 800; color: var(--text-heading); }
     .stat small { color: var(--text-muted); }
+    .stat-note { margin: -0.35rem 0 0.75rem; font-size: 0.75rem; }
+    .worker-hint { margin: 0.65rem 0 0; font-size: 0.8rem; color: var(--warning-text); }
+    .worker-hint code { font-size: 0.78rem; }
     .job-list { display: grid; gap: 0.5rem; max-height: 26rem; overflow: auto; }
     .job-row {
       display: grid;
@@ -254,9 +268,12 @@ import { DfhApiService, DfhHealth, DfhJob } from '../services/dfh-api.service';
     .badge.processing { background: var(--brand-light); color: var(--brand-text); }
     .badge.completed { background: var(--success-bg); color: var(--success-text); }
     .badge.failed { background: var(--error-bg); color: var(--error-text); }
+    .badge.retrying { background: var(--warning-bg); color: var(--warning-text); }
+    .badge.cancelled { background: var(--bg-subtle); color: var(--text-muted); }
     .progress { grid-column: 1 / -1; height: 6px; border-radius: 999px; overflow: hidden; background: var(--border); }
     .progress span { display: block; height: 100%; background: var(--brand); }
     .rows { color: var(--text-muted); font-size: 0.78rem; }
+    .failed-reason { color: var(--error-text); grid-column: 1 / -1; overflow-wrap: anywhere; }
     .empty-state { border: 1px dashed var(--border-strong); border-radius: 8px; padding: 2rem; color: var(--text-muted); text-align: center; }
     @media (max-width: 980px) {
       .top-grid, .workbench { grid-template-columns: 1fr; }
@@ -264,10 +281,11 @@ import { DfhApiService, DfhHealth, DfhJob } from '../services/dfh-api.service';
     }
   `]
 })
-export class DfhDashboardComponent implements OnInit {
+export class DfhDashboardComponent implements OnInit, OnDestroy {
   health: DfhHealth | null = null;
   healthError = '';
   jobs: DfhJob[] = [];
+  totalJobs = 0;
   selectedFile: File | null = null;
   processingType = 'validation';
   validationRules = '';
@@ -277,9 +295,23 @@ export class DfhDashboardComponent implements OnInit {
 
   constructor(private api: DfhApiService, private router: Router) {}
 
+  /** While a job is still moving, refresh every few seconds (paused in background tabs). */
+  private static readonly LIVE_REFRESH_MS = 2500;
+  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private destroyed = false;
+
   ngOnInit(): void {
     this.usePresetRules();
-    this.refresh();
+    void this.refresh();
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    if (this.refreshTimer) clearTimeout(this.refreshTimer);
+  }
+
+  get activeCount(): number {
+    return this.jobs.filter(job => !DFH_TERMINAL_STATUSES.includes(job.status)).length;
   }
 
   get healthChecks() {
@@ -291,7 +323,24 @@ export class DfhDashboardComponent implements OnInit {
   }
 
   async refresh() {
+    if (this.refreshTimer) clearTimeout(this.refreshTimer);
+    this.refreshTimer = null;
     await Promise.all([this.loadHealth(), this.loadJobs()]);
+    if (this.activeCount > 0 && !this.destroyed) {
+      this.refreshTimer = setTimeout(() => {
+        if (document.hidden) void this.waitUntilVisible();
+        else void this.refresh();
+      }, DfhDashboardComponent.LIVE_REFRESH_MS);
+    }
+  }
+
+  private async waitUntilVisible() {
+    const onVisible = () => {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', onVisible);
+      if (!this.destroyed) void this.refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
   }
 
   async loadHealth() {
@@ -308,8 +357,10 @@ export class DfhDashboardComponent implements OnInit {
     try {
       const result = await this.api.getJobs(8);
       this.jobs = result.data;
+      this.totalJobs = result.pagination?.total ?? result.data.length;
     } catch {
       this.jobs = [];
+      this.totalJobs = 0;
     }
   }
 

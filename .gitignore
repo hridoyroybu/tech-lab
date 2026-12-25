@@ -2,7 +2,9 @@
 # Directories that should NOT be committed
 # ============================================
 
-Documentations/
+# Personal interview notes (and the PDF built from them by tools/)
+docs/INTERVIEW-PREP.md
+docs/INTERVIEW-PREP.pdf
 .agents/
 tools/
 
@@ -11,8 +13,9 @@ tools/
 # Frontend environment files
 # ============================================
 
-frontend/src/environment/environment.ts
-frontend/src/environment/environment.prod.ts
+frontend/src/environments/environment.ts
+frontend/src/environments/environment.prod.ts
+frontend/src/environments/environment.pages.ts
 
 
 # ============================================

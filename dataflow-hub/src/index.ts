@@ -1,80 +1,67 @@
-import 'express-async-errors';
-import express from 'express';
+import { Server } from 'http';
+import { app } from './app';
 import { config } from './config';
 import { logger } from './lib/logger';
+import { markShuttingDown } from './lib/lifecycle';
 import { runMigrations } from './db/migrate';
-import { requestIdMiddleware } from './middleware/request-id';
-import { gatewayGuard } from './middleware/gateway-guard';
-import { requestContext } from './middleware/request-context';
-import { errorHandler } from './middleware/error-handler';
-import { healthRouter } from './routes/health.routes';
+import { pool } from './db/pool';
 
-const app = express();
+/**
+ * Graceful shutdown (SIGTERM from `docker stop` / compose, SIGINT from Ctrl+C):
+ * 1. /health starts returning 503 so nothing new is routed here.
+ * 2. server.close() stops accepting connections and waits for in-flight
+ *    requests (e.g. a 50 MB upload) to finish.
+ * 3. Close queue/Redis connections and the DB pool, then exit.
+ * A timer forces exit if draining takes longer than SHUTDOWN_TIMEOUT_MS
+ * (Docker sends SIGKILL after stop_grace_period anyway).
+ */
+function registerShutdown(server: Server): void {
+  let started = false;
 
-// ── Request ID — first middleware, sets correlation ID for all logs ──
-app.use(requestIdMiddleware);
+  const shutdown = (signal: string) => {
+    if (started) return;
+    started = true;
+    markShuttingDown();
+    logger.info(`${signal} received — draining connections`);
 
-// ── Request logging — log every incoming request ──
-app.use((req, res, next) => {
-  const start = Date.now();
-  res.on('finish', () => {
-    logger.info(`${req.method} ${req.path} ${res.statusCode}`, {
-      requestId: res.locals.requestId,
-      method: req.method,
-      path: req.path,
-      statusCode: res.statusCode,
-      durationMs: Date.now() - start,
-      userId: res.locals.user?.userId,
-      orgId: res.locals.user?.organizationId,
+    const force = setTimeout(() => {
+      logger.warn('Shutdown timeout reached — forcing exit');
+      process.exit(1);
+    }, config.SHUTDOWN_TIMEOUT_MS);
+    force.unref();
+
+    server.close(async (err) => {
+      if (err) logger.error('Error while closing HTTP server', { error: err.message });
+      try {
+        const { closeQueue } = await import('./queue/queue');
+        await closeQueue();
+        const { closeRedisClients } = await import('./lib/redis');
+        await closeRedisClients();
+        await pool.end();
+        logger.info('Shutdown complete');
+        process.exit(0);
+      } catch (closeErr) {
+        logger.error('Error during shutdown', { error: String(closeErr) });
+        process.exit(1);
+      }
     });
-  });
-  next();
-});
+    // Let idle keep-alive sockets go now instead of waiting for their timeout.
+    server.closeIdleConnections();
+  };
 
-// ── Health check — mounted BEFORE gateway guard (Docker probes need it) ──
-app.use('/health', healthRouter);
-
-// ── Body parsing ──
-app.use(express.json());
-
-// ── Gateway guard — all routes below require valid HMAC from Server 1 ──
-app.use(gatewayGuard);
-
-// ── User context — extract identity from internal headers ──
-app.use(requestContext);
-
-import { jobsRouter } from './routes/jobs.routes';
-
-// ── Guarded routes (Phase 2+) ──
-app.use('/jobs', jobsRouter);
-// Future: app.use('/dashboard', dashboardRouter);
-// Future: app.use('/audit-logs', auditRouter);
-// Future: app.use('/metrics', metricsRouter);
-
-// Temporary: echo endpoint to verify gateway integration
-app.get('/echo', (req, res) => {
-  const { user } = res.locals;
-  res.json({
-    message: 'DataFlowHub Server 2 is alive — request authenticated via gateway',
-    user: {
-      userId: user.userId,
-      email: user.email,
-      role: user.role,
-      organizationId: user.organizationId,
-    },
-    requestId: user.requestId,
-  });
-});
-
-// ── Global error handler — must be registered last ──
-app.use(errorHandler);
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
 
 async function bootstrap() {
-  await runMigrations();
+  if (config.MIGRATE_ON_BOOT) {
+    await runMigrations();
+  }
 
-  app.listen(config.PORT, () => {
+  const server = app.listen(config.PORT, () => {
     logger.info(`DataFlowHub server running on http://localhost:${config.PORT}`);
   });
+  registerShutdown(server);
 }
 
 bootstrap().catch((error) => {

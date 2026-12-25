@@ -7,6 +7,8 @@
      streams over one TCP connection, and HTTP/3 moves to QUIC over UDP to reduce packet-loss delays
      and make encrypted connection setup faster.</p>
 </app-page-header>
+  <app-plain-intro topic="http-versions" />
+
 }
 
 <div class="hv-page">
@@ -310,7 +312,7 @@
           </div>
           <div class="explainer-item">
             <div class="explainer-badge badge-http3">HTTP/3</div>
-            <p>All 8 streams start at 50ms (0-RTT). QUIC stream independence means a lost packet only pauses that one stream. Total: ~410ms.</p>
+            <p>All 8 streams start at 50ms: QUIC sets up the connection and encryption in one round trip (zero round trips only when resuming a recent connection). Stream independence means a lost packet only pauses that one stream. Total: ~410ms.</p>
           </div>
         </div>
       </div>

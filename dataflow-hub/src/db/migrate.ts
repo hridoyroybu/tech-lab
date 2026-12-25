@@ -4,11 +4,20 @@ import { Pool } from 'pg';
 import { pool as defaultPool } from './pool';
 import { logger } from '../lib/logger';
 
+// Arbitrary constant shared by every process that runs migrations.
+const MIGRATION_LOCK_KEY = 72_410_001;
+
 export async function runMigrations(pool: Pool = defaultPool) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    
+
+    // Serialise migrations across processes/replicas: a second API instance
+    // booting at the same time waits here until the first one commits, then
+    // sees the versions already recorded and skips them. The xact lock is
+    // released automatically on COMMIT/ROLLBACK.
+    await client.query('SELECT pg_advisory_xact_lock($1)', [MIGRATION_LOCK_KEY]);
+
     // Create migrations tracking table
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (

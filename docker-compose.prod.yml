@@ -1,11 +1,29 @@
-# ── Production compose ────────────────────────────────────────
-# Builds and runs all three services: frontend (nginx) + backend + redis.
-# Only port 80 is public; backend and redis communicate over the internal network.
+# ── Production-like compose (runs locally) ───────────────────
+# frontend (nginx) + backend + dataflow-hub (api + worker) + redis + postgres.
+# Only the frontend publishes a port (http://localhost:8080); everything else
+# talks over the internal network.
 #
 # Usage:
 #   docker compose -f docker-compose.prod.yml up --build -d
 #   docker compose -f docker-compose.prod.yml ps       # verify all healthy
-#   docker compose -f docker-compose.prod.yml logs -f
+#   docker compose -f docker-compose.prod.yml down     # stop + free RAM
+#
+# Laptop-friendly defaults:
+#   - every service has a memory/CPU cap
+#   - restart: on-failure (crash recovery only) — containers do NOT come back
+#     by themselves when Docker Desktop starts, so nothing runs unless you
+#     start it.
+#
+# Credentials: optional root `.env` (see `.env.example`) overrides the
+# POSTGRES_* defaults below. Service secrets live in backend/.env and
+# dataflow-hub/.env.
+#
+# Own project name → own volumes and images (tech-lab-prod_*). Dev and prod
+# used to share the "tech-lab" volumes, so running both at once put two
+# Postgres servers on one data folder. Prod data now starts empty.
+name: tech-lab-prod
+
+x-pg-url: &pg-url postgresql://${POSTGRES_USER:-dataflow}:${POSTGRES_PASSWORD:-dataflow_secret}@postgres:5432/${POSTGRES_DB:-dataflow_hub}
 
 services:
   frontend:
@@ -13,7 +31,7 @@ services:
       context: ./frontend
       target: production
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     depends_on:
       backend:
         condition: service_healthy
@@ -23,7 +41,7 @@ services:
         limits:
           cpus: '0.50'
           memory: 128M
-    restart: unless-stopped
+    restart: on-failure:3
 
   backend:
     build:
@@ -31,30 +49,33 @@ services:
       target: production
     expose:
       - "3000"   # internal only — nginx proxies to it
-    env_file: .env
+    env_file: ./backend/.env
     environment:
       NODE_ENV: production
       REDIS_URL: redis://redis:6379
       DATAFLOW_HUB_URL: http://dataflow-hub:3100
-      POSTGRES_LAB_DATABASE_URL: postgresql://dataflow:dataflow_secret@postgres:5432/dataflow_hub
+      POSTGRES_LAB_DATABASE_URL: *pg-url
     depends_on:
       redis:
         condition: service_healthy
       postgres:
         condition: service_healthy
+      dataflow-hub:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      # bookworm-slim has no wget — use Node's built-in fetch
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
-      start_period: 10s
+      start_period: 15s
       retries: 3
     networks: [techlab]
     deploy:
       resources:
         limits:
           cpus: '1.00'
-          memory: 512M
-    restart: unless-stopped
+          memory: 384M
+    restart: on-failure:3
 
   redis:
     image: redis:7-alpine
@@ -62,14 +83,17 @@ services:
       - "6379"   # internal only
     volumes:
       - redis_data:/data
+    # noeviction: BullMQ keeps queue state and job locks in Redis. Any evicting
+    # policy (allkeys-lru, volatile-lru, …) can silently delete jobs or locks.
+    # When memory is full Redis now rejects writes instead of losing data.
     command: >
       redis-server
       --appendonly yes
-      --maxmemory 256mb
-      --maxmemory-policy allkeys-lru
+      --maxmemory 128mb
+      --maxmemory-policy noeviction
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
+      interval: 15s
       timeout: 3s
       retries: 5
     networks: [techlab]
@@ -77,20 +101,22 @@ services:
       resources:
         limits:
           cpus: '0.50'
-          memory: 256M
+          memory: 160M
+    restart: on-failure:3
+
   postgres:
     image: postgres:15-alpine
     expose:
       - "5432"
     environment:
-      POSTGRES_USER: dataflow
-      POSTGRES_PASSWORD: dataflow_secret
-      POSTGRES_DB: dataflow_hub
+      POSTGRES_USER: ${POSTGRES_USER:-dataflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dataflow_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-dataflow_hub}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U dataflow -d dataflow_hub"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 15s
       timeout: 5s
       retries: 5
     networks: [techlab]
@@ -98,8 +124,8 @@ services:
       resources:
         limits:
           cpus: '0.50'
-          memory: 512M
-    restart: unless-stopped
+          memory: 384M
+    restart: on-failure:3
 
   dataflow-hub:
     build:
@@ -110,7 +136,7 @@ services:
     env_file: ./dataflow-hub/.env
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://dataflow:dataflow_secret@postgres:5432/dataflow_hub
+      DATABASE_URL: *pg-url
       REDIS_URL: redis://redis:6379
     volumes:
       - dataflow_uploads:/app/uploads
@@ -121,28 +147,31 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:3100/health"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3100/health"]
       interval: 30s
       timeout: 5s
-      start_period: 10s
+      start_period: 15s
       retries: 3
+    stop_grace_period: 20s
     networks: [techlab]
     deploy:
       resources:
         limits:
-          cpus: '1.00'
-          memory: 512M
-    restart: unless-stopped
+          cpus: '0.50'
+          memory: 256M
+    restart: on-failure:3
 
   dataflow-hub-worker:
     build:
       context: ./dataflow-hub
       target: production
-    command: ["npm", "run", "start:worker"]
+    # Run node directly (not via npm) so SIGTERM reaches the worker and it can
+    # finish its current job before the container stops.
+    command: ["node", "dist/worker.js"]
     env_file: ./dataflow-hub/.env
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://dataflow:dataflow_secret@postgres:5432/dataflow_hub
+      DATABASE_URL: *pg-url
       REDIS_URL: redis://redis:6379
     volumes:
       - dataflow_uploads:/app/uploads
@@ -154,13 +183,14 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    stop_grace_period: 30s
     networks: [techlab]
     deploy:
       resources:
         limits:
           cpus: '1.00'
-          memory: 1G
-    restart: unless-stopped
+          memory: 384M
+    restart: on-failure:3
 
 volumes:
   redis_data:

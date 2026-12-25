@@ -1,0 +1,152 @@
+// Shared look of the Architecture lessons (low level design, principles, patterns).
+:host { display: block; min-width: 0; color: var(--text-primary); }
+
+.lesson-page { max-width: 1080px; margin: 0 auto; }
+
+h2, h3, h4 { color: var(--text-heading); text-wrap: balance; }
+h2 { margin: 0 0 0.35rem; font-size: 1.35rem; }
+h3 { margin: 0 0 0.6rem; font-size: 1.12rem; }
+h4 { margin: 0 0 0.35rem; font-size: 0.95rem; }
+p { line-height: 1.6; }
+
+.lead { max-width: 48rem; margin: 0 0 1rem; font-size: 1.02rem; }
+.soft { color: var(--text-secondary); font-size: 0.88rem; }
+
+// ── Tabs and chips ────────────────────────────────────────────
+.tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-strong); }
+
+.tabs a, .tabs button {
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover { color: var(--text-heading); }
+  &.on { border-bottom-color: var(--brand); color: var(--text-link); }
+}
+
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+.pick { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.pick button {
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.87rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover { border-color: var(--brand); }
+  &.on { border-color: #4f46e5; background: #4f46e5; color: #fff; }
+}
+
+// ── Sections ──────────────────────────────────────────────────
+.block { margin: 0 0 2.4rem; scroll-margin-top: 4rem; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; align-items: start; }
+.stack { display: grid; gap: 1rem; }
+
+.num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  margin-right: 0.55rem;
+  border-radius: 50%;
+  background: var(--brand-light);
+  color: var(--brand-text);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.tile {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+
+  p:last-child, ul:last-child { margin-bottom: 0; }
+}
+
+.tip, .warn, .ok {
+  padding: 0.7rem 0.95rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+.tip { background: var(--brand-light); color: var(--brand-text); }
+.warn { background: var(--error-bg); color: var(--error-text); }
+.ok { background: var(--success-bg); color: var(--success-text); }
+.tip p, .warn p, .ok p { margin: 0.2rem 0 0; color: inherit; }
+.tip strong, .warn strong, .ok strong { color: inherit; }
+
+ul.plain { margin: 0 0 1rem; padding-left: 1.15rem; line-height: 1.6; li + li { margin-top: 0.3rem; } }
+
+// ── Tables: become stacked blocks on a phone ──────────────────
+.grid-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.grid-table th { padding: 0.5rem 0.8rem; border-bottom: 2px solid var(--border-strong); color: var(--text-secondary); font-size: 0.82rem; text-align: left; }
+.grid-table td { padding: 0.65rem 0.8rem; border-bottom: 1px solid var(--border-strong); line-height: 1.5; vertical-align: top; }
+.grid-table td:first-child { color: var(--text-heading); font-weight: 650; }
+
+// ── Questions that open ───────────────────────────────────────
+details.ask { border-bottom: 1px solid var(--border-strong); }
+details.ask:first-of-type { border-top: 1px solid var(--border-strong); }
+
+details.ask summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.75rem 0.2rem;
+  color: var(--text-heading);
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker { display: none; }
+  &::before { content: '+'; width: 1rem; flex: none; color: var(--text-link); font-weight: 800; }
+  &:hover { color: var(--text-link); }
+}
+details.ask[open] summary::before { content: '–'; }
+details.ask > :not(summary) { margin: 0 0 0.8rem 1.8rem; }
+
+.badge-level { padding: 0.12rem 0.6rem; border-radius: 999px; background: var(--bg-subtle); color: var(--text-secondary); font-size: 0.76rem; font-weight: 700; }
+
+.go {
+  display: inline-block;
+  margin: 0 0.5rem 0.5rem 0;
+  padding: 0.55rem 1rem;
+  border: 1px solid #4f46e5;
+  border-radius: var(--radius-sm);
+  background: #4f46e5;
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  &:hover { background: #4338ca; }
+  &.quiet { border-color: var(--border-strong); background: var(--bg-surface); color: var(--text-primary); }
+  &.quiet:hover { border-color: var(--brand); }
+}
+
+@media (max-width: 760px) {
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .grid-table, .grid-table tbody, .grid-table tr, .grid-table td { display: block; width: 100%; }
+  .grid-table thead { display: none; }
+  .grid-table tr { padding: 0.6rem 0; border-bottom: 1px solid var(--border-strong); }
+  .grid-table td { padding: 0.15rem 0; border: 0; }
+  .grid-table td[data-label]::before { content: attr(data-label) ': '; color: var(--text-secondary); font-size: 0.82rem; font-weight: 650; }
+}
+
+.grid-table a, .block p a { color: var(--text-link); text-underline-offset: 3px; }
+
+// A heading directly above a picture, code or sub-heading needs some air.
+h2 + h3, h2 + app-class-diagram, h2 + app-flow-diagram, h2 + app-sequence-diagram, h2 + app-code { margin-top: 0.9rem; }
+app-class-diagram, app-flow-diagram, app-sequence-diagram, app-code { display: block; }

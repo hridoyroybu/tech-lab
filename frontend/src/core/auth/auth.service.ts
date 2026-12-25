@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { AUTH_VIA_BACKEND } from '../config/app-mode';
 
 interface TokenResponse {
   access_token: string;
@@ -86,14 +87,23 @@ export class AuthService {
     if (!verifier) throw new Error('No PKCE verifier found in session');
     sessionStorage.removeItem('pkce_verifier');
 
-    const params = new HttpParams()
-      .set('code', code)
-      .set('redirect_uri', environment.cognitoRedirectUri)
-      .set('code_verifier', verifier);
-
-    const tokens = await firstValueFrom(
-      this.http.get<TokenResponse>(`${environment.apiBaseUrl}/auth/callback`, { params })
-    );
+    let tokens: TokenResponse;
+    if (AUTH_VIA_BACKEND) {
+      const params = new HttpParams()
+        .set('code', code)
+        .set('redirect_uri', environment.cognitoRedirectUri)
+        .set('code_verifier', verifier);
+      tokens = await firstValueFrom(
+        this.http.get<TokenResponse>(`${environment.apiBaseUrl}/auth/callback`, { params })
+      );
+    } else {
+      tokens = await this.cognitoToken({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: environment.cognitoRedirectUri,
+        code_verifier: verifier,
+      });
+    }
 
     this.storeTokens(tokens);
     this.saveUserInfo();
@@ -166,9 +176,11 @@ export class AuthService {
       return;
     }
     try {
-      const tokens = await firstValueFrom(
-        this.http.post<TokenResponse>(`${environment.apiBaseUrl}/auth/refresh`, { refresh_token: refreshToken })
-      );
+      const tokens = AUTH_VIA_BACKEND
+        ? await firstValueFrom(
+            this.http.post<TokenResponse>(`${environment.apiBaseUrl}/auth/refresh`, { refresh_token: refreshToken })
+          )
+        : await this.cognitoToken({ grant_type: 'refresh_token', refresh_token: refreshToken });
       this.storeTokens(tokens);
     } catch {
       // Refresh token expired or invalid — force re-login
@@ -220,10 +232,33 @@ export class AuthService {
 
     const params = new URLSearchParams({
       client_id: environment.cognitoClientId,
-      logout_uri: window.location.origin,
+      logout_uri: this.appUrl(),
     });
 
     window.location.href = `https://${environment.cognitoAuthDomain}/logout?${params}`;
+  }
+
+  /**
+   * Online (no backend): trade a code or refresh token with Cognito directly.
+   * Safe without a client secret because the login uses PKCE; it needs a
+   * Cognito app client that has no secret.
+   */
+  private cognitoToken(fields: Record<string, string>): Promise<TokenResponse> {
+    const body = new HttpParams({ fromObject: { client_id: environment.cognitoClientId, ...fields } });
+    return firstValueFrom(
+      this.http.post<TokenResponse>(`https://${environment.cognitoAuthDomain}/oauth2/token`, body.toString(), {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      })
+    );
+  }
+
+  /**
+   * The app's own address for the Cognito sign-out redirect, without a
+   * trailing slash: 'http://localhost:4200' locally, and
+   * 'https://<user>.github.io/tech-lab' on GitHub Pages (base href /tech-lab/).
+   */
+  private appUrl(): string {
+    return new URL(document.baseURI).href.replace(/\/+$/, '');
   }
 
   /** Generates a 32-byte cryptographically random PKCE code verifier (base64url). */

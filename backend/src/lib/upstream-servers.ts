@@ -1,4 +1,5 @@
 import http from 'http';
+import { logger } from './logger';
 
 export interface Upstream {
   id: string;
@@ -74,13 +75,13 @@ export function startUpstreams(): void {
     // whole backend crash on startup.
     server.on('error', (err: NodeJS.ErrnoException) => {
       if (err.code === 'EADDRINUSE') {
-        console.error(`[LB] Port ${u.port} already in use — upstream ${u.id} could not start. Kill the process using that port and restart.`);
+        logger.error(`[LB] Port ${u.port} already in use — upstream ${u.id} could not start. Kill the process using that port and restart.`);
       } else {
-        console.error(`[LB] Upstream ${u.id} error:`, err.message);
+        logger.error(`[LB] Upstream ${u.id} error:`, err.message);
       }
     });
     server.listen(u.port, () =>
-      console.log(`[LB] Upstream ${u.id} listening on :${u.port}`)
+      logger.info(`[LB] Upstream ${u.id} listening on :${u.port}`)
     );
   });
 }

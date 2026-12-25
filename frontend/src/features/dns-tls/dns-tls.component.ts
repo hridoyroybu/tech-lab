@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 import { CommonModule } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
@@ -24,7 +25,7 @@ interface TlsStep {
 @Component({
   selector: 'app-dns-tls',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent],
+  imports: [CommonModule, PageHeaderComponent, PlainIntroComponent],
   templateUrl: './dns-tls.component.html',
   styleUrl: './dns-tls.component.scss',
 })

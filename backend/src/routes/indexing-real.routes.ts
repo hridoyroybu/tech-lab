@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { PoolClient } from 'pg';
-import { getPostgresLabPool } from '../lib/postgres-lab';
+import { indexingLabPool as pool } from '../lib/indexing-lab-pool';
 
 export const indexingRouter = Router();
 
@@ -22,7 +22,6 @@ interface PlanSummary {
 
 const TOTAL_ROWS = 100_000;
 const UNIQUE_CUSTOMERS = 10_000;
-const pool = getPostgresLabPool();
 let initialized: Promise<void> | null = null;
 
 async function ensureIndexingLab(): Promise<void> {

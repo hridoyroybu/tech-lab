@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
+import { PlainIntroComponent } from '../../shared/components/plain-intro/plain-intro.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
 type CodeTab = 'sql' | 'orm';
@@ -14,7 +15,7 @@ interface OrmProblem {
 @Component({
   selector: 'app-orm-lab',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent],
+  imports: [CommonModule, PageHeaderComponent, PlainIntroComponent],
   templateUrl: './orm-lab.component.html',
   styleUrl: './orm-lab.component.scss',
 })

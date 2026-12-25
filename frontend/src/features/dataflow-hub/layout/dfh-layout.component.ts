@@ -1,12 +1,14 @@
 import { Component } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import { PlainIntroComponent } from '../../../shared/components/plain-intro/plain-intro.component';
 
 @Component({
   selector: 'app-dfh-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, PlainIntroComponent],
   template: `
     <div class="dfh-feature">
+      <app-plain-intro topic="dataflow-hub" />
       <div class="dfh-tabs">
         <a routerLink="/dataflow-hub" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="tab-link">Workbench</a>
         <a routerLink="/dataflow-hub/jobs" routerLinkActive="active" [routerLinkActiveOptions]="{exact: false}" class="tab-link">Jobs</a>

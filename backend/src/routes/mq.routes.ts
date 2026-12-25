@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { Queue, Worker, Job } from 'bullmq';
+import { logger } from '../lib/logger';
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const randomBetween = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
@@ -64,8 +65,8 @@ const worker = new Worker(
   { connection, concurrency: 3 },
 );
 
-worker.on('completed', (job) => console.log(`[MQ] Job ${job.id} (${job.name}) completed`));
-worker.on('failed', (job, err) => console.log(`[MQ] Job ${job?.id} (${job?.name}) failed: ${err.message}`));
+worker.on('completed', (job) => logger.info(`[MQ] Job ${job.id} (${job.name}) completed`));
+worker.on('failed', (job, err) => logger.info(`[MQ] Job ${job?.id} (${job?.name}) failed: ${err.message}`));
 
 // Sample data per job type
 const sampleData: Record<string, Record<string, unknown>> = {

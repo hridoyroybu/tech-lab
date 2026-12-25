@@ -1,0 +1,2782 @@
+{
+ "me": {
+  "email": "viewer@inventory.test",
+  "isAdmin": false,
+  "regions": [
+   {
+    "regionId": "DHK",
+    "name": "Dhaka",
+    "shardId": 0
+   },
+   {
+    "regionId": "SYL",
+    "name": "Sylhet",
+    "shardId": 0
+   },
+   {
+    "regionId": "CTG",
+    "name": "Chattogram",
+    "shardId": 1
+   },
+   {
+    "regionId": "KHL",
+    "name": "Khulna",
+    "shardId": 1
+   }
+  ]
+ },
+ "dashboard": {
+  "generatedAt": "2026-12-15T13:21:02.950Z",
+  "kpis": {
+   "openOrders": 1988,
+   "openValue": 17227829.5,
+   "readyOrders": 1047,
+   "readyValue": 2952922.3,
+   "shippedOrders": 92987,
+   "shippedValue": 266918767.7,
+   "fillRatePct": 96.5,
+   "orderedUnits": 848499,
+   "coveredUnits": 818975,
+   "stockValue": 19566019.85,
+   "atRiskOrders": 1109,
+   "valueAtRisk": 15574414.05,
+   "productsNeedingAction": 178
+  },
+  "pipeline": [
+   {
+    "status": "pending",
+    "orders": 1414,
+    "units": 12291,
+    "value": 3984264.5
+   },
+   {
+    "status": "backordered",
+    "orders": 574,
+    "units": 17233,
+    "value": 13243565
+   },
+   {
+    "status": "processing",
+    "orders": 0,
+    "units": 0,
+    "value": 0
+   },
+   {
+    "status": "allocated",
+    "orders": 1047,
+    "units": 9111,
+    "value": 2952922.3
+   },
+   {
+    "status": "shipped",
+    "orders": 92987,
+    "units": 809864,
+    "value": 266918767.7
+   },
+   {
+    "status": "cancelled",
+    "orders": 3978,
+    "units": 34338,
+    "value": 11294595.15
+   }
+  ],
+  "storages": [
+   {
+    "storageId": "DHK-MAIN",
+    "regionId": "DHK",
+    "name": "Dhaka Main Warehouse",
+    "shardId": 0,
+    "capacity": 10500,
+    "onHand": 5775,
+    "reserved": 1450,
+    "free": 4325,
+    "usedPct": 55,
+    "stockValue": 2569924.45
+   },
+   {
+    "storageId": "SYL-MAIN",
+    "regionId": "SYL",
+    "name": "Sylhet Main Warehouse",
+    "shardId": 0,
+    "capacity": 6800,
+    "onHand": 4846,
+    "reserved": 627,
+    "free": 4219,
+    "usedPct": 71.3,
+    "stockValue": 2128590
+   },
+   {
+    "storageId": "DHK-EAST",
+    "regionId": "DHK",
+    "name": "Dhaka East Depot",
+    "shardId": 0,
+    "capacity": 9200,
+    "onHand": 6577,
+    "reserved": 1190,
+    "free": 5387,
+    "usedPct": 71.5,
+    "stockValue": 1750451.3
+   },
+   {
+    "storageId": "SYL-EAST",
+    "regionId": "SYL",
+    "name": "Sylhet East Depot",
+    "shardId": 0,
+    "capacity": 6700,
+    "onHand": 6027,
+    "reserved": 638,
+    "free": 5389,
+    "usedPct": 90,
+    "stockValue": 1568569.25
+   },
+   {
+    "storageId": "DHK-HUB",
+    "regionId": "DHK",
+    "name": "Dhaka Delivery Hub",
+    "shardId": 0,
+    "capacity": 7800,
+    "onHand": 7013,
+    "reserved": 1199,
+    "free": 5814,
+    "usedPct": 89.9,
+    "stockValue": 1153719
+   },
+   {
+    "storageId": "SYL-HUB",
+    "regionId": "SYL",
+    "name": "Sylhet Delivery Hub",
+    "shardId": 0,
+    "capacity": 12400,
+    "onHand": 6809,
+    "reserved": 593,
+    "free": 6216,
+    "usedPct": 54.9,
+    "stockValue": 1230421.15
+   },
+   {
+    "storageId": "CTG-MAIN",
+    "regionId": "CTG",
+    "name": "Chattogram Main Warehouse",
+    "shardId": 1,
+    "capacity": 8800,
+    "onHand": 4811,
+    "reserved": 661,
+    "free": 4150,
+    "usedPct": 54.7,
+    "stockValue": 2084687.1
+   },
+   {
+    "storageId": "KHL-MAIN",
+    "regionId": "KHL",
+    "name": "Khulna Main Warehouse",
+    "shardId": 1,
+    "capacity": 9100,
+    "onHand": 5002,
+    "reserved": 587,
+    "free": 4415,
+    "usedPct": 55,
+    "stockValue": 1934384.2
+   },
+   {
+    "storageId": "CTG-EAST",
+    "regionId": "CTG",
+    "name": "Chattogram East Depot",
+    "shardId": 1,
+    "capacity": 6300,
+    "onHand": 5614,
+    "reserved": 599,
+    "free": 5015,
+    "usedPct": 89.1,
+    "stockValue": 1405895.8
+   },
+   {
+    "storageId": "KHL-EAST",
+    "regionId": "KHL",
+    "name": "Khulna East Depot",
+    "shardId": 1,
+    "capacity": 8200,
+    "onHand": 5848,
+    "reserved": 583,
+    "free": 5265,
+    "usedPct": 71.3,
+    "stockValue": 1533652.45
+   },
+   {
+    "storageId": "CTG-HUB",
+    "regionId": "CTG",
+    "name": "Chattogram Delivery Hub",
+    "shardId": 1,
+    "capacity": 8500,
+    "onHand": 6061,
+    "reserved": 512,
+    "free": 5549,
+    "usedPct": 71.3,
+    "stockValue": 1042197.85
+   },
+   {
+    "storageId": "KHL-HUB",
+    "regionId": "KHL",
+    "name": "Khulna Delivery Hub",
+    "shardId": 1,
+    "capacity": 7200,
+    "onHand": 6397,
+    "reserved": 472,
+    "free": 5925,
+    "usedPct": 88.8,
+    "stockValue": 1163527.3
+   }
+  ],
+  "trend": [
+   {
+    "day": "2026-12-02",
+    "ordersCreated": 555,
+    "unitsReceived": 2620,
+    "unitsShipped": 4894
+   },
+   {
+    "day": "2026-12-03",
+    "ordersCreated": 556,
+    "unitsReceived": 2614,
+    "unitsShipped": 4755
+   },
+   {
+    "day": "2026-12-04",
+    "ordersCreated": 556,
+    "unitsReceived": 2978,
+    "unitsShipped": 4803
+   },
+   {
+    "day": "2026-12-05",
+    "ordersCreated": 555,
+    "unitsReceived": 2815,
+    "unitsShipped": 4611
+   },
+   {
+    "day": "2026-12-06",
+    "ordersCreated": 556,
+    "unitsReceived": 3168,
+    "unitsShipped": 3888
+   },
+   {
+    "day": "2026-12-07",
+    "ordersCreated": 555,
+    "unitsReceived": 2738,
+    "unitsShipped": 3004
+   },
+   {
+    "day": "2026-12-08",
+    "ordersCreated": 556,
+    "unitsReceived": 2635,
+    "unitsShipped": 2086
+   },
+   {
+    "day": "2026-12-09",
+    "ordersCreated": 555,
+    "unitsReceived": 4424,
+    "unitsShipped": 2016
+   },
+   {
+    "day": "2026-12-10",
+    "ordersCreated": 556,
+    "unitsReceived": 3727,
+    "unitsShipped": 2242
+   },
+   {
+    "day": "2026-12-11",
+    "ordersCreated": 556,
+    "unitsReceived": 3002,
+    "unitsShipped": 1930
+   },
+   {
+    "day": "2026-12-12",
+    "ordersCreated": 555,
+    "unitsReceived": 2904,
+    "unitsShipped": 1775
+   },
+   {
+    "day": "2026-12-13",
+    "ordersCreated": 555,
+    "unitsReceived": 2918,
+    "unitsShipped": 1844
+   },
+   {
+    "day": "2026-12-14",
+    "ordersCreated": 556,
+    "unitsReceived": 2503,
+    "unitsShipped": 2323
+   },
+   {
+    "day": "2026-12-15",
+    "ordersCreated": 305,
+    "unitsReceived": 2499,
+    "unitsShipped": 4129
+   }
+  ],
+  "stockHealth": [
+   {
+    "sku": "ELC-001",
+    "name": "Classic Headphones",
+    "reorderPoint": 50,
+    "onHand": 391,
+    "reserved": 385,
+    "openDemand": 1887,
+    "openOrders": 224,
+    "shipped14d": 1880,
+    "available": 6,
+    "net": -1881,
+    "status": "short",
+    "daysOfCover": 0,
+    "suggested": 1981
+   },
+   {
+    "sku": "ELC-005",
+    "name": "Classic Charger",
+    "reorderPoint": 50,
+    "onHand": 23,
+    "reserved": 20,
+    "openDemand": 465,
+    "openOrders": 35,
+    "shipped14d": 162,
+    "available": 3,
+    "net": -462,
+    "status": "short",
+    "daysOfCover": 0.3,
+    "suggested": 562
+   },
+   {
+    "sku": "ELC-003",
+    "name": "Classic Mouse",
+    "reorderPoint": 100,
+    "onHand": 41,
+    "reserved": 37,
+    "openDemand": 464,
+    "openOrders": 42,
+    "shipped14d": 320,
+    "available": 4,
+    "net": -460,
+    "status": "short",
+    "daysOfCover": 0.2,
+    "suggested": 660
+   },
+   {
+    "sku": "ELC-013",
+    "name": "Pro Charger",
+    "reorderPoint": 50,
+    "onHand": 31,
+    "reserved": 24,
+    "openDemand": 423,
+    "openOrders": 32,
+    "shipped14d": 104,
+    "available": 7,
+    "net": -416,
+    "status": "short",
+    "daysOfCover": 0.9,
+    "suggested": 516
+   },
+   {
+    "sku": "ELC-049",
+    "name": "Prime Headphones",
+    "reorderPoint": 30,
+    "onHand": 40,
+    "reserved": 34,
+    "openDemand": 418,
+    "openOrders": 26,
+    "shipped14d": 81,
+    "available": 6,
+    "net": -412,
+    "status": "short",
+    "daysOfCover": 1,
+    "suggested": 472
+   },
+   {
+    "sku": "ELC-045",
+    "name": "Max Charger",
+    "reorderPoint": 90,
+    "onHand": 14,
+    "reserved": 8,
+    "openDemand": 411,
+    "openOrders": 25,
+    "shipped14d": 70,
+    "available": 6,
+    "net": -405,
+    "status": "short",
+    "daysOfCover": 1.2,
+    "suggested": 585
+   },
+   {
+    "sku": "ELC-031",
+    "name": "Plus Power Bank",
+    "reorderPoint": 110,
+    "onHand": 26,
+    "reserved": 19,
+    "openDemand": 411,
+    "openOrders": 29,
+    "shipped14d": 90,
+    "available": 7,
+    "net": -404,
+    "status": "short",
+    "daysOfCover": 1.1,
+    "suggested": 624
+   },
+   {
+    "sku": "ELC-029",
+    "name": "Plus Charger",
+    "reorderPoint": 110,
+    "onHand": 28,
+    "reserved": 27,
+    "openDemand": 384,
+    "openOrders": 30,
+    "shipped14d": 62,
+    "available": 1,
+    "net": -383,
+    "status": "short",
+    "daysOfCover": 0.2,
+    "suggested": 603
+   },
+   {
+    "sku": "ELC-017",
+    "name": "Lite Headphones",
+    "reorderPoint": 40,
+    "onHand": 42,
+    "reserved": 38,
+    "openDemand": 378,
+    "openOrders": 31,
+    "shipped14d": 118,
+    "available": 4,
+    "net": -374,
+    "status": "short",
+    "daysOfCover": 0.5,
+    "suggested": 454
+   },
+   {
+    "sku": "ELC-015",
+    "name": "Pro Power Bank",
+    "reorderPoint": 30,
+    "onHand": 13,
+    "reserved": 10,
+    "openDemand": 374,
+    "openOrders": 31,
+    "shipped14d": 84,
+    "available": 3,
+    "net": -371,
+    "status": "short",
+    "daysOfCover": 0.5,
+    "suggested": 431
+   },
+   {
+    "sku": "ELC-033",
+    "name": "Eco Headphones",
+    "reorderPoint": 90,
+    "onHand": 11,
+    "reserved": 8,
+    "openDemand": 371,
+    "openOrders": 27,
+    "shipped14d": 73,
+    "available": 3,
+    "net": -368,
+    "status": "short",
+    "daysOfCover": 0.6,
+    "suggested": 548
+   },
+   {
+    "sku": "ELC-025",
+    "name": "Plus Headphones",
+    "reorderPoint": 30,
+    "onHand": 23,
+    "reserved": 17,
+    "openDemand": 347,
+    "openOrders": 24,
+    "shipped14d": 90,
+    "available": 6,
+    "net": -341,
+    "status": "short",
+    "daysOfCover": 0.9,
+    "suggested": 401
+   },
+   {
+    "sku": "ELC-027",
+    "name": "Plus Mouse",
+    "reorderPoint": 50,
+    "onHand": 5,
+    "reserved": 3,
+    "openDemand": 332,
+    "openOrders": 24,
+    "shipped14d": 70,
+    "available": 2,
+    "net": -330,
+    "status": "short",
+    "daysOfCover": 0.4,
+    "suggested": 430
+   },
+   {
+    "sku": "ELC-071",
+    "name": "Basic Power Bank",
+    "reorderPoint": 40,
+    "onHand": 9,
+    "reserved": 2,
+    "openDemand": 334,
+    "openOrders": 21,
+    "shipped14d": 69,
+    "available": 7,
+    "net": -327,
+    "status": "short",
+    "daysOfCover": 1.4,
+    "suggested": 407
+   },
+   {
+    "sku": "ELC-007",
+    "name": "Classic Power Bank",
+    "reorderPoint": 80,
+    "onHand": 25,
+    "reserved": 19,
+    "openDemand": 326,
+    "openOrders": 35,
+    "shipped14d": 137,
+    "available": 6,
+    "net": -320,
+    "status": "short",
+    "daysOfCover": 0.6,
+    "suggested": 480
+   },
+   {
+    "sku": "ELC-023",
+    "name": "Lite Power Bank",
+    "reorderPoint": 100,
+    "onHand": 19,
+    "reserved": 15,
+    "openDemand": 320,
+    "openOrders": 24,
+    "shipped14d": 112,
+    "available": 4,
+    "net": -316,
+    "status": "short",
+    "daysOfCover": 0.5,
+    "suggested": 516
+   },
+   {
+    "sku": "ELC-009",
+    "name": "Pro Headphones",
+    "reorderPoint": 120,
+    "onHand": 33,
+    "reserved": 29,
+    "openDemand": 306,
+    "openOrders": 23,
+    "shipped14d": 130,
+    "available": 4,
+    "net": -302,
+    "status": "short",
+    "daysOfCover": 0.4,
+    "suggested": 542
+   },
+   {
+    "sku": "ELC-081",
+    "name": "Classic Headphones 2",
+    "reorderPoint": 100,
+    "onHand": 19,
+    "reserved": 16,
+    "openDemand": 305,
+    "openOrders": 22,
+    "shipped14d": 55,
+    "available": 3,
+    "net": -302,
+    "status": "short",
+    "daysOfCover": 0.8,
+    "suggested": 502
+   },
+   {
+    "sku": "ELC-019",
+    "name": "Lite Mouse",
+    "reorderPoint": 60,
+    "onHand": 26,
+    "reserved": 19,
+    "openDemand": 308,
+    "openOrders": 26,
+    "shipped14d": 136,
+    "available": 7,
+    "net": -301,
+    "status": "short",
+    "daysOfCover": 0.7,
+    "suggested": 421
+   },
+   {
+    "sku": "ELC-065",
+    "name": "Basic Headphones",
+    "reorderPoint": 70,
+    "onHand": 10,
+    "reserved": 6,
+    "openDemand": 305,
+    "openOrders": 21,
+    "shipped14d": 66,
+    "available": 4,
+    "net": -301,
+    "status": "short",
+    "daysOfCover": 0.8,
+    "suggested": 441
+   },
+   {
+    "sku": "CLO-069",
+    "name": "Ultra T-Shirt",
+    "reorderPoint": 20,
+    "onHand": 59,
+    "reserved": 12,
+    "openDemand": 25,
+    "openOrders": 8,
+    "shipped14d": 33,
+    "available": 47,
+    "net": 22,
+    "status": "ok",
+    "daysOfCover": 19.9,
+    "suggested": 0
+   },
+   {
+    "sku": "CLO-035",
+    "name": "Eco Socks Pack",
+    "reorderPoint": 20,
+    "onHand": 55,
+    "reserved": 12,
+    "openDemand": 20,
+    "openOrders": 7,
+    "shipped14d": 91,
+    "available": 43,
+    "net": 23,
+    "status": "ok",
+    "daysOfCover": 6.6,
+    "suggested": 0
+   },
+   {
+    "sku": "HOM-045",
+    "name": "Prime Curtain",
+    "reorderPoint": 20,
+    "onHand": 51,
+    "reserved": 8,
+    "openDemand": 19,
+    "openOrders": 7,
+    "shipped14d": 93,
+    "available": 43,
+    "net": 24,
+    "status": "ok",
+    "daysOfCover": 6.5,
+    "suggested": 0
+   },
+   {
+    "sku": "HLT-068",
+    "name": "Pro Thermometer 2",
+    "reorderPoint": 20,
+    "onHand": 53,
+    "reserved": 7,
+    "openDemand": 21,
+    "openOrders": 6,
+    "shipped14d": 27,
+    "available": 46,
+    "net": 25,
+    "status": "ok",
+    "daysOfCover": 23.9,
+    "suggested": 0
+   },
+   {
+    "sku": "HLT-078",
+    "name": "Lite BP Monitor 2",
+    "reorderPoint": 20,
+    "onHand": 51,
+    "reserved": 3,
+    "openDemand": 23,
+    "openOrders": 7,
+    "shipped14d": 61,
+    "available": 48,
+    "net": 25,
+    "status": "ok",
+    "daysOfCover": 11,
+    "suggested": 0
+   }
+  ],
+  "blockers": [
+   {
+    "sku": "ELC-001",
+    "orders": 224,
+    "shortUnits": 1881,
+    "valueAtRisk": 3274708.0499999993
+   },
+   {
+    "sku": "ELC-003",
+    "orders": 42,
+    "shortUnits": 460,
+    "valueAtRisk": 1093140.7999999996
+   },
+   {
+    "sku": "ELC-005",
+    "orders": 34,
+    "shortUnits": 462,
+    "valueAtRisk": 990313
+   },
+   {
+    "sku": "ELC-009",
+    "orders": 23,
+    "shortUnits": 302,
+    "valueAtRisk": 691561.0499999999
+   },
+   {
+    "sku": "ELC-067",
+    "orders": 19,
+    "shortUnits": 297,
+    "valueAtRisk": 672239.7499999999
+   },
+   {
+    "sku": "ELC-029",
+    "orders": 30,
+    "shortUnits": 383,
+    "valueAtRisk": 640259.3000000002
+   },
+   {
+    "sku": "ELC-017",
+    "orders": 30,
+    "shortUnits": 374,
+    "valueAtRisk": 639038.9
+   },
+   {
+    "sku": "ELC-023",
+    "orders": 24,
+    "shortUnits": 316,
+    "valueAtRisk": 624782.1499999999
+   },
+   {
+    "sku": "ELC-071",
+    "orders": 21,
+    "shortUnits": 327,
+    "valueAtRisk": 601615.5
+   },
+   {
+    "sku": "ELC-065",
+    "orders": 21,
+    "shortUnits": 301,
+    "valueAtRisk": 597512.7000000001
+   },
+   {
+    "sku": "ELC-061",
+    "orders": 21,
+    "shortUnits": 293,
+    "valueAtRisk": 597208.7999999999
+   },
+   {
+    "sku": "ELC-033",
+    "orders": 27,
+    "shortUnits": 368,
+    "valueAtRisk": 586005.2999999998
+   },
+   {
+    "sku": "ELC-031",
+    "orders": 28,
+    "shortUnits": 404,
+    "valueAtRisk": 571273.05
+   },
+   {
+    "sku": "ELC-043",
+    "orders": 20,
+    "shortUnits": 279,
+    "valueAtRisk": 557923.8500000001
+   },
+   {
+    "sku": "ELC-045",
+    "orders": 25,
+    "shortUnits": 405,
+    "valueAtRisk": 545558.4
+   },
+   {
+    "sku": "ELC-021",
+    "orders": 23,
+    "shortUnits": 283,
+    "valueAtRisk": 523396.7000000001
+   },
+   {
+    "sku": "ELC-047",
+    "orders": 21,
+    "shortUnits": 266,
+    "valueAtRisk": 499583.85
+   },
+   {
+    "sku": "ELC-083",
+    "orders": 15,
+    "shortUnits": 233,
+    "valueAtRisk": 486582.19999999995
+   },
+   {
+    "sku": "ELC-011",
+    "orders": 21,
+    "shortUnits": 240,
+    "valueAtRisk": 483390.45
+   },
+   {
+    "sku": "ELC-015",
+    "orders": 31,
+    "shortUnits": 371,
+    "valueAtRisk": 473609.6999999999
+   },
+   {
+    "sku": "ELC-027",
+    "orders": 24,
+    "shortUnits": 330,
+    "valueAtRisk": 448545.94999999995
+   },
+   {
+    "sku": "ELC-053",
+    "orders": 20,
+    "shortUnits": 295,
+    "valueAtRisk": 440642.1
+   },
+   {
+    "sku": "OFF-001",
+    "orders": 43,
+    "shortUnits": 157,
+    "valueAtRisk": 431692.24999999994
+   },
+   {
+    "sku": "ELC-007",
+    "orders": 33,
+    "shortUnits": 320,
+    "valueAtRisk": 418608.8499999999
+   },
+   {
+    "sku": "ELC-075",
+    "orders": 18,
+    "shortUnits": 229,
+    "valueAtRisk": 412471.1
+   },
+   {
+    "sku": "ELC-055",
+    "orders": 17,
+    "shortUnits": 192,
+    "valueAtRisk": 397747.25000000006
+   },
+   {
+    "sku": "ELC-059",
+    "orders": 22,
+    "shortUnits": 292,
+    "valueAtRisk": 392406.19999999995
+   },
+   {
+    "sku": "ELC-049",
+    "orders": 26,
+    "shortUnits": 412,
+    "valueAtRisk": 368577.19999999995
+   },
+   {
+    "sku": "GRO-001",
+    "orders": 41,
+    "shortUnits": 164,
+    "valueAtRisk": 359180.1999999999
+   },
+   {
+    "sku": "ELC-041",
+    "orders": 22,
+    "shortUnits": 272,
+    "valueAtRisk": 312859.75000000006
+   },
+   {
+    "sku": "ELC-025",
+    "orders": 23,
+    "shortUnits": 341,
+    "valueAtRisk": 311475.4499999999
+   },
+   {
+    "sku": "ELC-019",
+    "orders": 26,
+    "shortUnits": 301,
+    "valueAtRisk": 309596.89999999997
+   },
+   {
+    "sku": "ELC-081",
+    "orders": 22,
+    "shortUnits": 302,
+    "valueAtRisk": 304305.6500000001
+   },
+   {
+    "sku": "ELC-039",
+    "orders": 16,
+    "shortUnits": 216,
+    "valueAtRisk": 294710.60000000003
+   },
+   {
+    "sku": "HOM-001",
+    "orders": 40,
+    "shortUnits": 140,
+    "valueAtRisk": 289720.9499999999
+   },
+   {
+    "sku": "CLO-001",
+    "orders": 21,
+    "shortUnits": 91,
+    "valueAtRisk": 288783.44999999995
+   },
+   {
+    "sku": "ELC-079",
+    "orders": 15,
+    "shortUnits": 164,
+    "valueAtRisk": 280656.65
+   },
+   {
+    "sku": "ELC-069",
+    "orders": 16,
+    "shortUnits": 236,
+    "valueAtRisk": 274616.1
+   },
+   {
+    "sku": "ELC-051",
+    "orders": 15,
+    "shortUnits": 166,
+    "valueAtRisk": 262861.20000000007
+   },
+   {
+    "sku": "ELC-073",
+    "orders": 12,
+    "shortUnits": 164,
+    "valueAtRisk": 260407.80000000002
+   },
+   {
+    "sku": "GRO-002",
+    "orders": 43,
+    "shortUnits": 147,
+    "valueAtRisk": 259925.49999999994
+   },
+   {
+    "sku": "ELC-037",
+    "orders": 11,
+    "shortUnits": 166,
+    "valueAtRisk": 251615.34999999998
+   },
+   {
+    "sku": "ELC-063",
+    "orders": 16,
+    "shortUnits": 234,
+    "valueAtRisk": 229853.65000000002
+   },
+   {
+    "sku": "ELC-013",
+    "orders": 32,
+    "shortUnits": 416,
+    "valueAtRisk": 214551.30000000002
+   },
+   {
+    "sku": "ELC-057",
+    "orders": 19,
+    "shortUnits": 278,
+    "valueAtRisk": 202932.94999999995
+   },
+   {
+    "sku": "ELC-077",
+    "orders": 18,
+    "shortUnits": 227,
+    "valueAtRisk": 163671.35000000003
+   },
+   {
+    "sku": "ELC-035",
+    "orders": 21,
+    "shortUnits": 232,
+    "valueAtRisk": 144840.40000000002
+   },
+   {
+    "sku": "HOM-007",
+    "orders": 13,
+    "shortUnits": 40,
+    "valueAtRisk": 142913.65000000002
+   },
+   {
+    "sku": "ELC-002",
+    "orders": 16,
+    "shortUnits": 60,
+    "valueAtRisk": 142239.5
+   },
+   {
+    "sku": "CLO-006",
+    "orders": 13,
+    "shortUnits": 34,
+    "valueAtRisk": 130997.15000000002
+   }
+  ],
+  "atRiskOrders": [
+   {
+    "orderId": "DHK-ORD-60082",
+    "customerName": "Hasan Mia",
+    "priority": "vip",
+    "value": 34785.6,
+    "blockedBy": [
+     "ELC-073"
+    ],
+    "shortUnits": 21
+   },
+   {
+    "orderId": "KHL-ORD-36511",
+    "customerName": "Ruma Karim",
+    "priority": "vip",
+    "value": 20894,
+    "blockedBy": [
+     "ELC-001",
+     "ELC-045"
+    ],
+    "shortUnits": 18
+   },
+   {
+    "orderId": "SYL-ORD-60028",
+    "customerName": "Ruma Islam",
+    "priority": "vip",
+    "value": 36854.95,
+    "blockedBy": [
+     "ELC-001",
+     "ELC-065"
+    ],
+    "shortUnits": 34
+   },
+   {
+    "orderId": "CTG-ORD-36665",
+    "customerName": "Omar Sarker",
+    "priority": "vip",
+    "value": 23759.7,
+    "blockedBy": [
+     "ELC-069"
+    ],
+    "shortUnits": 19
+   },
+   {
+    "orderId": "CTG-ORD-36742",
+    "customerName": "Rakib Siddique",
+    "priority": "vip",
+    "value": 7738,
+    "blockedBy": [
+     "ELC-075"
+    ],
+    "shortUnits": 2
+   },
+   {
+    "orderId": "CTG-ORD-36743",
+    "customerName": "Rakib Khan",
+    "priority": "vip",
+    "value": 9252.3,
+    "blockedBy": [
+     "ELC-057"
+    ],
+    "shortUnits": 20
+   }
+  ],
+  "customers": [
+   {
+    "customerId": "C-2744",
+    "name": "Priya Das",
+    "segment": "consumer",
+    "orders": 33,
+    "value": 171207,
+    "shippedValue": 105642.75
+   },
+   {
+    "customerId": "C-4985",
+    "name": "Omar Hossain",
+    "segment": "consumer",
+    "orders": 27,
+    "value": 152148.35,
+    "shippedValue": 72617.85
+   },
+   {
+    "customerId": "C-3717",
+    "name": "Arif Khan",
+    "segment": "consumer",
+    "orders": 25,
+    "value": 149751.6,
+    "shippedValue": 90439.6
+   },
+   {
+    "customerId": "C-5091",
+    "name": "Sadia Khan",
+    "segment": "consumer",
+    "orders": 26,
+    "value": 144570.90000000002,
+    "shippedValue": 88376.75
+   },
+   {
+    "customerId": "C-2240",
+    "name": "Nabil Hossain",
+    "segment": "consumer",
+    "orders": 20,
+    "value": 137292.1,
+    "shippedValue": 58007.149999999994
+   },
+   {
+    "customerId": "C-4168",
+    "name": "Shirin Begum",
+    "segment": "consumer",
+    "orders": 26,
+    "value": 137053.75,
+    "shippedValue": 79551.6
+   },
+   {
+    "customerId": "C-5861",
+    "name": "Akter Stores",
+    "segment": "business",
+    "orders": 24,
+    "value": 136903.9,
+    "shippedValue": 68509.6
+   },
+   {
+    "customerId": "C-1547",
+    "name": "Zara Karim",
+    "segment": "consumer",
+    "orders": 22,
+    "value": 135687.4,
+    "shippedValue": 70082.95
+   }
+  ],
+  "insights": [
+   {
+    "severity": "critical",
+    "title": "ELC-001 blocks 224 orders worth $3,274,708",
+    "detail": "Receive at least 1881 unit(s) of ELC-001 to fill every waiting order for it."
+   },
+   {
+    "severity": "critical",
+    "title": "ELC-003 blocks 42 orders worth $1,093,141",
+    "detail": "Receive at least 460 unit(s) of ELC-003 to fill every waiting order for it."
+   },
+   {
+    "severity": "critical",
+    "title": "ELC-005 blocks 34 orders worth $990,313",
+    "detail": "Receive at least 462 unit(s) of ELC-005 to fill every waiting order for it."
+   },
+   {
+    "severity": "warning",
+    "title": "112 products at or below the reorder point",
+    "detail": "GRO-042 (order 120), GRO-029 (order 59), HOM-055 (order 39), CLO-042 (order 58)."
+   },
+   {
+    "severity": "warning",
+    "title": "86 products will run out within a week at the current pace",
+    "detail": "ELC-001: 0 days, ELC-005: 0.3 days, ELC-003: 0.2 days, ELC-013: 0.9 days."
+   },
+   {
+    "severity": "warning",
+    "title": "SYL-EAST is 90% full",
+    "detail": "6027 of 6700 units used. Receive into another storage or raise its capacity."
+   },
+   {
+    "severity": "warning",
+    "title": "DHK-HUB is 89.9% full",
+    "detail": "7013 of 7800 units used. Receive into another storage or raise its capacity."
+   },
+   {
+    "severity": "warning",
+    "title": "CTG-EAST is 89.1% full",
+    "detail": "5614 of 6300 units used. Receive into another storage or raise its capacity."
+   },
+   {
+    "severity": "warning",
+    "title": "KHL-HUB is 88.8% full",
+    "detail": "6397 of 7200 units used. Receive into another storage or raise its capacity."
+   },
+   {
+    "severity": "info",
+    "title": "1047 orders ($2,952,922) ready to ship",
+    "detail": "Their stock is already reserved."
+   }
+  ],
+  "sql": {
+   "v_order_pipeline": "\n-- Orders, units and money per status\nSELECT status,\n       COUNT(*)         AS orders,\n       SUM(units)       AS units,\n       SUM(total_cents) AS value_cents\nFROM orders\nGROUP BY status",
+   "v_fill_rate": "\n-- Units customers ordered, and how many of them are reserved or shipped\nSELECT COALESCE(SUM(l.quantity), 0)      AS ordered_units,\n       COALESCE(SUM(l.allocated_qty), 0) AS covered_units\nFROM order_lines l\nJOIN orders o ON o.order_id = l.order_id\nWHERE o.status <> 'cancelled'",
+   "v_daily_activity": "\n-- Last 14 days, one row per day even when nothing happened\nWITH days AS (\n  SELECT d::date AS day\n  FROM generate_series(CURRENT_DATE - 13, CURRENT_DATE, interval '1 day') AS d\n),\ncreated AS (\n  SELECT created_at::date AS day, COUNT(*) AS n\n  FROM orders\n  WHERE created_at >= CURRENT_DATE - 13\n  GROUP BY 1\n),\nmoves AS (\n  SELECT created_at::date AS day,\n         SUM(delta_on_hand)  FILTER (WHERE reason = 'receive') AS received,\n         -SUM(delta_on_hand) FILTER (WHERE reason = 'ship')    AS shipped\n  FROM stock_movements\n  WHERE created_at >= CURRENT_DATE - 13\n  GROUP BY 1\n)\nSELECT to_char(d.day, 'YYYY-MM-DD') AS day,\n       COALESCE(c.n, 0)             AS orders_created,\n       COALESCE(m.received, 0)      AS units_received,\n       COALESCE(m.shipped, 0)       AS units_shipped\nFROM days d\nLEFT JOIN created c ON c.day = d.day\nLEFT JOIN moves   m ON m.day = d.day",
+   "v_product_demand": "\n-- Per product: units that open orders still need, and units shipped lately\nWITH demand AS (\n  SELECT l.sku,\n         SUM(l.quantity - l.allocated_qty) AS open_demand,\n         COUNT(*)                          AS open_orders\n  FROM orders o\n  JOIN order_lines l ON l.order_id = o.order_id\n  WHERE o.status IN ('pending', 'backordered')\n  GROUP BY l.sku\n),\nusage AS (\n  SELECT sku, -SUM(delta_on_hand) AS shipped_14d\n  FROM stock_movements\n  WHERE reason = 'ship' AND created_at >= now() - interval '14 days'\n  GROUP BY sku\n)\nSELECT COALESCE(d.sku, u.sku)     AS sku,\n       COALESCE(d.open_demand, 0) AS open_demand,\n       COALESCE(d.open_orders, 0) AS open_orders,\n       COALESCE(u.shipped_14d, 0) AS shipped_14d\nFROM demand d\nFULL JOIN usage u ON u.sku = d.sku",
+   "v_customer_totals": "\n-- Order value per customer (cancelled orders are not counted)\nSELECT customer_id,\n       MAX(customer_name)    AS customer_name,\n       MAX(customer_segment) AS segment,\n       COUNT(*)              AS orders,\n       SUM(total_cents)      AS value_cents,\n       COALESCE(SUM(total_cents) FILTER (WHERE status = 'shipped'), 0) AS shipped_cents\nFROM orders\nWHERE status <> 'cancelled'\nGROUP BY customer_id"
+  },
+  "stale": false
+ },
+ "orders": {
+  "items": [
+   {
+    "orderId": "DHK-ORD-63440",
+    "regionId": "DHK",
+    "customerId": "C-2325",
+    "customerName": "Ahmed Mart",
+    "customerSegment": "business",
+    "status": "pending",
+    "priority": "standard",
+    "orderDate": "2026-12-15",
+    "note": null,
+    "units": 12,
+    "total": 686.45,
+    "remoteShards": [],
+    "createdAt": "2026-12-15T13:08:04.250Z",
+    "version": 1
+   },
+   {
+    "orderId": "DHK-ORD-63439",
+    "regionId": "DHK",
+    "customerId": "C-1691",
+    "customerName": "Roy Enterprise",
+    "customerSegment": "enterprise",
+    "status": "allocated",
+    "priority": "vip",
+    "orderDate": "2026-12-15",
+    "note": null,
+    "units": 20,
+    "total": 8464.85,
+    "remoteShards": [],
+    "createdAt": "2026-12-15T13:05:13.010Z",
+    "version": 1
+   },
+   {
+    "orderId": "SYL-ORD-63438",
+    "regionId": "SYL",
+    "customerId": "C-2401",
+    "customerName": "Hossain Stores",
+    "customerSegment": "business",
+    "status": "allocated",
+    "priority": "standard",
+    "orderDate": "2026-12-15",
+    "note": null,
+    "units": 1,
+    "total": 56,
+    "remoteShards": [],
+    "createdAt": "2026-12-15T13:03:17.248Z",
+    "version": 1
+   },
+   {
+    "orderId": "DHK-ORD-63437",
+    "regionId": "DHK",
+    "customerId": "C-3200",
+    "customerName": "Sajid Roy",
+    "customerSegment": "consumer",
+    "status": "allocated",
+    "priority": "standard",
+    "orderDate": "2026-12-15",
+    "note": null,
+    "units": 12,
+    "total": 5671.2,
+    "remoteShards": [],
+    "createdAt": "2026-12-15T13:00:17.873Z",
+    "version": 1
+   },
+   {
+    "orderId": "DHK-ORD-63436",
+    "regionId": "DHK",
+    "customerId": "C-1716",
+    "customerName": "Sajid Ahmed",
+    "customerSegment": "consumer",
+    "status": "allocated",
+    "priority": "standard",
+    "orderDate": "2026-12-15",
+    "note": null,
+    "units": 19,
+    "total": 2927.85,
+    "remoteShards": [],
+    "createdAt": "2026-12-15T12:58:04.778Z",
+    "version": 1
+   },
+   {
+    "orderId": "SYL-ORD-63435",
+    "regionId": "SYL",
+    "customerId": "C-2158",
+    "customerName": "Islam Brothers",
+    "customerSegment": "business",
+    "status": "shipped",
+    "priority": "standard",
+    "orderDate": "2026-12-15",
+    "note": null,
+    "units": 6,
+    "total": 846.55,
+    "remoteShards": [
+     1
+    ],
+    "createdAt": "2026-12-15T12:55:58.935Z",
+    "version": 1
+   },
+   {
+    "orderId": "CTG-ORD-38560",
+    "regionId": "CTG",
+    "customerId": "C-2947",
+    "customerName": "Tania Begum",
+    "customerSegment": "consumer",
+    "status": "pending",
+    "priority": "expedite",
+    "orderDate": "2026-12-15",
+    "note": null,
+    "units": 12,
+    "total": 9738.1,
+    "remoteShards": [],
+    "createdAt": "2026-12-15T12:53:12.951Z",
+    "version": 1
+   },
+   {
+    "orderId": "SYL-ORD-63434",
+    "regionId": "SYL",
+    "customerId": "C-2792",
+    "customerName": "Hasan Chowdhury",
+    "customerSegment": "consumer",
+    "status": "allocated",
+    "priority": "expedite",
+    "orderDate": "2026-12-15",
+    "note": null,
+    "units": 8,
+    "total": 2309.75,
+    "remoteShards": [],
+    "createdAt": "2026-12-15T12:49:32.457Z",
+    "version": 1
+   },
+   {
+    "orderId": "DHK-ORD-63433",
+    "regionId": "DHK",
+    "customerId": "C-5865",
+    "customerName": "Haque Retail",
+    "customerSegment": "business",
+    "status": "pending",
+    "priority": "standard",
+    "orderDate": "2026-12-15",
+    "note": null,
+    "units": 5,
+    "total": 3765.75,
+    "remoteShards": [],
+    "createdAt": "2026-12-15T12:47:25.996Z",
+    "version": 1
+   },
+   {
+    "orderId": "KHL-ORD-38559",
+    "regionId": "KHL",
+    "customerId": "C-4419",
+    "customerName": "Islam Mart",
+    "customerSegment": "business",
+    "status": "allocated",
+    "priority": "standard",
+    "orderDate": "2026-12-15",
+    "note": null,
+    "units": 4,
+    "total": 127.4,
+    "remoteShards": [],
+    "createdAt": "2026-12-15T12:46:42.223Z",
+    "version": 1
+   },
+   {
+    "orderId": "KHL-ORD-38558",
+    "regionId": "KHL",
+    "customerId": "C-5514",
+    "customerName": "Shirin Begum",
+    "customerSegment": "consumer",
+    "status": "pending",
+    "priority": "standard",
+    "orderDate": "2026-12-15",
+    "note": null,
+    "units": 7,
+    "total": 2972.6,
+    "remoteShards": [],
+    "createdAt": "2026-12-15T12:42:20.642Z",
+    "version": 1
+   },
+   {
+    "orderId": "KHL-ORD-38557",
+    "regionId": "KHL",
+    "customerId": "C-5119",
+    "customerName": "Jamal Roy",
+    "customerSegment": "consumer",
+    "status": "cancelled",
+    "priority": "standard",
+    "orderDate": "2026-12-15",
+    "note": null,
+    "units": 5,
+    "total": 750,
+    "remoteShards": [],
+    "createdAt": "2026-12-15T12:39:35.009Z",
+    "version": 1
+   }
+  ],
+  "total": 100000,
+  "nextCursor": "MTc5NzMzODM3NTAwOXxLSEwtT1JELTM4NTU3",
+  "unavailableShards": []
+ },
+ "pendingOrder": {
+  "orderId": "DHK-ORD-63440",
+  "regionId": "DHK",
+  "customerId": "C-2325",
+  "customerName": "Ahmed Mart",
+  "customerSegment": "business",
+  "status": "pending",
+  "priority": "standard",
+  "orderDate": "2026-12-15",
+  "note": null,
+  "units": 12,
+  "total": 686.45,
+  "remoteShards": [],
+  "createdAt": "2026-12-15T13:08:04.250Z",
+  "version": 1,
+  "homeShard": 0,
+  "lines": [
+   {
+    "lineNo": 1,
+    "sku": "GRO-084",
+    "productName": "Pro Honey 500g 2",
+    "quantity": 5,
+    "unitPrice": 28.5,
+    "allocatedQty": 0,
+    "shippedQty": 0
+   },
+   {
+    "lineNo": 2,
+    "sku": "GRO-003",
+    "productName": "Classic Mustard Oil 1L",
+    "quantity": 2,
+    "unitPrice": 31.85,
+    "allocatedQty": 0,
+    "shippedQty": 0
+   },
+   {
+    "lineNo": 3,
+    "sku": "CLO-048",
+    "productName": "Prime T-Shirt",
+    "quantity": 5,
+    "unitPrice": 96.05,
+    "allocatedQty": 0,
+    "shippedQty": 0
+   }
+  ],
+  "reservations": [],
+  "shipments": [],
+  "unavailableShards": []
+ },
+ "crossShardOrder": {
+  "orderId": "SYL-ORD-63435",
+  "regionId": "SYL",
+  "customerId": "C-2158",
+  "customerName": "Islam Brothers",
+  "customerSegment": "business",
+  "status": "shipped",
+  "priority": "standard",
+  "orderDate": "2026-12-15",
+  "note": null,
+  "units": 6,
+  "total": 846.55,
+  "remoteShards": [
+   1
+  ],
+  "createdAt": "2026-12-15T12:55:58.935Z",
+  "version": 1,
+  "homeShard": 0,
+  "lines": [
+   {
+    "lineNo": 1,
+    "sku": "HOM-015",
+    "productName": "Lite Desk Lamp",
+    "quantity": 1,
+    "unitPrice": 261,
+    "allocatedQty": 1,
+    "shippedQty": 1
+   },
+   {
+    "lineNo": 2,
+    "sku": "GRO-021",
+    "productName": "Lite Honey 500g",
+    "quantity": 3,
+    "unitPrice": 8.75,
+    "allocatedQty": 3,
+    "shippedQty": 3
+   },
+   {
+    "lineNo": 3,
+    "sku": "HOM-044",
+    "productName": "Prime Bed Sheet",
+    "quantity": 2,
+    "unitPrice": 279.65,
+    "allocatedQty": 2,
+    "shippedQty": 2
+   }
+  ],
+  "reservations": [
+   {
+    "lineNo": 1,
+    "sku": "HOM-015",
+    "storageId": "SYL-HUB",
+    "quantity": 1,
+    "status": "shipped",
+    "shardId": 0
+   },
+   {
+    "lineNo": 2,
+    "sku": "GRO-021",
+    "storageId": "SYL-EAST",
+    "quantity": 3,
+    "status": "shipped",
+    "shardId": 0
+   },
+   {
+    "lineNo": 3,
+    "sku": "HOM-044",
+    "storageId": "KHL-HUB",
+    "quantity": 2,
+    "status": "shipped",
+    "shardId": 1
+   }
+  ],
+  "shipments": [
+   {
+    "shipmentId": "SYL-SHP-108451",
+    "storageId": "SYL-HUB",
+    "units": 1,
+    "status": "shipped",
+    "shardId": 0
+   },
+   {
+    "shipmentId": "SYL-SHP-108452",
+    "storageId": "SYL-EAST",
+    "units": 3,
+    "status": "shipped",
+    "shardId": 0
+   },
+   {
+    "shipmentId": "KHL-SHP-69261",
+    "storageId": "KHL-HUB",
+    "units": 2,
+    "status": "shipped",
+    "shardId": 1
+   }
+  ],
+  "unavailableShards": []
+ },
+ "products": {
+  "unavailableShards": [],
+  "items": [
+   {
+    "sku": "CLO-001",
+    "name": "Classic Cotton Shirt",
+    "category": "Clothing",
+    "unitPrice": 209.6,
+    "reorderPoint": 100,
+    "archived": false,
+    "version": 1,
+    "onHand": 325,
+    "reserved": 147
+   },
+   {
+    "sku": "CLO-002",
+    "name": "Classic Panjabi",
+    "category": "Clothing",
+    "unitPrice": 176.05,
+    "reorderPoint": 20,
+    "archived": false,
+    "version": 1,
+    "onHand": 156,
+    "reserved": 96
+   },
+   {
+    "sku": "CLO-003",
+    "name": "Classic Jacket",
+    "category": "Clothing",
+    "unitPrice": 204.2,
+    "reorderPoint": 110,
+    "archived": false,
+    "version": 1,
+    "onHand": 231,
+    "reserved": 49
+   },
+   {
+    "sku": "CLO-004",
+    "name": "Classic Scarf",
+    "category": "Clothing",
+    "unitPrice": 194.3,
+    "reorderPoint": 60,
+    "archived": false,
+    "version": 1,
+    "onHand": 187,
+    "reserved": 51
+   },
+   {
+    "sku": "CLO-005",
+    "name": "Classic Jeans",
+    "category": "Clothing",
+    "unitPrice": 262.9,
+    "reorderPoint": 100,
+    "archived": false,
+    "version": 1,
+    "onHand": 282,
+    "reserved": 44
+   },
+   {
+    "sku": "CLO-006",
+    "name": "Classic T-Shirt",
+    "category": "Clothing",
+    "unitPrice": 65.9,
+    "reorderPoint": 20,
+    "archived": false,
+    "version": 1,
+    "onHand": 99,
+    "reserved": 57
+   },
+   {
+    "sku": "CLO-007",
+    "name": "Classic Socks Pack",
+    "category": "Clothing",
+    "unitPrice": 291.05,
+    "reorderPoint": 80,
+    "archived": false,
+    "version": 1,
+    "onHand": 219,
+    "reserved": 33
+   },
+   {
+    "sku": "CLO-008",
+    "name": "Pro Cotton Shirt",
+    "category": "Clothing",
+    "unitPrice": 286.7,
+    "reorderPoint": 120,
+    "archived": false,
+    "version": 1,
+    "onHand": 119,
+    "reserved": 15
+   },
+   {
+    "sku": "CLO-009",
+    "name": "Pro Panjabi",
+    "category": "Clothing",
+    "unitPrice": 298,
+    "reorderPoint": 110,
+    "archived": false,
+    "version": 1,
+    "onHand": 282,
+    "reserved": 13
+   },
+   {
+    "sku": "CLO-010",
+    "name": "Pro Jacket",
+    "category": "Clothing",
+    "unitPrice": 193.85,
+    "reorderPoint": 80,
+    "archived": false,
+    "version": 1,
+    "onHand": 152,
+    "reserved": 12
+   },
+   {
+    "sku": "CLO-011",
+    "name": "Pro Scarf",
+    "category": "Clothing",
+    "unitPrice": 253.6,
+    "reorderPoint": 90,
+    "archived": false,
+    "version": 1,
+    "onHand": 151,
+    "reserved": 28
+   },
+   {
+    "sku": "CLO-012",
+    "name": "Pro Jeans",
+    "category": "Clothing",
+    "unitPrice": 295.55,
+    "reorderPoint": 30,
+    "archived": false,
+    "version": 1,
+    "onHand": 100,
+    "reserved": 30
+   }
+  ]
+ },
+ "customers": {
+  "total": 5000,
+  "items": [
+   {
+    "customerId": "C-1795",
+    "name": "Ahmed Agency",
+    "email": "omar.ahmed.1795@example.com",
+    "segment": "business",
+    "city": "Dhaka",
+    "version": 1,
+    "orderCount": 18
+   },
+   {
+    "customerId": "C-1863",
+    "name": "Ahmed Agency",
+    "email": "nabil.ahmed.1863@example.com",
+    "segment": "enterprise",
+    "city": "Dhaka",
+    "version": 1,
+    "orderCount": 28
+   },
+   {
+    "customerId": "C-2309",
+    "name": "Ahmed Agency",
+    "email": "omar.ahmed.2309@example.com",
+    "segment": "business",
+    "city": "Dhaka",
+    "version": 1,
+    "orderCount": 24
+   },
+   {
+    "customerId": "C-2334",
+    "name": "Ahmed Agency",
+    "email": "ruma.ahmed.2334@example.com",
+    "segment": "business",
+    "city": "Dhaka",
+    "version": 1,
+    "orderCount": 20
+   },
+   {
+    "customerId": "C-2564",
+    "name": "Ahmed Agency",
+    "email": "rakib.ahmed.2564@example.com",
+    "segment": "business",
+    "city": "Khulna",
+    "version": 1,
+    "orderCount": 22
+   },
+   {
+    "customerId": "C-2689",
+    "name": "Ahmed Agency",
+    "email": "hasan.ahmed.2689@example.com",
+    "segment": "enterprise",
+    "city": "Dhaka",
+    "version": 1,
+    "orderCount": 15
+   },
+   {
+    "customerId": "C-2858",
+    "name": "Ahmed Agency",
+    "email": "zara.ahmed.2858@example.com",
+    "segment": "business",
+    "city": "Khulna",
+    "version": 1,
+    "orderCount": 23
+   },
+   {
+    "customerId": "C-4802",
+    "name": "Ahmed Agency",
+    "email": "rakib.ahmed.4802@example.com",
+    "segment": "enterprise",
+    "city": "Dhaka",
+    "version": 1,
+    "orderCount": 18
+   },
+   {
+    "customerId": "C-5592",
+    "name": "Ahmed Agency",
+    "email": "farhana.ahmed.5592@example.com",
+    "segment": "business",
+    "city": "Dhaka",
+    "version": 1,
+    "orderCount": 32
+   },
+   {
+    "customerId": "C-5736",
+    "name": "Ahmed Agency",
+    "email": "imran.ahmed.5736@example.com",
+    "segment": "business",
+    "city": "Sylhet",
+    "version": 1,
+    "orderCount": 17
+   }
+  ]
+ },
+ "storages": {
+  "items": [
+   {
+    "storageId": "CTG-MAIN",
+    "regionId": "CTG",
+    "name": "Chattogram Main Warehouse",
+    "capacityUnits": 8800,
+    "pickPriority": 1,
+    "version": 2,
+    "usedUnits": 4811,
+    "skuCount": 160,
+    "shardId": 1
+   },
+   {
+    "storageId": "CTG-EAST",
+    "regionId": "CTG",
+    "name": "Chattogram East Depot",
+    "capacityUnits": 6300,
+    "pickPriority": 2,
+    "version": 2,
+    "usedUnits": 5614,
+    "skuCount": 167,
+    "shardId": 1
+   },
+   {
+    "storageId": "CTG-HUB",
+    "regionId": "CTG",
+    "name": "Chattogram Delivery Hub",
+    "capacityUnits": 8500,
+    "pickPriority": 3,
+    "version": 2,
+    "usedUnits": 6061,
+    "skuCount": 164,
+    "shardId": 1
+   },
+   {
+    "storageId": "DHK-MAIN",
+    "regionId": "DHK",
+    "name": "Dhaka Main Warehouse",
+    "capacityUnits": 10500,
+    "pickPriority": 1,
+    "version": 2,
+    "usedUnits": 5775,
+    "skuCount": 164,
+    "shardId": 0
+   },
+   {
+    "storageId": "DHK-EAST",
+    "regionId": "DHK",
+    "name": "Dhaka East Depot",
+    "capacityUnits": 9200,
+    "pickPriority": 2,
+    "version": 2,
+    "usedUnits": 6577,
+    "skuCount": 166,
+    "shardId": 0
+   },
+   {
+    "storageId": "DHK-HUB",
+    "regionId": "DHK",
+    "name": "Dhaka Delivery Hub",
+    "capacityUnits": 7800,
+    "pickPriority": 3,
+    "version": 2,
+    "usedUnits": 7013,
+    "skuCount": 164,
+    "shardId": 0
+   },
+   {
+    "storageId": "KHL-MAIN",
+    "regionId": "KHL",
+    "name": "Khulna Main Warehouse",
+    "capacityUnits": 9100,
+    "pickPriority": 1,
+    "version": 2,
+    "usedUnits": 5002,
+    "skuCount": 160,
+    "shardId": 1
+   },
+   {
+    "storageId": "KHL-EAST",
+    "regionId": "KHL",
+    "name": "Khulna East Depot",
+    "capacityUnits": 8200,
+    "pickPriority": 2,
+    "version": 2,
+    "usedUnits": 5848,
+    "skuCount": 167,
+    "shardId": 1
+   },
+   {
+    "storageId": "KHL-HUB",
+    "regionId": "KHL",
+    "name": "Khulna Delivery Hub",
+    "capacityUnits": 7200,
+    "pickPriority": 3,
+    "version": 2,
+    "usedUnits": 6397,
+    "skuCount": 166,
+    "shardId": 1
+   },
+   {
+    "storageId": "SYL-MAIN",
+    "regionId": "SYL",
+    "name": "Sylhet Main Warehouse",
+    "capacityUnits": 6800,
+    "pickPriority": 1,
+    "version": 2,
+    "usedUnits": 4846,
+    "skuCount": 156,
+    "shardId": 0
+   },
+   {
+    "storageId": "SYL-EAST",
+    "regionId": "SYL",
+    "name": "Sylhet East Depot",
+    "capacityUnits": 6700,
+    "pickPriority": 2,
+    "version": 2,
+    "usedUnits": 6027,
+    "skuCount": 167,
+    "shardId": 0
+   },
+   {
+    "storageId": "SYL-HUB",
+    "regionId": "SYL",
+    "name": "Sylhet Delivery Hub",
+    "capacityUnits": 12400,
+    "pickPriority": 3,
+    "version": 2,
+    "usedUnits": 6809,
+    "skuCount": 165,
+    "shardId": 0
+   }
+  ],
+  "unavailableShards": []
+ },
+ "stock": {
+  "unavailableShards": [],
+  "more": true,
+  "items": [
+   {
+    "storageId": "CTG-MAIN",
+    "sku": "CLO-001",
+    "productName": "Classic Cotton Shirt",
+    "onHand": 68,
+    "reserved": 45,
+    "available": 23,
+    "reorderPoint": 100
+   },
+   {
+    "storageId": "DHK-MAIN",
+    "sku": "CLO-001",
+    "productName": "Classic Cotton Shirt",
+    "onHand": 88,
+    "reserved": 72,
+    "available": 16,
+    "reorderPoint": 100
+   },
+   {
+    "storageId": "KHL-MAIN",
+    "sku": "CLO-001",
+    "productName": "Classic Cotton Shirt",
+    "onHand": 50,
+    "reserved": 10,
+    "available": 40,
+    "reorderPoint": 100
+   },
+   {
+    "storageId": "SYL-MAIN",
+    "sku": "CLO-001",
+    "productName": "Classic Cotton Shirt",
+    "onHand": 119,
+    "reserved": 20,
+    "available": 99,
+    "reorderPoint": 100
+   },
+   {
+    "storageId": "CTG-MAIN",
+    "sku": "CLO-002",
+    "productName": "Classic Panjabi",
+    "onHand": 27,
+    "reserved": 22,
+    "available": 5,
+    "reorderPoint": 20
+   },
+   {
+    "storageId": "DHK-MAIN",
+    "sku": "CLO-002",
+    "productName": "Classic Panjabi",
+    "onHand": 51,
+    "reserved": 32,
+    "available": 19,
+    "reorderPoint": 20
+   },
+   {
+    "storageId": "KHL-MAIN",
+    "sku": "CLO-002",
+    "productName": "Classic Panjabi",
+    "onHand": 33,
+    "reserved": 15,
+    "available": 18,
+    "reorderPoint": 20
+   },
+   {
+    "storageId": "SYL-MAIN",
+    "sku": "CLO-002",
+    "productName": "Classic Panjabi",
+    "onHand": 45,
+    "reserved": 27,
+    "available": 18,
+    "reorderPoint": 20
+   },
+   {
+    "storageId": "CTG-MAIN",
+    "sku": "CLO-003",
+    "productName": "Classic Jacket",
+    "onHand": 12,
+    "reserved": 7,
+    "available": 5,
+    "reorderPoint": 110
+   },
+   {
+    "storageId": "DHK-MAIN",
+    "sku": "CLO-003",
+    "productName": "Classic Jacket",
+    "onHand": 39,
+    "reserved": 10,
+    "available": 29,
+    "reorderPoint": 110
+   },
+   {
+    "storageId": "KHL-MAIN",
+    "sku": "CLO-003",
+    "productName": "Classic Jacket",
+    "onHand": 119,
+    "reserved": 21,
+    "available": 98,
+    "reorderPoint": 110
+   },
+   {
+    "storageId": "SYL-MAIN",
+    "sku": "CLO-003",
+    "productName": "Classic Jacket",
+    "onHand": 61,
+    "reserved": 11,
+    "available": 50,
+    "reorderPoint": 110
+   }
+  ]
+ },
+ "movements": {
+  "items": [
+   {
+    "movementId": "178816",
+    "storageId": "KHL-MAIN",
+    "sku": "ELC-006",
+    "reason": "receive",
+    "deltaOnHand": 77,
+    "deltaReserved": 0,
+    "ref": null,
+    "note": "Sample delivery",
+    "createdAt": "2026-12-15T13:11:00.025Z",
+    "id": "1-178816"
+   },
+   {
+    "movementId": "178876",
+    "storageId": "CTG-HUB",
+    "sku": "HLT-068",
+    "reason": "receive",
+    "deltaOnHand": 21,
+    "deltaReserved": 0,
+    "ref": null,
+    "note": "Sample delivery",
+    "createdAt": "2026-12-15T13:11:00.025Z",
+    "id": "1-178876"
+   },
+   {
+    "movementId": "178936",
+    "storageId": "CTG-EAST",
+    "sku": "GRO-036",
+    "reason": "receive",
+    "deltaOnHand": 31,
+    "deltaReserved": 0,
+    "ref": null,
+    "note": "Sample delivery",
+    "createdAt": "2026-12-15T13:11:00.025Z",
+    "id": "1-178936"
+   },
+   {
+    "movementId": "178996",
+    "storageId": "CTG-MAIN",
+    "sku": "ELC-076",
+    "reason": "receive",
+    "deltaOnHand": 17,
+    "deltaReserved": 0,
+    "ref": null,
+    "note": "Sample delivery",
+    "createdAt": "2026-12-15T13:11:00.025Z",
+    "id": "1-178996"
+   },
+   {
+    "movementId": "179056",
+    "storageId": "KHL-HUB",
+    "sku": "HOM-005",
+    "reason": "receive",
+    "deltaOnHand": 81,
+    "deltaReserved": 0,
+    "ref": null,
+    "note": "Sample delivery",
+    "createdAt": "2026-12-15T13:11:00.025Z",
+    "id": "1-179056"
+   },
+   {
+    "movementId": "179116",
+    "storageId": "CTG-HUB",
+    "sku": "HLT-013",
+    "reason": "receive",
+    "deltaOnHand": 38,
+    "deltaReserved": 0,
+    "ref": null,
+    "note": "Sample delivery",
+    "createdAt": "2026-12-15T13:11:00.025Z",
+    "id": "1-179116"
+   },
+   {
+    "movementId": "179176",
+    "storageId": "KHL-EAST",
+    "sku": "OFF-012",
+    "reason": "receive",
+    "deltaOnHand": 43,
+    "deltaReserved": 0,
+    "ref": null,
+    "note": "Sample delivery",
+    "createdAt": "2026-12-15T13:11:00.025Z",
+    "id": "1-179176"
+   },
+   {
+    "movementId": "179236",
+    "storageId": "KHL-MAIN",
+    "sku": "CLO-041",
+    "reason": "receive",
+    "deltaOnHand": 27,
+    "deltaReserved": 0,
+    "ref": null,
+    "note": "Sample delivery",
+    "createdAt": "2026-12-15T13:11:00.025Z",
+    "id": "1-179236"
+   }
+  ],
+  "unavailableShards": []
+ },
+ "shipments": {
+  "items": [
+   {
+    "shipmentId": "SYL-SHP-108460",
+    "orderId": "DHK-ORD-63439",
+    "storageId": "SYL-HUB",
+    "allocationId": "25c63ac2-6d21-4766-82f5-035405f6f662",
+    "units": 6,
+    "status": "created",
+    "createdAt": "2026-12-15T13:05:13.010Z",
+    "shippedAt": null,
+    "shardId": 0
+   },
+   {
+    "shipmentId": "DHK-SHP-108459",
+    "orderId": "DHK-ORD-63439",
+    "storageId": "DHK-EAST",
+    "allocationId": "25c63ac2-6d21-4766-82f5-035405f6f662",
+    "units": 5,
+    "status": "packed",
+    "createdAt": "2026-12-15T13:05:13.010Z",
+    "shippedAt": null,
+    "shardId": 0
+   },
+   {
+    "shipmentId": "DHK-SHP-108458",
+    "orderId": "DHK-ORD-63439",
+    "storageId": "DHK-MAIN",
+    "allocationId": "25c63ac2-6d21-4766-82f5-035405f6f662",
+    "units": 9,
+    "status": "created",
+    "createdAt": "2026-12-15T13:05:13.010Z",
+    "shippedAt": null,
+    "shardId": 0
+   },
+   {
+    "shipmentId": "SYL-SHP-108457",
+    "orderId": "SYL-ORD-63438",
+    "storageId": "SYL-HUB",
+    "allocationId": "bd21d5bf-9bad-4a41-8f3f-20b178f6d30d",
+    "units": 1,
+    "status": "created",
+    "createdAt": "2026-12-15T13:03:17.248Z",
+    "shippedAt": null,
+    "shardId": 0
+   },
+   {
+    "shipmentId": "DHK-SHP-108456",
+    "orderId": "DHK-ORD-63437",
+    "storageId": "DHK-EAST",
+    "allocationId": "a2dcf692-6070-4be0-8540-e5b7e03481a9",
+    "units": 3,
+    "status": "packed",
+    "createdAt": "2026-12-15T13:00:17.873Z",
+    "shippedAt": null,
+    "shardId": 0
+   },
+   {
+    "shipmentId": "DHK-SHP-108455",
+    "orderId": "DHK-ORD-63437",
+    "storageId": "DHK-MAIN",
+    "allocationId": "a2dcf692-6070-4be0-8540-e5b7e03481a9",
+    "units": 9,
+    "status": "created",
+    "createdAt": "2026-12-15T13:00:17.873Z",
+    "shippedAt": null,
+    "shardId": 0
+   },
+   {
+    "shipmentId": "DHK-SHP-108454",
+    "orderId": "DHK-ORD-63436",
+    "storageId": "DHK-HUB",
+    "allocationId": "5b71b5b7-7c00-49bc-8b2f-1bf50174f7a4",
+    "units": 2,
+    "status": "created",
+    "createdAt": "2026-12-15T12:58:04.778Z",
+    "shippedAt": null,
+    "shardId": 0
+   },
+   {
+    "shipmentId": "DHK-SHP-108453",
+    "orderId": "DHK-ORD-63436",
+    "storageId": "DHK-MAIN",
+    "allocationId": "5b71b5b7-7c00-49bc-8b2f-1bf50174f7a4",
+    "units": 17,
+    "status": "packed",
+    "createdAt": "2026-12-15T12:58:04.778Z",
+    "shippedAt": null,
+    "shardId": 0
+   },
+   {
+    "shipmentId": "SYL-SHP-108452",
+    "orderId": "SYL-ORD-63435",
+    "storageId": "SYL-EAST",
+    "allocationId": "9b8fbb2d-44bc-4e48-8bec-3cd97950cb6f",
+    "units": 3,
+    "status": "shipped",
+    "createdAt": "2026-12-15T12:55:58.935Z",
+    "shippedAt": "2026-12-15T13:10:13.426Z",
+    "shardId": 0
+   },
+   {
+    "shipmentId": "SYL-SHP-108451",
+    "orderId": "SYL-ORD-63435",
+    "storageId": "SYL-HUB",
+    "allocationId": "9b8fbb2d-44bc-4e48-8bec-3cd97950cb6f",
+    "units": 1,
+    "status": "shipped",
+    "createdAt": "2026-12-15T12:55:58.935Z",
+    "shippedAt": "2026-12-15T13:10:13.426Z",
+    "shardId": 0
+   }
+  ],
+  "nextCursor": "MTc5NzMzOTM1ODkzNXxTWUwtU0hQLTEwODQ1MQ",
+  "total": 175721,
+  "unavailableShards": []
+ },
+ "latestImport": {
+  "job": {
+   "jobId": 1,
+   "orderCount": 100000,
+   "status": "done",
+   "progress": 100,
+   "message": "Loaded 100,000 orders",
+   "createdAt": "2026-12-15T13:10:12.991Z",
+   "finishedAt": "2026-12-15T13:11:00.901Z"
+  }
+ },
+ "monitoring": {
+  "catalog": {
+   "up": true,
+   "sizeMb": 10,
+   "connections": 3,
+   "rowsRead": 49310,
+   "rowsWritten": 6344,
+   "cacheHitPct": 98.7,
+   "following": null,
+   "lagSeconds": null
+  },
+  "shards": [
+   {
+    "shardId": 0,
+    "regions": [
+     "Dhaka",
+     "Sylhet"
+    ],
+    "primary": {
+     "up": true,
+     "sizeMb": 211,
+     "connections": 2,
+     "rowsRead": 2521067,
+     "rowsWritten": 762175,
+     "cacheHitPct": 99.1,
+     "following": null,
+     "lagSeconds": null
+    },
+    "replica": {
+     "up": true,
+     "sizeMb": 211,
+     "connections": 9,
+     "rowsRead": 3366955,
+     "rowsWritten": 0,
+     "cacheHitPct": 59.2,
+     "following": true,
+     "lagSeconds": 0
+    },
+    "rows": [
+     {
+      "table": "storages",
+      "rows": 6
+     },
+     {
+      "table": "inventory",
+      "rows": 1000
+     },
+     {
+      "table": "orders",
+      "rows": 62440
+     },
+     {
+      "table": "shipments",
+      "rows": 107460
+     },
+     {
+      "table": "reservations",
+      "rows": 144241
+     },
+     {
+      "table": "order_lines",
+      "rows": 156218
+     },
+     {
+      "table": "stock_movements",
+      "rows": 288863
+     }
+    ],
+    "waitingSagas": 0
+   },
+   {
+    "shardId": 1,
+    "regions": [
+     "Chattogram",
+     "Khulna"
+    ],
+    "primary": {
+     "up": true,
+     "sizeMb": 135,
+     "connections": 2,
+     "rowsRead": 1577705,
+     "rowsWritten": 472857,
+     "cacheHitPct": 99.2,
+     "following": null,
+     "lagSeconds": null
+    },
+    "replica": {
+     "up": true,
+     "sizeMb": 135,
+     "connections": 9,
+     "rowsRead": 1862930,
+     "rowsWritten": 0,
+     "cacheHitPct": 66.9,
+     "following": true,
+     "lagSeconds": 0
+    },
+    "rows": [
+     {
+      "table": "storages",
+      "rows": 6
+     },
+     {
+      "table": "inventory",
+      "rows": 1000
+     },
+     {
+      "table": "orders",
+      "rows": 37560
+     },
+     {
+      "table": "shipments",
+      "rows": 68261
+     },
+     {
+      "table": "reservations",
+      "rows": 89901
+     },
+     {
+      "table": "stock_movements",
+      "rows": 180814
+     },
+     {
+      "table": "order_lines",
+      "rows": 93366
+     }
+    ],
+    "waitingSagas": 0
+   }
+  ],
+  "instances": [
+   {
+    "name": "857f109f3cd8",
+    "role": "api",
+    "startedAt": "2026-12-15T13:13:07.588Z",
+    "lastSeen": 1797340862633,
+    "memoryMb": 110
+   },
+   {
+    "name": "c8e082118a02",
+    "role": "api",
+    "startedAt": "2026-12-15T13:13:07.142Z",
+    "lastSeen": 1797340862170,
+    "memoryMb": 112
+   },
+   {
+    "name": "bec7e341b891",
+    "role": "worker",
+    "startedAt": "2026-12-15T13:13:06.793Z",
+    "lastSeen": 1797340861821,
+    "memoryMb": 100
+   }
+  ],
+  "requests": [
+   {
+    "at": "2026-12-15T13:21:02.965Z",
+    "method": "GET",
+    "path": "/dashboard",
+    "status": 200,
+    "ms": 203.1,
+    "instance": "857f109f3cd8",
+    "databases": [
+     {
+      "database": "catalog",
+      "queries": 1,
+      "ms": 2.5
+     },
+     {
+      "database": "shard-1-copy",
+      "queries": 8,
+      "ms": 186.3
+     },
+     {
+      "database": "shard-0-copy",
+      "queries": 8,
+      "ms": 292
+     }
+    ],
+    "cache": [
+     {
+      "key": "dashboard",
+      "hit": false
+     },
+     {
+      "key": "products",
+      "hit": true
+     }
+    ]
+   },
+   {
+    "at": "2026-12-15T13:21:02.758Z",
+    "method": "GET",
+    "path": "/orders?status=shipped&limit=100",
+    "status": 200,
+    "ms": 21.9,
+    "instance": "c8e082118a02",
+    "databases": [
+     {
+      "database": "catalog",
+      "queries": 1,
+      "ms": 2.2
+     },
+     {
+      "database": "shard-0-copy",
+      "queries": 3,
+      "ms": 12.6
+     },
+     {
+      "database": "shard-1-copy",
+      "queries": 3,
+      "ms": 12.7
+     }
+    ],
+    "cache": []
+   },
+   {
+    "at": "2026-12-15T13:21:02.727Z",
+    "method": "GET",
+    "path": "/orders?limit=12",
+    "status": 200,
+    "ms": 44.3,
+    "instance": "857f109f3cd8",
+    "databases": [
+     {
+      "database": "catalog",
+      "queries": 1,
+      "ms": 17
+     },
+     {
+      "database": "shard-0-copy",
+      "queries": 3,
+      "ms": 12.1
+     },
+     {
+      "database": "shard-1-copy",
+      "queries": 3,
+      "ms": 10.8
+     }
+    ],
+    "cache": []
+   },
+   {
+    "at": "2026-12-15T13:20:51.616Z",
+    "method": "GET",
+    "path": "/orders?limit=2",
+    "status": 200,
+    "ms": 41.6,
+    "instance": "c8e082118a02",
+    "databases": [
+     {
+      "database": "catalog",
+      "queries": 1,
+      "ms": 16.2
+     },
+     {
+      "database": "shard-0-copy",
+      "queries": 3,
+      "ms": 14.3
+     },
+     {
+      "database": "shard-1-copy",
+      "queries": 3,
+      "ms": 9
+     }
+    ],
+    "cache": []
+   },
+   {
+    "at": "2026-12-15T13:20:26.546Z",
+    "method": "GET",
+    "path": "/dashboard",
+    "status": 200,
+    "ms": 228.7,
+    "instance": "c8e082118a02",
+    "databases": [
+     {
+      "database": "catalog",
+      "queries": 2,
+      "ms": 7.2
+     },
+     {
+      "database": "shard-1-copy",
+      "queries": 9,
+      "ms": 197.5
+     },
+     {
+      "database": "shard-0-copy",
+      "queries": 9,
+      "ms": 281.4
+     }
+    ],
+    "cache": [
+     {
+      "key": "dashboard",
+      "hit": false
+     },
+     {
+      "key": "products",
+      "hit": false
+     }
+    ]
+   },
+   {
+    "at": "2026-12-15T13:12:19.837Z",
+    "method": "GET",
+    "path": "/dashboard",
+    "status": 200,
+    "ms": 6.5,
+    "instance": "c8e082118a02",
+    "databases": [
+     {
+      "database": "catalog",
+      "queries": 1,
+      "ms": 2.8
+     }
+    ],
+    "cache": [
+     {
+      "key": "dashboard",
+      "hit": true
+     }
+    ]
+   },
+   {
+    "at": "2026-12-15T13:12:19.607Z",
+    "method": "GET",
+    "path": "/stock/movements",
+    "status": 200,
+    "ms": 5.8,
+    "instance": "857f109f3cd8",
+    "databases": [
+     {
+      "database": "catalog",
+      "queries": 1,
+      "ms": 1.7
+     },
+     {
+      "database": "shard-0-copy",
+      "queries": 1,
+      "ms": 1.1
+     },
+     {
+      "database": "shard-1-copy",
+      "queries": 1,
+      "ms": 1.6
+     }
+    ],
+    "cache": []
+   },
+   {
+    "at": "2026-12-15T13:12:19.598Z",
+    "method": "GET",
+    "path": "/stock?sku=ELC-001",
+    "status": 200,
+    "ms": 11.2,
+    "instance": "c8e082118a02",
+    "databases": [
+     {
+      "database": "catalog",
+      "queries": 1,
+      "ms": 2.1
+     },
+     {
+      "database": "shard-0-copy",
+      "queries": 1,
+      "ms": 1.7
+     },
+     {
+      "database": "shard-1-copy",
+      "queries": 1,
+      "ms": 1.7
+     }
+    ],
+    "cache": [
+     {
+      "key": "products",
+      "hit": true
+     }
+    ]
+   },
+   {
+    "at": "2026-12-15T13:12:19.584Z",
+    "method": "GET",
+    "path": "/shipments?status=packed",
+    "status": 200,
+    "ms": 13.3,
+    "instance": "857f109f3cd8",
+    "databases": [
+     {
+      "database": "catalog",
+      "queries": 1,
+      "ms": 1.7
+     },
+     {
+      "database": "shard-1-copy",
+      "queries": 2,
+      "ms": 5.3
+     },
+     {
+      "database": "shard-0-copy",
+      "queries": 2,
+      "ms": 14.9
+     }
+    ],
+    "cache": []
+   },
+   {
+    "at": "2026-12-15T13:12:19.566Z",
+    "method": "GET",
+    "path": "/storages",
+    "status": 200,
+    "ms": 8.9,
+    "instance": "c8e082118a02",
+    "databases": [
+     {
+      "database": "catalog",
+      "queries": 1,
+      "ms": 2.3
+     },
+     {
+      "database": "shard-0-copy",
+      "queries": 1,
+      "ms": 2.3
+     },
+     {
+      "database": "shard-1-copy",
+      "queries": 1,
+      "ms": 2.5
+     }
+    ],
+    "cache": []
+   }
+  ],
+  "cacheUp": true
+ },
+ "checks": {
+  "checks": [
+   {
+    "name": "Stock matches its history",
+    "explanation": "Adding up every stock movement gives exactly the stock we have now.",
+    "ok": true,
+    "problems": 0
+   },
+   {
+    "name": "Reserved units match reservations",
+    "explanation": "Units marked as reserved equal the reservations held for orders.",
+    "ok": true,
+    "problems": 0
+   },
+   {
+    "name": "Orders match their lines",
+    "explanation": "Allocated and shipped orders are fully covered; waiting orders hold nothing.",
+    "ok": true,
+    "problems": 0
+   },
+   {
+    "name": "Shards agree with each other",
+    "explanation": "Units reserved or shipped in all shards together equal what the orders in all shards say.",
+    "ok": true,
+    "problems": 0
+   }
+  ]
+ },
+ "indexes": {
+  "comparisons": [
+   {
+    "title": "Newest backordered orders",
+    "index": "idx_orders_status",
+    "sql": "SELECT * FROM orders WHERE status = 'backordered' ORDER BY created_at DESC, order_id DESC LIMIT 20",
+    "shardId": 0,
+    "withIndex": {
+     "ms": 0.05,
+     "pagesRead": 8,
+     "steps": [
+      "Limit",
+      "Index Scan (idx_orders_status)"
+     ]
+    },
+    "withoutIndex": {
+     "ms": 4.39,
+     "pagesRead": 1296,
+     "steps": [
+      "Limit",
+      "Sort",
+      "Seq Scan"
+     ]
+    }
+   },
+   {
+    "title": "Count orders where the customer name contains \"chowdhury traders\"",
+    "index": "idx_orders_customer_search",
+    "sql": "SELECT COUNT(*) FROM orders WHERE customer_name ILIKE '%chowdhury traders%'",
+    "shardId": 0,
+    "withIndex": {
+     "ms": 5.84,
+     "pagesRead": 236,
+     "steps": [
+      "Aggregate",
+      "Bitmap Heap Scan",
+      "Bitmap Index Scan (idx_orders_customer_search)"
+     ]
+    },
+    "withoutIndex": {
+     "ms": 20.7,
+     "pagesRead": 1293,
+     "steps": [
+      "Aggregate",
+      "Seq Scan"
+     ]
+    }
+   },
+   {
+    "title": "Open one order by its id",
+    "index": "orders_pkey",
+    "sql": "SELECT * FROM orders WHERE order_id = (SELECT order_id FROM orders ORDER BY created_at DESC, order_id DESC LIMIT 1)",
+    "shardId": 0,
+    "withIndex": {
+     "ms": 0.1,
+     "pagesRead": 8,
+     "steps": [
+      "Index Scan (orders_pkey)",
+      "Limit",
+      "Index Only Scan (idx_orders_newest)"
+     ]
+    },
+    "withoutIndex": {
+     "ms": 16.98,
+     "pagesRead": 2586,
+     "steps": [
+      "Seq Scan",
+      "Limit",
+      "Sort",
+      "Seq Scan"
+     ]
+    }
+   }
+  ]
+ }
+}

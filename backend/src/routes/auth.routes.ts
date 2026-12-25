@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import axios, { AxiosError } from 'axios';
 import { config } from '../config';
+import { logger } from '../lib/logger';
 
 export const authRouter = Router();
 
@@ -45,7 +46,7 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
   } catch (err) {
     const axiosErr = err as AxiosError<{ error: string; error_description?: string }>;
     const cognitoError = axiosErr.response?.data;
-    console.error('Cognito token exchange failed:', cognitoError ?? axiosErr.message);
+    logger.error('Cognito token exchange failed:', cognitoError ?? axiosErr.message);
     res.status(502).json({
       error: cognitoError?.error ?? 'token_exchange_failed',
       error_description: cognitoError?.error_description ?? axiosErr.message,
@@ -91,7 +92,7 @@ authRouter.post('/refresh', async (req: Request, res: Response) => {
   } catch (err) {
     const axiosErr = err as AxiosError<{ error: string; error_description?: string }>;
     const cognitoError = axiosErr.response?.data;
-    console.error('Cognito refresh failed:', cognitoError ?? axiosErr.message);
+    logger.error('Cognito refresh failed:', cognitoError ?? axiosErr.message);
     res.status(502).json({
       error: cognitoError?.error ?? 'refresh_failed',
       error_description: cognitoError?.error_description ?? axiosErr.message,

@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "scalelab",
+      "credentials": [{ "accessKey": "scalelab", "secretKey": "scalelab-dev-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

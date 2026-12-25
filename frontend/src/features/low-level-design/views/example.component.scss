@@ -1,0 +1,52 @@
+.intro { display: flex; gap: 0.9rem; align-items: center; margin-bottom: 0.8rem; p { margin: 0; } }
+.big-icon { font-size: 2.2rem; line-height: 1; }
+.title { margin: 0; font-size: 1.5rem; .badge-level { vertical-align: middle; } }
+
+.jump {
+  position: sticky;
+  top: -2rem; // the scroll area has 2rem padding
+  z-index: 5;
+  display: flex;
+  gap: 0.3rem;
+  margin: 0 0 1.8rem;
+  padding: 0.5rem 0;
+  overflow-x: auto;
+  background: var(--bg-page);
+  border-bottom: 1px solid var(--border-strong);
+
+  button {
+    flex: none;
+    padding: 0.35rem 0.7rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    &:hover { background: var(--brand-light); color: var(--brand-text); }
+  }
+}
+
+h2:focus { outline: none; }
+.after { margin-top: 1.2rem; }
+.files { margin-bottom: 0.8rem; }
+.touches { display: inline-block; padding: 0 0.6rem; border-radius: 999px; background: var(--brand-light); color: var(--brand-text); font-size: 0.8rem; font-weight: 650; }
+.warn ul { margin: 0.3rem 0 0; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+
+  li { display: inline-flex; align-items: center; gap: 0.5rem; }
+  path { fill: none; stroke: var(--text-muted); stroke-width: 1.5; }
+  .dash { stroke-dasharray: 4 3; }
+  .full { fill: var(--text-muted); }
+}
