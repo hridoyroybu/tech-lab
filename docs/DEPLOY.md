@@ -5,7 +5,7 @@ The online version is the **browser-only** part of the lab: the pages marked "si
 Address: `https://<your-github-user>.github.io/tech-lab/`
 Workflow: [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml). It runs on every push to `main` that touches `frontend/`, and has a "Run workflow" button. It runs the frontend tests first and publishes only if they pass.
 
-Tests: the frontend tests are in [`frontend-tests.yml`](../.github/workflows/frontend-tests.yml). [`ci.yml`](../.github/workflows/ci.yml) runs them on pull requests into `develop` or `main` that change `frontend/`, and after a merge into `develop`. The deploy runs the same file on `main`. A change that only touches the backend starts nothing. To run the backend tests on GitHub, use Actions → CI → **Run workflow**.
+Tests: the frontend tests are in [`frontend-tests.yml`](../.github/workflows/frontend-tests.yml): unit tests with a build, browser tests, and browser tests of the online version. [`ci.yml`](../.github/workflows/ci.yml) runs them on pull requests into `develop` or `main` that change `frontend/`, and after a merge into `develop`. The deploy runs the same file on `main`. The backend services have [`backend-tests.yml`](../.github/workflows/backend-tests.yml), which is skipped until you switch it on: see [TESTING.md](TESTING.md#github).
 
 ## From change to live site
 

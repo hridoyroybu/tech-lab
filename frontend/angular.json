@@ -81,6 +81,34 @@
                   "with": "src/environments/environment.pages.ts"
                 }
               ]
+            },
+            "ui-test": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/env.example.ts"
+                }
+              ]
+            },
+            "online-test": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kb",
+                  "maximumError": "1mb"
+                }
+              ],
+              "outputHashing": "all",
+              "baseHref": "/tech-lab/",
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/env.online-test.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -96,6 +124,12 @@
             },
             "pages": {
               "buildTarget": "tech-lab-frontend:build:pages"
+            },
+            "ui-test": {
+              "buildTarget": "tech-lab-frontend:build:ui-test"
+            },
+            "online-test": {
+              "buildTarget": "tech-lab-frontend:build:online-test"
             }
           },
           "defaultConfiguration": "development"

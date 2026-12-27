@@ -1,10 +1,10 @@
 name: CI
 
-# Only the frontend is deployed, so only frontend changes start CI, and only the
-# frontend jobs run. The backend and Docker jobs run when you ask for them:
-# Actions → CI → Run workflow (or on your machine: node scripts/ci/ci.mjs).
+# Tests the frontend on pull requests, and after a merge into develop.
+# After a merge into main, deploy-pages.yml runs the same tests before it publishes.
+# The backend services have their own workflow: backend-tests.yml.
+# All test commands, here and on your machine: docs/TESTING.md
 on:
-  # Not main: there, deploy-pages.yml runs the same tests before it publishes.
   push:
     branches: [develop]
     paths:
@@ -21,103 +21,14 @@ on:
       - '.github/workflows/frontend-tests.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Every job's steps live in scripts/ci/jobs.mjs. The same file drives the local
-# run (`node scripts/ci/ci.mjs`), so CI and your machine always run the same steps.
-# Each job writes a test summary table to its run page.
-
 jobs:
-  services:
-    name: ${{ matrix.service }} — typecheck, unit tests, build
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        service: [backend, dataflow-hub, scale-hub]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22   # node --test glob patterns need Node >= 21
-          cache: npm
-          cache-dependency-path: |
-            backend/package-lock.json
-            dataflow-hub/package-lock.json
-            scale-hub/package-lock.json
-      - run: node scripts/ci/ci.mjs run ${{ matrix.service }}
-
-  backend-redis:
-    name: backend — tests with a real Redis
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    services:
-      redis:
-        image: redis:7-alpine
-        ports: ["6379:6379"]
-        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - run: node scripts/ci/ci.mjs run backend-redis
-
-  # Starts its databases and cache with Docker Compose (see jobs.mjs).
-  inventory-hub:
-    name: inventory-hub — unit, integration, API functional
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: inventory-hub/package-lock.json
-      - run: node scripts/ci/ci.mjs run inventory-hub
-
-  # Unit tests, production build and browser tests. The deploy runs the same file.
   frontend:
     name: Frontend
     uses: ./.github/workflows/frontend-tests.yml
-
-  compose:
-    name: docker compose files are valid
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - run: node scripts/ci/ci.mjs run compose
-
-  # Kept as plain steps: it is Docker-heavy (~1 GB of images, ~10 min) and is
-  # not part of the local run. Locally: make scale-up && make scale-drill
-  scale-hub-drill:
-    name: scale-hub — end-to-end drill + short load test (Docker)
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v7
-      - name: Provide empty env files referenced by env_file
-        run: touch backend/.env dataflow-hub/.env
-      - name: Start the scale + files profiles (shards, replica, PSP, toxiproxy, cache, API x2, HAProxy, reconciler, Redpanda, events, object store, CDN)
-        run: docker compose --profile scale --profile files up -d --build --wait --wait-timeout 300 scale-lb scale-reconciler scale-events objectstore scale-cdn
-      - name: Drill (payments, crash, sharding, events, gateway checks)
-        run: docker compose exec -T scale-events node - < scale-hub/scripts/drill.js
-      - name: Load test (50 req/s for 20 s)
-        run: docker compose --profile loadtest run --rm -e RATE=50 -e DURATION=20s k6 run payments.js
-      - name: Logs on failure
-        if: failure()
-        run: docker compose --profile scale --profile files logs --tail 200
-      - name: Stop
-        if: always()
-        run: docker compose --profile scale --profile files --profile loadtest down -v
-
-# The Inventory Hub end-to-end journeys need a real login, so they run only
-# on your machine: node scripts/ci/ci.mjs --e2e   (see docs/INVENTORY-HUB.md)

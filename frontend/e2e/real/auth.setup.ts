@@ -23,14 +23,14 @@ const DEBUG_PORT = 9333;
 const PROFILE_DIR = path.resolve('e2e/.auth/chrome-profile');
 const LOGIN_WAIT_MS = 5 * 60_000;
 
-/** True when the Inventory Hub page loads its data with this session. */
+/** True when the backend accepts this session. DataFlow Hub is always part of the running system. */
 async function sessionWorks(page: Page): Promise<boolean> {
-  const me = page.waitForResponse(r => r.url().endsWith('/inventory/me'), { timeout: 30_000 })
+  const health = page.waitForResponse(r => r.url().endsWith('/prod/health') && r.request().method() === 'GET', { timeout: 30_000 })
     .catch(() => null);
-  await page.goto('/inventory-hub');
-  const res = await me;
-  if (res?.status() === 200) return true;
-  console.log(`  Session check: ${res ? `the backend answered ${res.status()}` : 'no request seen'}; page is ${page.url()}`);
+  await page.goto('/dataflow-hub');
+  const res = await health;
+  if (res && res.status() !== 401) return true;
+  console.log(`  Session check: ${res ? 'the backend refused the token' : 'no answer from the backend (is Docker running?)'}; page is ${page.url()}`);
   return false;
 }
 
@@ -90,7 +90,7 @@ async function loginInNormalChrome(): Promise<void> {
     '--no-first-run',
     '--no-default-browser-check',
     '--new-window',
-    `${APP}/inventory-hub`,
+    `${APP}/dataflow-hub`,
   ], { stdio: 'ignore', detached: process.platform !== 'win32' });
 
   console.log(

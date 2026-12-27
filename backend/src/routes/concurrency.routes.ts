@@ -175,7 +175,7 @@ concurrencyRouter.post('/optimistic', async (req: Request, res: Response) => {
     const ok = await redis.eval(
       casLua, 2,
       'conc:version', 'conc:balance',
-      String(version), String(balanceAfter), String(newVersion),
+      String(version), String(newVersion), String(balanceAfter),
     );
 
     if (ok === 1) {

@@ -1,13 +1,19 @@
 {
   "name": "tech-lab",
   "private": true,
-  "description": "Repo-level commands only. Each service keeps its own package.json.",
+  "description": "Repo-level commands only. Each service keeps its own package.json. All test commands: docs/TESTING.md",
   "scripts": {
-    "ci:local": "node scripts/ci/ci.mjs",
-    "ci:local:e2e": "node scripts/ci/ci.mjs --e2e",
-    "ci:list": "node scripts/ci/ci.mjs list",
-    "ci:act": "act pull_request",
-    "test:inventory": "node scripts/ci/ci.mjs inventory-hub inventory-ui",
-    "e2e:inventory": "node scripts/ci/ci.mjs inventory-e2e"
+    "test": "npm run test:unit",
+    "test:unit": "node scripts/ci/ci.mjs --only=unit",
+    "test:integration": "node scripts/ci/ci.mjs --only=integration",
+    "test:ui": "node scripts/ci/ci.mjs --only=ui",
+    "test:online": "node scripts/ci/ci.mjs --only=online",
+    "test:e2e": "node scripts/ci/ci.mjs --only=e2e",
+    "test:aws": "node scripts/ci/ci.mjs --only=aws",
+    "test:watch": "npm --prefix frontend run test:watch",
+    "test:all": "node scripts/ci/ci.mjs",
+    "test:list": "node scripts/ci/ci.mjs list",
+    "stack:up": "docker compose -f docker-compose.test.yml up -d --wait",
+    "stack:down": "docker compose -f docker-compose.test.yml down --volumes"
   }
 }

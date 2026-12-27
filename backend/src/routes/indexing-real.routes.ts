@@ -107,13 +107,13 @@ async function runLookup(tableName: 'orders_no_index' | 'orders_indexed', custom
   const client = await pool.connect();
   try {
     const qualifiedTable = `indexing_lab.${tableName}`;
+    // Measured without ORDER BY id LIMIT 5: with it, PostgreSQL walks the primary key
+    // and stops early, so the table without an index would not show a full scan.
     const explain = await client.query(`
       EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
       SELECT id, customer_id, status, amount, created_at
       FROM ${qualifiedTable}
       WHERE customer_id = $1
-      ORDER BY id
-      LIMIT 5
     `, [customerId]);
     const sample = await client.query<OrderRow>(`
       SELECT id, customer_id, status, amount, created_at::text
