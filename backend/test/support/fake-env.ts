@@ -3,6 +3,7 @@
  * anything from src/. Values set here win over backend/.env, so tests never use
  * your real settings and also run where there is no .env (GitHub Actions).
  */
+import './no-internet';
 import { pgUrl, redisUrl } from '../../../test-support/stack';
 
 Object.assign(process.env, {

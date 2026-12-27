@@ -12,6 +12,17 @@ import { s3Router } from '../../src/routes/s3.routes';
 const http = api({ '/s3': s3Router, '/dynamodb': dynamodbRouter, '/lambda': lambdaRouter });
 afterEach(() => mock.restoreAll());
 
+describe('AWS is out of reach for tests', () => {
+  it('a call without a fake is stopped before it leaves this computer', async () => {
+    await assert.rejects(axios.get('https://dynamodb.eu-north-1.amazonaws.com'), /Tests may not use the internet/);
+
+    const note = JSON.stringify({ itemId: '1', title: 'Note', addedBy: 'me' });
+    const res = await http.post('/lambda/invoke').set('x-id-token', 'id-token').send({ body: note });
+    assert.equal(res.status, 502);
+    assert.match(res.body.detail, /Tests may not use the internet/);
+  });
+});
+
 describe('S3 lab', () => {
   it('stores the file under uploads/ with a safe name and who sent it', async () => {
     const send = mock.method(S3Client.prototype, 'send', async () => ({}));

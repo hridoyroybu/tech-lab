@@ -9,6 +9,7 @@
     "test:ui": "node scripts/ci/ci.mjs --only=ui",
     "test:online": "node scripts/ci/ci.mjs --only=online",
     "test:e2e": "node scripts/ci/ci.mjs --only=e2e",
+    "test:aws": "node scripts/ci/ci.mjs --only=aws",
     "test:watch": "npm --prefix frontend run test:watch",
     "test:all": "node scripts/ci/ci.mjs",
     "test:list": "node scripts/ci/ci.mjs list",

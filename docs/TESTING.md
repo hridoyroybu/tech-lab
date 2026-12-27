@@ -12,7 +12,8 @@ Run these in the repo root (`tech-lab/`).
 | Test the online version (GitHub Pages) | `npm run test:online` | no |
 | **Watch the browser test itself** | `npm run test:watch` | no |
 | Test everything together with my real login | `npm run test:e2e` | yes, the running system |
-| Run everything except end-to-end | `npm run test:all` | yes |
+| Test my real DynamoDB table (3 items, deleted again) | `npm run test:aws` | no |
+| Run everything except end-to-end and AWS | `npm run test:all` | yes |
 | See the names of all jobs | `npm run test:list` | no |
 
 The first time, install the packages of each folder with `npm ci`, and the test browser with `npx playwright install chromium` in `frontend/`.
@@ -69,6 +70,17 @@ Write a test at the lowest kind that can prove the point. Use a browser test for
 - DataFlow Hub deletes the file it uploads.
 - Inventory Hub deletes the order it creates; the stock history keeps its entries.
 - Scale Hub leaves one new wallet with made-up money.
+
+### AWS and your bill
+
+Only `npm run test:aws` uses real AWS. It inserts 3 items into your DynamoDB table, updates them, and deletes them again, also when a test fails. It needs the AWS keys in `backend/.env`, and it never runs with another command or on GitHub. **Keep it at 5 items or fewer.**
+
+Everywhere else S3, DynamoDB and Lambda are fakes, and real calls are blocked:
+- Backend tests cannot reach the internet (`backend/test/support/no-internet.ts`).
+- Browser tests cannot reach anything but their own copy of the app.
+- End-to-end tests block the S3, DynamoDB, Lambda and GraphQL calls (`frontend/e2e/support/real.ts`). Only your login uses Cognito.
+
+S3 and Lambda have no real test: the app cannot delete an uploaded file or a Lambda note, so each run would leave something behind.
 
 ### End-to-end: the login
 
@@ -134,6 +146,6 @@ When a browser test fails on GitHub, the run page has a report to download (for 
 
 ## Not covered
 
-- Real AWS calls (S3, DynamoDB, Lambda), real push messages and the real Google login page. The code around them is tested with fakes.
+- Real S3 and Lambda calls, real push messages and the real Google login page. The code around them is tested with fakes.
 - How a page looks. The tests check content and behaviour, not colours or spacing.
 - Turning real containers off. For that there are drills: `npm run drill` in `inventory-hub/`, and `scale-hub/scripts/drill.js`.

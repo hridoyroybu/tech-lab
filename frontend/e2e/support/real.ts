@@ -10,13 +10,21 @@ const SERVICES = {
   '/inventory/me': 'docker compose --profile inventory up -d --build --wait inventory-hub inventory-worker inventory-lb',
 };
 
+/** Pages and calls that write to your AWS account. Blocked, so a test run can never cost money. */
+const AWS = /\.amazonaws\.com|localhost:3000\/(api\/(s3|dynamodb|lambda)|graphql)(\/|\?|$)/;
+
 interface Real {
+  noAws: void;
   watch: void;
   /** Opens a page of a service. When that service is off, the test is skipped and says how to start it. */
   openService: (path: string, health: keyof typeof SERVICES) => Promise<void>;
 }
 
 export const test = base.extend<Real>({
+  noAws: [async ({ context }, use) => {
+    await context.route(AWS, route => route.abort());
+    await use();
+  }, { auto: true }],
   watch: [async ({ page }, use, info) => {
     if (process.env['PW_WATCH']) await showWhatHappens(page, info.titlePath.slice(1).join(' › '));
     await use();

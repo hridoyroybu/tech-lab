@@ -7,7 +7,7 @@
 //   name      shown in logs and in the summary
 //   cwd       folder (relative to the repo root)
 //   run       shell command
-//   kind      'unit' | 'integration' | 'ui' | 'online' | 'e2e': a test step, picked with --only=<kind>
+//   kind      'unit' | 'integration' | 'ui' | 'online' | 'e2e' | 'aws': a test step, picked with --only=<kind>
 //   stack     true → needs the throwaway PostgreSQL and Redis (docker-compose.test.yml)
 //   install   true → dependency install: always in CI, on your machine only with --install
 //   ciOnly    true → skipped on your machine (e.g. would overwrite your real files)
@@ -15,7 +15,7 @@
 //
 // Job fields: localOnly (never on GitHub).
 
-/** @typedef {'unit'|'integration'|'ui'|'online'|'e2e'} Kind */
+/** @typedef {'unit'|'integration'|'ui'|'online'|'e2e'|'aws'} Kind */
 /** @typedef {{ name: string, cwd: string, run: string, kind?: Kind, stack?: boolean, install?: boolean, ciOnly?: boolean, localRun?: string }} Step */
 /** @typedef {{ id: string, title: string, steps: Step[], localOnly?: boolean }} Job */
 
@@ -85,5 +85,12 @@ export const JOBS = [
     title: 'end-to-end: real login, real services, real databases',
     localOnly: true,
     steps: [{ name: 'end-to-end tests', cwd: 'frontend', run: 'npm run test:e2e', kind: 'e2e' }],
+  },
+  // Needs YOUR AWS keys (backend/.env). At most 5 items, deleted at the end. Never part of test:all.
+  {
+    id: 'aws',
+    title: 'real DynamoDB: insert, update and delete 3 items',
+    localOnly: true,
+    steps: [{ name: 'tests with the real table', cwd: 'backend', run: 'npm run test:aws', kind: 'aws' }],
   },
 ];

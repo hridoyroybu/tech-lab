@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Runs the test jobs from jobs.mjs, on your machine and on GitHub Actions.
 //
-//   node scripts/ci/ci.mjs                      everything except end-to-end
-//   node scripts/ci/ci.mjs --only=unit          one kind: unit, integration, ui, online, e2e
+//   node scripts/ci/ci.mjs                      everything except end-to-end and AWS
+//   node scripts/ci/ci.mjs --only=unit          one kind: unit, integration, ui, online, e2e, aws
 //   node scripts/ci/ci.mjs backend              one or more jobs (names: see `list`)
 //   node scripts/ci/ci.mjs backend --only=unit  both together
 //   node scripts/ci/ci.mjs list                 show the jobs
@@ -54,7 +54,7 @@ if (!selected.length) {
   process.exit(2);
 }
 if (IN_CI && selected.some(j => j.localOnly)) {
-  console.error('End-to-end tests need a real login and run only on your machine.');
+  console.error('End-to-end and AWS tests need your own login or keys, and run only on your machine.');
   process.exit(2);
 }
 
