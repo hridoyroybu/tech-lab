@@ -153,16 +153,14 @@ Not drawn: `order_sagas` and `saga_participants` (orders that need two shards), 
 | Layer | What it proves | Command | Tests |
 |---|---|---|---:|
 | Unit | Rules: statuses, stock, who gets scarce units, paging, signature | `npm run test:unit` in `inventory-hub/` | 31 |
-| Integration | Real databases: no overselling, interrupted orders finish, changes at the same moment, search, dashboard | `npm run test:integration` | 30 |
-| API | Every endpoint: input checks, rights, errors | `npm run test:functional` | 35 |
+| Integration | Real databases: no overselling, interrupted orders finish, changes at the same moment, search, dashboard. Every endpoint: input checks, rights, errors | `npm run test:integration` in `inventory-hub/` | 65 |
 | Gateway | The email can't be faked | `npm test` in `backend/` | 5 |
 | Page, unit | Requests, texts | `npx jest inventory-hub` in `frontend/` | 6 |
-| Page, browser | What the user sees and what is sent (fake backend) | `npm run test:ui` in `frontend/` | 23 |
+| Page, browser | What the user sees and what is sent (fake backend) | `npm run test:ui -- inventory` in `frontend/` | 22 |
 | Drill | Shard, API copy and cache turned off for real | `npm run drill` in `inventory-hub/` | 7 steps |
-| End-to-end | Everything together, with your real login | `npm run e2e` in `frontend/` | 4 journeys |
+| End-to-end | Everything together, with your real login | `npm run test:e2e -- inventory` in `frontend/` | 4 journeys |
 
-`npm run test:inventory` in the repo root runs the first three and the browser tests. Tests use databases of their own
-(`inventory_test`), never your data. The drill and the end-to-end tests use the running system; the drill changes no
+All test commands of the project: [TESTING.md](TESTING.md). Tests use throwaway databases of their own, never your data. The drill and the end-to-end tests use the running system; the drill changes no
 data, and the end-to-end order removes itself.
 
 ## When something is wrong

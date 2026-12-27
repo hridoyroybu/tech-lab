@@ -8,8 +8,10 @@
     "dev": "ts-node-dev --respawn --transpile-only src/main.ts api",
     "dev:reconciler": "ts-node-dev --respawn --transpile-only src/main.ts reconciler",
     "build": "tsc",
-    "typecheck": "tsc --noEmit",
-    "test": "node -r ts-node/register/transpile-only --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "test": "npm run test:unit",
+    "test:unit": "node -r ts-node/register/transpile-only --test \"test/unit/*.test.ts\"",
+    "test:integration": "node -r ts-node/register/transpile-only --test --test-concurrency=1 --test-force-exit \"test/integration/*.test.ts\"",
     "start": "node dist/main.js api",
     "start:reconciler": "node dist/main.js reconciler",
     "migrate": "node dist/main.js migrate"

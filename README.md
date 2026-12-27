@@ -91,7 +91,7 @@ tech-lab/
 ├── backend/               # Primary Express backend API
 ├── dataflow-hub/          # Asynchronous processing service and workers
 ├── frontend/              # Angular 17 web application
-├── docs/                 # Project documentation (Inventory Hub, review notes)
+├── docs/                  # Project documentation (testing, deploy, Inventory Hub)
 ├── docker-compose.yml     # Local orchestration for backend services
 └── README.md
 ```
@@ -106,6 +106,14 @@ tech-lab/
 - `npm run dev` - Starts the backend in development mode with auto-reload (ts-node-dev).
 - `npm run build` - Compiles TypeScript to JavaScript.
 - `npm start` - Runs the compiled production build.
+
+### Tests
+Run these in the repo root. All commands, and how to watch the tests in a browser: [docs/TESTING.md](docs/TESTING.md).
+- `npm test` - Unit tests of everything, no Docker needed.
+- `npm run test:integration` - Backend services with throwaway databases.
+- `npm run test:ui` - Browser tests with a fake backend.
+- `npm run test:watch` - The same browser tests, in a window you can follow.
+- `npm run test:e2e` - Everything together, with your real login.
 
 ---
 

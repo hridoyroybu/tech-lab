@@ -1,0 +1,95 @@
+name: Backend tests
+
+# Unit and integration tests of the four backend services. They are not deployed
+# yet, so the jobs are SKIPPED unless the repository Variable RUN_BACKEND_TESTS is "true":
+#   Settings → Secrets and variables → Actions → Variables
+# To run them once without that: Actions → Backend tests → Run workflow.
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - 'backend/**'
+      - 'dataflow-hub/**'
+      - 'scale-hub/**'
+      - 'inventory-hub/**'
+      - 'mock-psp/**'
+      - 'test-support/**'
+      - 'docker-compose*.yml'
+      - 'scripts/ci/**'
+      - '.github/workflows/backend-tests.yml'
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'backend/**'
+      - 'dataflow-hub/**'
+      - 'scale-hub/**'
+      - 'inventory-hub/**'
+      - 'mock-psp/**'
+      - 'test-support/**'
+      - 'docker-compose*.yml'
+      - 'scripts/ci/**'
+      - '.github/workflows/backend-tests.yml'
+  workflow_dispatch:
+    inputs:
+      drill:
+        description: 'Also run the Scale Hub drill in Docker (about 10 minutes)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+# Every job's steps live in scripts/ci/jobs.mjs, which also runs them on your machine.
+jobs:
+  tests:
+    if: vars.RUN_BACKEND_TESTS == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, dataflow-hub, scale-hub, inventory-hub]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.service }}/package-lock.json
+      # The runner starts the test databases itself (docker-compose.test.yml).
+      - run: node scripts/ci/ci.mjs run ${{ matrix.service }}
+
+  compose:
+    name: Docker Compose files
+    if: vars.RUN_BACKEND_TESTS == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/ci/ci.mjs run compose
+
+  # The whole of Scale Hub in Docker: about 1 GB of images. On your machine: make scale-up, then make scale-drill
+  scale-hub-drill:
+    name: Scale Hub drill
+    if: github.event_name == 'workflow_dispatch' && inputs.drill
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Empty env files (named in the compose file)
+        run: touch backend/.env dataflow-hub/.env
+      - name: Start Scale Hub
+        run: docker compose --profile scale --profile files up -d --build --wait --wait-timeout 300 scale-lb scale-reconciler scale-events objectstore scale-cdn
+      - name: Drill (payments, crash, shards, events)
+        run: docker compose exec -T scale-events node - < scale-hub/scripts/drill.js
+      - name: Load test (50 requests per second for 20 s)
+        run: docker compose --profile loadtest run --rm -e RATE=50 -e DURATION=20s k6 run payments.js
+      - name: Logs on failure
+        if: failure()
+        run: docker compose --profile scale --profile files logs --tail 200
+      - name: Stop
+        if: always()
+        run: docker compose --profile scale --profile files --profile loadtest down -v

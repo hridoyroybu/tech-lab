@@ -4,6 +4,15 @@ User-facing summary of all uncommitted work: `docs/REVIEW-NOTES.md`. Open hazard
 
 Newest entry on top. Each entry: what was done, what was verified, what is next. Keep it short; details live in the other references and in the code.
 
+## 2026-12-26 — one test setup for the whole repo (done, uncommitted)
+
+- One pattern (describe / it in plain words, arrange-act-assert, helpers in `support/`) and one layout: `test/unit`, `test/integration`, `test/support` per service; `frontend/e2e/{ui,online,real,support}`. Guide: `docs/TESTING.md`.
+- `scripts/ci/jobs.mjs` holds every step; `--only=<kind>` picks a kind. Integration tests use `docker-compose.test.yml` (in memory, ports 55432 / 56379) via `test-support/stack.ts`.
+- Browser tests run their own app copy with template settings (`ui-test` :4300, `online-test` :4301 in `angular.json`), never the user's `environment.ts` or :4200.
+- Watch mode: `--headed` sets PW_WATCH → slow motion, caption, click ring (`e2e/support/watch.ts`).
+- Bugs the new tests found, fixed: metrics middleware lost the route prefix; optimistic lock lab wrote balance and version into each other; indexing lab's EXPLAIN did not measure a full scan; dataflow-hub could set a finished job back to "queued".
+- Not run: the end-to-end journeys (need the user's login).
+
 ## 2026-12-20 — one switch for local vs online + GitHub Pages deploy (done, uncommitted)
 
 - Switch: `hasBackend` in `frontend/src/environments/environment*.ts` (missing = true). Only `frontend/src/core/config/app-mode.ts` reads it: `HAS_BACKEND`, `AUTH_VIA_BACKEND`, `isPageAvailable()`, `availableGroups()/availableFeatures()`.
@@ -27,7 +36,7 @@ Newest entry on top. Each entry: what was done, what was verified, what is next.
 - Content is plain data (`features/*/content/*.ts`); diagrams are drawn from data by `shared/components/diagrams`. Frames in sequence diagrams count from 1.
 - The pages show the code their demos run: after changing `features/*/examples/*.ts`, run `npm run examples`.
 - Tests check diagram layout, code syntax, highlighted lines, and that every "in this project" quote still exists in the real file. If such a test fails after a refactoring, update the quote on the page.
-- UI tests: `e2e/ui/architecture.ui.spec.ts` (14). `PW_BASE_URL` tests another running copy of the app.
+- UI tests: `e2e/ui/architecture.ui.spec.ts`.
 - Known: the app sidebar has no phone layout (always about 230 px), so all pages are squeezed below about 760 px.
 
 ## 2026-12-15 — inventory-hub replaces the PostgreSQL lab (done, uncommitted)

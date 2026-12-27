@@ -23,7 +23,7 @@ export class TestApp {
     app.useLogger(process.env['TEST_LOGS'] ? ['error', 'warn', 'log'] : false);
     await app.listen(0, '127.0.0.1');
     const test = new TestApp(app);
-    await test.get(RedisService).attempt(r => r.flushdb()); // database 1 is only used by tests
+    await test.get(RedisService).attempt(r => r.flushdb()); // a Redis number that only these tests use
     await test.reset();
     return test;
   }

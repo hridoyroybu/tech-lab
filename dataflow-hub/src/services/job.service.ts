@@ -209,7 +209,8 @@ export class JobService {
   }
 
   async markQueued(jobId: string): Promise<void> {
-    await pool.query(`UPDATE jobs SET status = 'queued', updated_at = NOW() WHERE id = $1`, [jobId]);
+    // Only from 'uploaded': a fast worker may already have started, or even finished, this job.
+    await pool.query(`UPDATE jobs SET status = 'queued', updated_at = NOW() WHERE id = $1 AND status = 'uploaded'`, [jobId]);
     await pool.query(
       `INSERT INTO job_events (job_id, event_type, message)
        VALUES ($1, 'job_queued', 'Job was accepted by Redis/BullMQ and is waiting for a worker')`,
