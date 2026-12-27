@@ -9,7 +9,7 @@ This skill holds the current architectural understanding of `tech-lab`, the audi
 
 Last full audit: **2026-12-11** at commit `5344a7d` (branch `feature/tech-hub-2.0`). A fix pass for the must-fix list followed the same night (uncommitted at time of writing) — see "Resolved" in `audit-findings.md`.
 
-Tests: `make test` (= `npm test` in `backend/` and `dataflow-hub/`; Node built-in runner + ts-node; the Redis rate-limit test runs only when `make dev` is up). End-to-end: `make smoke` against the running dev stack (`dataflow-hub/scripts/smoke-e2e.js`, runs inside the container so the gateway secret never leaves it; also has `upload-large` / `status` / `delete` modes for failure drills). scale-hub: `make scale-up` / `make scale-drill` / `make scale-down` (see `references/progress.md`). Type-check: `npm run typecheck`. CI: `.github/workflows/ci.yml`. Test data from smoke runs uses user ids starting `smoke-`.
+Tests: `docs/TESTING.md` has every command and the pattern to follow. In the repo root: `npm test` (unit), `test:integration` (throwaway databases, `docker-compose.test.yml`), `test:ui`, `test:online`, `test:watch`, `test:e2e` (real login), `test:all`. All steps live in `scripts/ci/jobs.mjs`. GitHub: `ci.yml` (frontend), `deploy-pages.yml` (same tests, then publish), `backend-tests.yml` (skipped until the repo Variable `RUN_BACKEND_TESTS` is `true`). Drills against the running system: `make smoke` (dataflow-hub, inside the container so the gateway secret never leaves it), `make scale-up` / `make scale-drill` / `make scale-down`, `make inventory-drill`. Test data from smoke runs uses user ids starting `smoke-`.
 
 ## What tech-lab is
 

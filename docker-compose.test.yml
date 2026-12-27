@@ -1,0 +1,40 @@
+# A small throwaway PostgreSQL and Redis, used only by the integration tests.
+#
+#   npm run test:integration    starts it, runs the tests, removes it again
+#   npm run stack:up / stack:down   if you want to keep it running for a while
+#
+# It has its own project name, ports and logins, and keeps its data in memory,
+# so it can never touch the databases of the app and leaves nothing on disk.
+name: tech-lab-test
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: test
+      # Plain byte order, so PostgreSQL and the code sort ids the same way.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8 --lc-collate=C"
+    # Durability is switched off on purpose: the data is thrown away anyway.
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off",
+              "-c", "shared_buffers=64MB", "-c", "max_connections=200", "-c", "max_wal_size=128MB"]
+    ports: ["127.0.0.1:55432:5432"]
+    tmpfs: ["/var/lib/postgresql/data:size=768m"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U test -d test"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+    deploy: { resources: { limits: { memory: 1G } } }
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+    ports: ["127.0.0.1:56379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+    deploy: { resources: { limits: { memory: 96M } } }

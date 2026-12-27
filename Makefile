@@ -1,4 +1,4 @@
-.PHONY: dev prod down logs logs-prod ps clean test smoke scale-up scale-drill scale-load scale-down help scale-files-up scale-files-down ci-local inventory-up inventory-down inventory-drill test-inventory e2e-inventory
+.PHONY: dev prod down logs logs-prod ps clean test smoke scale-up scale-drill scale-load scale-down help scale-files-up scale-files-down test-integration test-ui test-watch test-e2e test-all inventory-up inventory-down inventory-drill
 
 ## ── Development ─────────────────────────────────────────────
 ## Start backend + dataflow-hub (api + worker) + redis + postgres with hot-reload.
@@ -30,18 +30,28 @@ logs-prod:
 ps:
 	docker compose -f docker-compose.prod.yml ps
 
-## ── Tests ────────────────────────────────────────────────────
-## Unit tests for backend + dataflow-hub (no Docker needed; the Redis
-## rate-limit test runs only when `make dev` is up, otherwise it skips).
+## ── Tests (all commands: docs/TESTING.md) ────────────────────
+## Unit tests of every service and the frontend. No Docker needed.
 test:
-	cd backend && npm test
-	cd dataflow-hub && npm test
-	cd scale-hub && npm test
+	npm run test:unit
 
-## Same jobs as GitHub CI, on this machine (databases in Docker).
-## See docs/INVENTORY-HUB.md
-ci-local:
-	node scripts/ci/ci.mjs
+## Backend services with a real PostgreSQL and Redis, started and removed by itself
+test-integration:
+	npm run test:integration
+
+## The app in a browser with a fake backend; test-watch shows it on your screen
+test-ui:
+	npm run test:ui
+test-watch:
+	npm run test:watch
+
+## Everything together, with your real login and the running system
+test-e2e:
+	npm run test:e2e
+
+## Everything except end-to-end, like GitHub does
+test-all:
+	npm run test:all
 
 ## Inventory Hub: start, stop (keeps the data), and the turn-things-off drill
 INVENTORY = inventory-lb inventory-hub inventory-worker inventory-cache inventory-shard-0-copy inventory-shard-1-copy inventory-shard-0 inventory-shard-1 inventory-catalog
@@ -51,14 +61,6 @@ inventory-down:
 	docker compose --profile inventory stop $(INVENTORY)
 inventory-drill:
 	cd inventory-hub && npm run drill
-
-## Inventory Hub: unit + integration + API functional + UI functional (fake backend)
-test-inventory:
-	node scripts/ci/ci.mjs inventory-hub inventory-ui
-
-## Inventory Hub end-to-end with your real login
-e2e-inventory:
-	node scripts/ci/ci.mjs inventory-e2e
 
 ## End-to-end check of DataFlowHub against the running dev stack
 ## (upload → worker → download, idempotency, gateway guard, delete).
@@ -103,12 +105,13 @@ help:
 	@echo "  make down       Stop all running services"
 	@echo "  make logs       Follow dev logs"
 	@echo "  make logs-prod  Follow prod logs"
-	@echo "  make test       Unit tests (backend + dataflow-hub)"
-	@echo "  make ci-local   Same jobs as GitHub CI, locally (add E2E: node scripts/ci/ci.mjs --e2e)"
+	@echo "  make test       Unit tests of everything (no Docker)"
+	@echo "  make test-integration  Backend services with real databases"
+	@echo "  make test-ui    Browser tests (make test-watch: see them run)"
+	@echo "  make test-e2e   End-to-end with your real login"
+	@echo "  make test-all   Everything except end-to-end, like GitHub"
 	@echo "  make inventory-up / inventory-down  Start / stop Inventory Hub"
 	@echo "  make inventory-drill  Turn shards, an API copy and the cache off and check the rest"
-	@echo "  make test-inventory  Inventory Hub: unit, integration, API + UI functional"
-	@echo "  make e2e-inventory  Inventory Hub end-to-end with your real login"
 	@echo "  make smoke      End-to-end check against the running dev stack"
 	@echo "  make scale-up   Start scale-hub (shards, mock PSP, api, reconciler, Redpanda, events)"
 	@echo "  make scale-drill  Payments/sharding drill against scale-hub"

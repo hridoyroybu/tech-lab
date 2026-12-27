@@ -34,7 +34,7 @@ git diff -- dataflow-hub/src/queue/job.processor.ts
 
 ## How to verify (PowerShell)
 
-1. Static checks (no Docker), in each of `backend`, `dataflow-hub`, `scale-hub`: `npm run typecheck` then `npm test`.
+1. Tests: see [TESTING.md](TESTING.md). Without Docker: `npm test` in the repo root.
 2. Dev stack: `docker compose up -d --build`, then the smoke test:
    `cmd /c "docker compose exec -T dataflow-hub node - < dataflow-hub\scripts\smoke-e2e.js"` → `ALL PASSED`.
 3. UI: `cd frontend; npm start` → http://localhost:4200/dataflow-hub/upload, sign in, upload a CSV, watch the job page, download, delete.

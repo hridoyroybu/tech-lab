@@ -10,9 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run test:unit",
     "test:unit": "node -r ts-node/register/transpile-only --test \"test/unit/*.test.ts\"",
-    "test:integration": "node -r ts-node/register/transpile-only --test --test-concurrency=1 \"test/integration/*.test.ts\"",
-    "test:functional": "node -r ts-node/register/transpile-only --test --test-concurrency=1 \"test/functional/*.test.ts\"",
-    "test:all": "npm run test:unit && npm run test:integration && npm run test:functional",
+    "test:integration": "node -r ts-node/register/transpile-only --test --test-concurrency=1 --test-force-exit \"test/integration/*.test.ts\"",
     "drill": "node scripts/drill.cjs",
     "start": "node dist/main.js"
   },

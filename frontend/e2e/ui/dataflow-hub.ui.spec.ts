@@ -1,121 +1,113 @@
-// UI tests of the DataFlow Hub pages with a fake backend (no Docker, no login).
-// Run: npm run test:ui -- dataflow-hub
-import { expect, test, type Page, type Route } from '@playwright/test';
-import { fakeLogin } from './support/mock-inventory';
+import type { Request } from '@playwright/test';
+import { expect, test, type App } from '../support/test';
 
-const API = 'http://localhost:3000/prod';
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-function job(n: number, status: string, extra: Record<string, unknown> = {}) {
+function job(n: number, status: string, extra: object = {}) {
+  const done = status === 'completed';
   return {
-    id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
-    file_name: `file-${n}.csv`,
-    processing_type: 'validation',
-    status,
-    progress: status === 'completed' ? 100 : 40,
-    total_rows: status === 'completed' ? 10 : null,
-    valid_rows: status === 'completed' ? 7 : null,
-    invalid_rows: status === 'completed' ? 3 : null,
-    error_message: null,
-    created_at: new Date(Date.UTC(2026, 11, 18, 10, 0, n)).toISOString(),
-    ...extra,
+    id: id(n), file_name: `file-${n}.csv`, processing_type: 'validation', status, progress: done ? 100 : 40,
+    total_rows: done ? 10 : null, valid_rows: done ? 7 : null, invalid_rows: done ? 3 : null, error_message: null,
+    created_at: new Date(Date.UTC(2026, 11, 18, 10, 0, n)).toISOString(), ...extra,
   };
 }
 
 /** 23 jobs: the newest is still processing, one failed, the rest completed. */
-const ALL_JOBS = Array.from({ length: 23 }, (_, i) => {
-  const n = 23 - i;
+const JOBS = Array.from({ length: 23 }, (_, i) => 23 - i).map(n => {
   if (n === 23) return job(n, 'processing');
   if (n === 22) return job(n, 'failed', { error_message: 'Column "email" appears twice in the header' });
   return job(n, 'completed');
 });
 
-interface Fake {
-  workerUp: boolean;
-  jobRequests: URL[];
-}
+const query = (request: Request) => new URL(request.url()).searchParams;
 
-async function fakeBackend(page: Page, workerUp = true): Promise<Fake> {
-  const fake: Fake = { workerUp, jobRequests: [] };
-  await fakeLogin(page);
-  await page.route(/^http:\/\/localhost:3000\//, r => r.fulfill({ status: 200, json: {} }));
-  await page.route(`${API}/health`, r => r.fulfill({
-    json: {
-      status: fake.workerUp ? 'ok' : 'degraded',
-      service: 'dataflow-hub',
-      uptime: 1,
-      timestamp: new Date().toISOString(),
-      checks: {
-        postgres: { ok: true, message: 'connected' },
-        schema: { ok: true, message: 'migrated' },
-        redis: { ok: true, message: 'connected' },
-        worker: fake.workerUp
-          ? { ok: true, message: '1 listening · 1 running, 0 waiting' }
-          : { ok: false, message: 'not running, so uploads wait in the queue · 0 running, 1 waiting' },
-      },
+/** Returns the list requests the page sends. */
+async function fakeHub(app: App, workerUp = true): Promise<Request[]> {
+  await app.answer('/prod/health', {
+    status: workerUp ? 'ok' : 'degraded', service: 'dataflow-hub', uptime: 1, timestamp: new Date().toISOString(),
+    checks: {
+      postgres: { ok: true, message: 'connected' },
+      redis: { ok: true, message: 'connected' },
+      worker: workerUp ? { ok: true, message: '1 listening' } : { ok: false, message: 'not running, so uploads wait in the queue' },
     },
-  }));
-  await page.route(new RegExp(`^${API}/jobs\\?`), (route: Route) => {
-    const url = new URL(route.request().url());
-    fake.jobRequests.push(url);
-    const limit = Number(url.searchParams.get('limit'));
-    const offset = Number(url.searchParams.get('offset'));
-    return route.fulfill({
-      json: {
-        data: ALL_JOBS.slice(offset, offset + limit),
-        pagination: { page: offset / limit + 1, limit, total: ALL_JOBS.length, totalPages: Math.ceil(ALL_JOBS.length / limit) },
-      },
-    });
   });
-  return fake;
+  return app.answer('/prod/jobs', request => {
+    const [limit, offset] = ['limit', 'offset'].map(name => Number(query(request).get(name)));
+    const pagination = { page: offset / limit + 1, limit, total: JOBS.length, totalPages: Math.ceil(JOBS.length / limit) };
+    return { json: { data: JOBS.slice(offset, offset + limit), pagination } };
+  });
 }
 
-test('the page explains itself and has one upload form', async ({ page }) => {
-  await fakeBackend(page);
-  await page.goto('/dataflow-hub');
-  await expect(page.getByText('Think of a dry cleaner', { exact: false })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Workbench' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Upload', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Start async job' })).toBeVisible();
+test.describe('DataFlow Hub: workbench', () => {
+  test('shows real row counts, the total, and why a job failed', async ({ app, page }) => {
+    await fakeHub(app);
+    await app.open('/dataflow-hub');
+
+    await expect(page.locator('.stat-grid').getByText('23')).toBeVisible(); // all jobs, not just the 8 shown
+    await expect(page.getByText('7 valid / 3 invalid').first()).toBeVisible();
+    await expect(page.getByText('Column "email" appears twice in the header')).toBeVisible();
+  });
+
+  test('uploads the chosen file with the chosen check', async ({ app, page }) => {
+    await fakeHub(app);
+    const uploads = await app.answer('POST /prod/jobs/upload', { jobId: id(24), status: 'queued' });
+    await app.open('/dataflow-hub');
+
+    await expect(page.getByRole('button', { name: 'Start async job' })).toBeDisabled();
+    await page.locator('input[type=file]').setInputFiles({ name: 'customers.csv', mimeType: 'text/csv', buffer: Buffer.from('id\n1') });
+    await app.main.getByRole('combobox').selectOption('dedup');
+    await page.getByRole('button', { name: 'Start async job' }).click();
+
+    await expect.poll(() => uploads.length).toBe(1);
+    expect(uploads[0].headers()['idempotency-key']).toBeTruthy();
+    for (const sent of ['customers.csv', 'dedup']) expect(uploads[0].postData()).toContain(sent);
+  });
+
+  test('says so when the worker is off, and how to start it', async ({ app, page }) => {
+    await fakeHub(app, false);
+    await app.open('/dataflow-hub');
+
+    await expect(page.getByRole('heading', { name: 'Needs attention' })).toBeVisible();
+    await expect(page.getByText('docker compose start dataflow-hub-worker')).toBeVisible();
+  });
+
+  test('refreshes by itself while a job is running', async ({ app }) => {
+    const lists = await fakeHub(app);
+    await app.open('/dataflow-hub');
+
+    await expect.poll(() => lists.length, { timeout: 8000 }).toBeGreaterThan(1);
+  });
 });
 
-test('workbench shows real row counts, the total, and why a job failed', async ({ page }) => {
-  await fakeBackend(page);
-  await page.goto('/dataflow-hub');
-  const stats = page.locator('.stat-grid');
-  await expect(stats.getByText('23')).toBeVisible(); // all jobs, not just the 8 shown
-  await expect(page.getByText('7 valid / 3 invalid').first()).toBeVisible();
-  await expect(page.getByText('Column "email" appears twice in the header')).toBeVisible();
-  await expect(page.getByText('Active, done and failed count the 8 newest jobs.')).toBeVisible();
-});
+test.describe('DataFlow Hub: jobs', () => {
+  test('pages through every job', async ({ app, page }) => {
+    const lists = await fakeHub(app);
+    await app.open('/dataflow-hub/jobs');
+    await expect(page.getByText('Page 1 of 3 · 23 jobs')).toBeVisible();
 
-test('workbench says when the worker is off', async ({ page }) => {
-  await fakeBackend(page, false);
-  await page.goto('/dataflow-hub');
-  await expect(page.getByRole('heading', { name: 'Needs attention' })).toBeVisible();
-  await expect(page.getByText('docker compose start dataflow-hub-worker')).toBeVisible();
-});
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByRole('cell', { name: 'file-13.csv' })).toBeVisible();
+    expect(query(lists.at(-1)!).get('offset')).toBe('10');
 
-test('workbench refreshes by itself while a job is running', async ({ page }) => {
-  const fake = await fakeBackend(page);
-  await page.goto('/dataflow-hub');
-  await expect.poll(() => fake.jobRequests.length, { timeout: 8000 }).toBeGreaterThan(1);
-});
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByRole('cell', { name: 'file-1.csv' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
 
-test('jobs page pages through every job', async ({ page }) => {
-  const fake = await fakeBackend(page);
-  await page.goto('/dataflow-hub/jobs');
-  await expect(page.getByText('Page 1 of 3 · 23 jobs')).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'file-23.csv' })).toBeVisible();
-  await expect(page.getByRole('cell', { name: '7 valid / 3 invalid' }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Previous' }).click();
+    await expect(page.getByText('Page 2 of 3 · 23 jobs')).toBeVisible();
+  });
 
-  await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByText('Page 2 of 3 · 23 jobs')).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'file-13.csv' })).toBeVisible();
-  expect(fake.jobRequests.at(-1)!.searchParams.get('offset')).toBe('10');
+  test('a finished job shows its history, and its result can be downloaded', async ({ app, page }) => {
+    await app.answer(`/prod/jobs/${id(5)}`, job(5, 'completed', {
+      events: [{ id: 'e-1', event_type: 'completed', message: 'All rows checked', created_at: '2026-12-18T10:00:00Z' }],
+      processed_files: [{ id: 'f-1', file_type: 'clean', file_name: 'clean.csv', file_size: 2048, created_at: '2026-12-18T10:00:00Z' }],
+    }));
+    await app.answer(`/prod/jobs/${id(5)}/download/clean`, () => ({ json: 'id\n1', headers: { 'content-disposition': 'attachment; filename="file-5-clean.csv"' } }));
+    await app.open(`/dataflow-hub/jobs/${id(5)}`);
 
-  await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByRole('cell', { name: 'file-1.csv' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Previous' }).click();
-  await expect(page.getByText('Page 2 of 3 · 23 jobs')).toBeVisible();
+    await expect(page.getByText('All rows checked')).toBeVisible();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download' }).click();
+    expect((await download).suggestedFilename()).toBe('file-5-clean.csv');
+  });
 });

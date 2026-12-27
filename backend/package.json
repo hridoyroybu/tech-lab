@@ -7,7 +7,9 @@
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
-    "test": "node -r ts-node/register/transpile-only --test \"test/*.test.ts\"",
+    "test": "npm run test:unit",
+    "test:unit": "node -r ts-node/register/transpile-only --test \"test/unit/*.test.ts\"",
+    "test:integration": "node -r ts-node/register/transpile-only --test --test-concurrency=1 --test-force-exit \"test/integration/*.test.ts\"",
     "start": "node dist/index.js"
   },
   "dependencies": {
